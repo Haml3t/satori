@@ -1,0 +1,397 @@
+// satori: SAT math practice. Static app, no build step, no server needed.
+import { SKILLS, DOMAINS, DIFF_NAME, skillsIn } from "./taxonomy.js";
+import * as M from "./model.js";
+import * as S from "./store.js";
+import { initBank, buildModule, buildFocus, coveredSkills, fixedCount } from "./bank.js";
+import { createScratch } from "./scratch.js";
+
+const $ = (s, el = document) => el.querySelector(s);
+const app = $("#app");
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const tex = (el) => window.renderMathInElement?.(el, { delimiters: [{ left: "$", right: "$", display: false }], throwOnError: false });
+const pct = (x) => (x == null ? "–" : Math.round(x * 100) + "%");
+const LETTERS = "ABCD";
+const CONF_LABEL = { sure: "Sure", educated: "Educated guess", weak: "Weak guess" };
+
+let bankInfo = null;
+let test = null;           // active test state
+let timerId = null;
+
+// ---------- answer checking ----------
+function parseNum(s) {
+  s = String(s).trim().replace(/\s+/g, "").replace(/^\+/, "");
+  if (/^-?\d*\.?\d+$/.test(s)) return +s;
+  const f = s.match(/^(-?\d+)\/(-?\d+)$/); if (f && +f[2] !== 0) return +f[1] / +f[2];
+  return null;
+}
+export function sprCorrect(item, input) {
+  const v = parseNum(input); if (v == null) return false;
+  return (item.accepted || []).some((a) => {
+    const t = parseNum(a); if (t == null) return String(a).trim() === String(input).trim();
+    // SAT accepts decimals truncated or rounded to fill the grid (4 chars positive, 5 negative)
+    if (Math.abs(v - t) < 1e-9) return true;
+    const room = t < 0 ? 4 : 4; const s = String(input).trim();
+    return s.includes(".") && s.length >= room && Math.abs(v - t) < 10 ** -(s.split(".")[1].length) + 1e-12;
+  });
+}
+const isCorrect = (item, a) => a && (item.fmt === "mcq" ? a.choice === item.answer : sprCorrect(item, a.spr ?? ""));
+const answered = (a) => a && (a.choice != null || (a.spr ?? "").trim() !== "");
+
+// ---------- routing ----------
+function go(view, ...args) { clearInterval(timerId); VIEWS[view](...args); window.scrollTo(0, 0); }
+const VIEWS = { home, dashboard, startTest, results, settings, browse };
+
+async function boot() {
+  app.innerHTML = `<div class="loading">Loading question bank…</div>`;
+  bankInfo = await initBank();
+  S.current() ? go("dashboard") : go("home");
+}
+
+// ---------- home: pick student ----------
+function home() {
+  const list = S.students();
+  app.innerHTML = `
+  <div class="page narrow">
+    <h1 class="brand">satori <small>SAT math practice</small></h1>
+    <p class="muted">Free and open source. Progress is saved in this browser only.</p>
+    <h2>Who's practicing?</h2>
+    <div class="cards">${list.map((s) => `<button class="card pick" data-id="${s.id}"><b>${esc(s.name)}</b><span>${s.attempts.length} answers</span></button>`).join("")}</div>
+    <form class="row" id="new"><input name="n" placeholder="Your name" required maxlength="40"><button class="btn primary">Start</button></form>
+    <label class="filebtn">Import progress file<input type="file" accept=".json" id="imp" hidden></label>
+    <p class="small muted">${bankInfo.templates} question generators · ${bankInfo.fixed} fixed questions</p>
+  </div>`;
+  app.querySelectorAll(".pick").forEach((b) => b.onclick = () => { S.select(b.dataset.id); go("dashboard"); });
+  $("#new").onsubmit = (e) => { e.preventDefault(); S.create(e.target.n.value.trim()); go("dashboard"); };
+  $("#imp").onchange = async (e) => { try { await S.importJSON(e.target.files[0]); go("dashboard"); } catch (err) { alert(err.message); } };
+}
+
+// ---------- dashboard ----------
+function dashboard() {
+  const st = S.current(); if (!st) return go("home");
+  const est = M.estimateScore(st), ce = M.confidentErrors(st), cal = M.calibration(st);
+  const pri = M.priorities(st);
+  const hasDiag = st.sessions.some((x) => x.kind === "diagnostic");
+  const sinceFull = st.sessions.length - 1 - st.sessions.map((x) => x.kind).lastIndexOf("full");
+  const suggestFull = hasDiag && sinceFull >= 6;
+  const rows = Object.entries(DOMAINS).map(([d, D]) => `
+    <tr class="dom"><th colspan="7">${D.name}</th></tr>
+    ${skillsIn(d).map((k) => {
+      const s = M.skillState(st, k), ms = M.mastery(st, k), ss = M.stepStats(st, k), gs = M.guessStats(st, k), cek = M.confidentErrors(st, { skill: k });
+      return `<tr><td>${esc(SKILLS[k].name)}${coveredSkills().includes(k) ? "" : ' <span class="tag">bank only</span>'}</td>
+        <td><div class="bar"><i style="width:${s.n ? ms : 0}%"></i></div><span class="small">${s.n ? ms : "–"}</span></td>
+        <td>${s.n}</td><td class="${cek.errors ? "bad" : ""}">${cek.n ? `${cek.errors}/${cek.n}` : "–"}</td>
+        <td>${ss.n ? pct(ss.shownRate) : "–"}${ss.unlocked ? ' <span class="tag ok">skip OK</span>' : ""}</td>
+        <td>${gs.n ? `${gs.right}/${gs.n}` : "–"}</td>
+        <td><button class="btn tiny" data-focus="${k}">Practice</button></td></tr>`;
+    }).join("")}`).join("");
+  app.innerHTML = `
+  <div class="page">
+    <header class="top"><h1 class="brand">satori</h1><span class="who">${esc(st.name)} · <a href="#" id="switch">switch</a> · <a href="#" id="set">settings</a></span></header>
+    <section class="stats">
+      <div class="stat big"><b>${est.measured ? est.score : "?"}</b><span>est. math score${est.measured < 10 ? ` <em>(${est.measured}/19 skills measured)</em>` : ""}</span></div>
+      <div class="stat ${ce.rate > 0.15 ? "warn" : ""}"><b>${pct(ce.rate)}</b><span>confident errors<br><em>wrong when you said Sure (last 50)</em></span></div>
+      <div class="stat"><b>${ce.streak}</b><span>streak<br><em>Sure answers right in a row</em></span></div>
+      <div class="stat"><b>${ce.points}</b><span>points (last 50)</span></div>
+    </section>
+    <section class="actions">
+      ${hasDiag ? "" : `<button class="btn primary xl" data-go="diagnostic">Take the diagnostic<small>2 adaptive modules · 22 questions · 35 min each</small></button>`}
+      <button class="btn ${hasDiag ? "primary" : ""} xl" data-go="focus">Focus set<small>10 questions on ${pri.slice(0, 3).map((p) => esc(SKILLS[p.skill].name.split(" ").slice(0, 3).join(" "))).join(", ")}</small></button>
+      <button class="btn xl" data-go="wide">Mixed review<small>15 questions from every area</small></button>
+      <button class="btn xl ${suggestFull ? "primary" : ""}" data-go="full">Full math section${suggestFull ? " (due)" : ""}<small>Bluebook format, adaptive, timed</small></button>
+    </section>
+    <section class="calib">
+      <h3>How good are your guesses?</h3>
+      <div class="calrow">${["sure", "educated", "weak"].map((c) => `<div><b>${pct(cal[c].acc)}</b><span>${CONF_LABEL[c]} · ${cal[c].n} answers</span></div>`).join("")}<div><b>25%</b><span>random guess (4 choices)</span></div></div>
+      <p class="small muted">Scoring: Sure right +3, <b>Sure wrong −6</b>. Educated guess +2 / −1. Weak guess +1 / 0. Marking a guess honestly never breaks your streak.</p>
+    </section>
+    <table class="skills"><thead><tr><th>Skill</th><th>Mastery</th><th>Answers</th><th>Confident errors</th><th>Steps shown</th><th>Guesses right</th><th></th></tr></thead><tbody>${rows}</tbody></table>
+    <section class="history"><h3>History</h3>${st.sessions.slice(-12).reverse().map((x) => `<a href="#" class="hist" data-sid="${x.id}">${new Date(x.start).toLocaleDateString()} · ${x.kind} · ${x.right}/${x.total}${x.scale ? ` · ~${x.scale}` : ""}</a>`).join("") || '<p class="muted">Nothing yet.</p>'}</section>
+    <p class="small muted"><a href="#" id="browse">Browse question generators</a> · <a href="#" id="exp">Export progress</a></p>
+  </div>`;
+  app.querySelectorAll("[data-go]").forEach((b) => b.onclick = () => go("startTest", b.dataset.go));
+  app.querySelectorAll("[data-focus]").forEach((b) => b.onclick = () => go("startTest", "skill", b.dataset.focus));
+  app.querySelectorAll(".hist").forEach((a) => a.onclick = (e) => { e.preventDefault(); const ses = st.sessions.find((x) => x.id === a.dataset.sid); if (ses?.snapshot) go("results", ses); });
+  $("#switch").onclick = (e) => { e.preventDefault(); go("home"); };
+  $("#set").onclick = (e) => { e.preventDefault(); go("settings"); };
+  $("#exp").onclick = (e) => { e.preventDefault(); S.exportJSON(st); };
+  $("#browse").onclick = (e) => { e.preventDefault(); go("browse"); };
+}
+
+// ---------- test runner (Bluebook-style) ----------
+const MIX = { route: { E: 0.33, M: 0.34, H: 0.33 }, hard: { E: 0.1, M: 0.4, H: 0.5 }, easy: { E: 0.5, M: 0.4, H: 0.1 } };
+function startTest(kind, skill) {
+  const st = S.current(); const seed = `${st.id}:${Date.now()}`;
+  const adaptive = kind === "diagnostic" || kind === "full";
+  let items, title, minutes;
+  if (adaptive) { items = buildModule(seed + ":m1", { mix: MIX.route }); title = "Section 2, Module 1: Math"; minutes = 35; }
+  else if (kind === "focus") { items = buildFocus(seed, M.priorities(st), 10, (k) => M.skillState(st, k).theta); title = "Focus set"; minutes = 0; }
+  else if (kind === "wide") { items = buildModule(seed, { n: 15, mix: MIX.route }); title = "Mixed review"; minutes = 0; }
+  else { // one skill, 10 questions pitched at the student's level
+    items = buildFocus(seed, [{ skill }, { skill }, { skill }, { skill }], 10, () => M.skillState(st, skill).theta);
+    title = SKILLS[skill].name; minutes = 0;
+  }
+  if (!items.length) { alert("No questions available for that yet."); return go("dashboard"); }
+  test = { kind, seed, adaptive, title, minutes, module: 1, modules: [], items, i: 0, ans: items.map(() => ({ conf: "sure", flag: false, elim: [] })), start: Date.now(), qStart: Date.now() };
+  test.deadline = minutes ? Date.now() + minutes * 60000 : 0;
+  render();
+}
+
+function render() {
+  const it = test.items[test.i], a = test.ans[test.i];
+  app.innerHTML = `
+  <div class="bb">
+    <header class="bb-top">
+      <div class="bb-title"><b>${esc(test.title)}</b><button class="link" id="dirs">Directions ▾</button></div>
+      <div class="bb-timer"><span id="clock"></span><button class="pill" id="hideclock">Hide</button></div>
+      <div class="bb-tools">
+        <button class="tool" id="calc"><span>⊞</span>Calculator</button>
+        <button class="tool" id="ref"><span>𝑥²</span>Reference</button>
+        <button class="tool" id="sp"><span>✎</span>Scratch</button>
+        <button class="tool" id="quit"><span>⋮</span>Exit</button>
+      </div>
+    </header>
+    <main class="bb-main ${test.showScratch === false ? "" : "with-sp"}">
+      <section class="bb-left">
+        ${it.passage ? `<div class="passage">${it.passage}</div>` : ""}
+        <div class="sp-host" id="sphost"></div>
+      </section>
+      <section class="bb-right">
+        <div class="qhead"><span class="qnum">${test.i + 1}</span>
+          <button class="flag ${a.flag ? "on" : ""}" id="flag">${a.flag ? "⚑" : "⚐"} Mark for Review</button>
+          ${it.fmt === "mcq" ? `<button class="abc ${test.elimMode ? "on" : ""}" id="elimmode" title="Answer eliminator">A̶B̶C̶</button>` : ""}
+        </div>
+        <div class="stem">${it.stem}</div>
+        ${it.fmt === "mcq" ? `<div class="choices">${it.choices.map((c, k) => `
+          <div class="choice-row ${a.elim.includes(k) ? "elim" : ""}">
+            <button class="choice ${a.choice === k ? "sel" : ""}" data-k="${k}"><span class="letter">${LETTERS[k]}</span><span class="ctext">${c}</span></button>
+            ${test.elimMode ? `<button class="x" data-x="${k}">${a.elim.includes(k) ? "Undo" : LETTERS[k]}</button>` : ""}
+          </div>`).join("")}</div>`
+        : `<div class="spr"><input id="spr" inputmode="decimal" autocomplete="off" maxlength="6" value="${esc(a.spr ?? "")}" placeholder=" "><div class="preview">Answer Preview: <b id="sprprev">${esc(a.spr ?? "")}</b></div>
+            <p class="small muted">Enter a number, fraction (like 3/4) or decimal. If there's more than one right answer, enter just one.</p></div>`}
+        <div class="conf"><span>How sure are you?</span>${["sure", "educated", "weak"].map((c) => `<button data-conf="${c}" class="${a.conf === c ? "on" : ""}">${CONF_LABEL[c]}</button>`).join("")}</div>
+      </section>
+    </main>
+    <footer class="bb-bot">
+      <span class="who">${esc(S.current().name)}</span>
+      <button class="navbtn" id="nav">Question ${test.i + 1} of ${test.items.length} ▴</button>
+      <span><button class="btn" id="back" ${test.i ? "" : "disabled"}>Back</button><button class="btn primary" id="next">Next</button></span>
+    </footer>
+    <div id="pop"></div>
+  </div>`;
+  tex(app);
+  // scratch pad
+  const req = it.steps?.length || 0;
+  test.sp = createScratch($("#sphost"), { onChange: (s) => { a.scratch = s; } });
+  test.sp.load(a.scratch, req);
+  // handlers
+  app.querySelectorAll(".choice").forEach((b) => b.onclick = () => {
+    const k = +b.dataset.k; if (a.elim.includes(k)) a.elim = a.elim.filter((x) => x !== k);
+    a.choice = a.choice === k ? null : k; render();
+  });
+  app.querySelectorAll(".x").forEach((b) => b.onclick = () => { const k = +b.dataset.x; a.elim = a.elim.includes(k) ? a.elim.filter((x) => x !== k) : [...a.elim, k]; if (a.choice === k) a.choice = null; render(); });
+  const spr = $("#spr"); if (spr) spr.oninput = () => { spr.value = spr.value.replace(/[^0-9./-]/g, ""); a.spr = spr.value; $("#sprprev").textContent = spr.value; };
+  app.querySelectorAll("[data-conf]").forEach((b) => b.onclick = () => { a.conf = b.dataset.conf; app.querySelectorAll("[data-conf]").forEach((x) => x.classList.toggle("on", x === b)); });
+  $("#flag").onclick = () => { a.flag = !a.flag; render(); };
+  const em = $("#elimmode"); if (em) em.onclick = () => { test.elimMode = !test.elimMode; render(); };
+  $("#back").onclick = () => move(test.i - 1);
+  $("#next").onclick = () => (test.i === test.items.length - 1 ? reviewPage() : move(test.i + 1));
+  $("#nav").onclick = navPop;
+  $("#calc").onclick = toggleCalc;
+  $("#ref").onclick = refSheet;
+  $("#sp").onclick = () => { test.showScratch = test.showScratch === false; render(); };
+  $("#quit").onclick = () => { if (confirm("Exit without saving this test?")) { test = null; go("dashboard"); } };
+  $("#dirs").onclick = () => popup(`<h3>Directions</h3><p>The questions in this section address a number of important math skills. Use of a calculator is permitted for all questions. A reference sheet, calculator, and these directions can be accessed throughout the test.</p><p>Unless otherwise indicated: all variables represent real numbers, figures are drawn to scale, and the domain of a function is all real x for which f(x) is real.</p><p><b>For student-produced responses:</b> if you find more than one correct answer, enter only one. You can enter up to 5 characters for a positive answer and up to 6 (including the negative sign) for a negative answer. Fractions that don't fit: enter the decimal equivalent.</p><p><b>satori extras:</b> use the scratch pad on the left, one step per line. Mark each answer Sure, Educated guess or Weak guess.</p>`);
+  $("#hideclock").onclick = () => { test.hideClock = !test.hideClock; tick(); };
+  tick(); timerId = setInterval(tick, 1000);
+  if (test.calcOpen) toggleCalc(true);
+}
+function move(j) { stamp(); test.i = Math.max(0, Math.min(test.items.length - 1, j)); test.qStart = Date.now(); render(); }
+function stamp() { const a = test.ans[test.i]; a.ms = (a.ms || 0) + (Date.now() - test.qStart); test.qStart = Date.now(); }
+function tick() {
+  const el = $("#clock"); if (!el) return;
+  const hb = $("#hideclock");
+  if (!test.deadline) { const s = Math.floor((Date.now() - test.start) / 1000); el.textContent = test.hideClock ? "" : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }
+  else {
+    const left = Math.max(0, Math.round((test.deadline - Date.now()) / 1000));
+    el.textContent = test.hideClock && left > 300 ? "" : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+    el.classList.toggle("low", left <= 300);
+    if (left === 0) { clearInterval(timerId); stamp(); submitModule(); return; }
+  }
+  if (hb) hb.textContent = test.hideClock ? "Show" : "Hide";
+}
+function popup(html) { const p = $("#pop"); p.innerHTML = `<div class="modal"><div class="modal-in">${html}<button class="btn primary" id="close">Close</button></div></div>`; tex(p); $("#close").onclick = () => (p.innerHTML = ""); }
+function navPop() {
+  const p = $("#pop");
+  p.innerHTML = `<div class="navpop"><div class="navpop-in"><b>${esc(test.title)} Questions</b>
+    <div class="legend"><span><i class="cur"></i>Current</span><span><i class="un"></i>Unanswered</span><span><i class="fl">⚑</i>For Review</span></div>
+    <div class="grid">${test.items.map((_, k) => `<button data-j="${k}" class="${k === test.i ? "cur " : ""}${answered(test.ans[k]) ? "" : "un"}">${k + 1}${test.ans[k].flag ? "<i>⚑</i>" : ""}</button>`).join("")}</div>
+    <button class="btn" id="gorev">Go to Review Page</button></div></div>`;
+  p.querySelectorAll("[data-j]").forEach((b) => b.onclick = () => { p.innerHTML = ""; move(+b.dataset.j); });
+  $("#gorev").onclick = () => { p.innerHTML = ""; reviewPage(); };
+  p.firstChild.onclick = (e) => { if (e.target === p.firstChild) p.innerHTML = ""; };
+}
+function reviewPage() {
+  stamp();
+  app.innerHTML = `<div class="bb"><header class="bb-top"><div class="bb-title"><b>${esc(test.title)}</b></div><div class="bb-timer"><span id="clock"></span></div><div></div></header>
+  <main class="revpage"><h2>Check Your Work</h2><p>On test day, you won't be able to move on to the next module until time expires. For these practice questions, you can click <b>Next</b> when you're ready to move on.</p>
+    <div class="navpop-in static"><div class="legend"><span><i class="un"></i>Unanswered</span><span><i class="fl">⚑</i>For Review</span></div>
+    <div class="grid">${test.items.map((_, k) => `<button data-j="${k}" class="${answered(test.ans[k]) ? "" : "un"}">${k + 1}${test.ans[k].flag ? "<i>⚑</i>" : ""}</button>`).join("")}</div></div></main>
+  <footer class="bb-bot"><span class="who">${esc(S.current().name)}</span><span></span><span><button class="btn" id="back">Back</button><button class="btn primary" id="next">Next</button></span></footer></div>`;
+  app.querySelectorAll("[data-j]").forEach((b) => b.onclick = () => move(+b.dataset.j));
+  $("#back").onclick = () => move(test.items.length - 1);
+  $("#next").onclick = submitModule;
+  tick(); timerId = setInterval(tick, 1000);
+}
+
+function submitModule() {
+  clearInterval(timerId);
+  test.modules.push({ items: test.items, ans: test.ans, module: test.module });
+  if (test.adaptive && test.module === 1) {
+    const right = test.items.filter((it, k) => isCorrect(it, test.ans[k])).length;
+    const harder = right / test.items.length >= 0.6;           // routing threshold
+    test.route = harder ? "hard" : "easy";
+    test.module = 2; test.title = "Section 2, Module 2: Math";
+    test.items = buildModule(test.seed + ":m2:" + test.route, { mix: MIX[test.route] });
+    test.ans = test.items.map(() => ({ conf: "sure", flag: false, elim: [] }));
+    test.i = 0; test.deadline = Date.now() + 35 * 60000; test.qStart = Date.now();
+    app.innerHTML = `<div class="page narrow center"><h2>Module 1 complete</h2><p>Take a short breath. Module 2 starts when you're ready (35 minutes).</p><button class="btn primary" id="go">Start Module 2</button></div>`;
+    $("#go").onclick = () => { test.deadline = Date.now() + 35 * 60000; test.qStart = Date.now(); render(); };
+    return;
+  }
+  finish();
+}
+
+function finish() {
+  const st = S.current(); const sid = `${Date.now().toString(36)}`;
+  const rows = [];
+  for (const mod of test.modules) mod.items.forEach((it, k) => {
+    const a = mod.ans[k], ok = isCorrect(it, a), req = it.steps?.length || 0;
+    const lines = a.scratch?.lines || 0, shown = req ? Math.min(lines, req) : null;
+    const mistake = it.fmt === "mcq" && a.choice != null && !ok ? it.mistakes?.[a.choice] ?? null : null;
+    if (answered(a) || test.adaptive) {
+      M.record(st, { item: it, ok, conf: answered(a) ? a.conf : "weak", steps: req ? { shown, required: req } : null, ms: a.ms, session: sid, mistake });
+    }
+    if (a.scratch?.strokes) S.saveInk(`${sid}:${rows.length}`, a.scratch.strokes);
+    rows.push({ item: it, a: { choice: a.choice, spr: a.spr, conf: a.conf, flag: a.flag, ms: a.ms, text: a.scratch?.text, lines, mode: a.scratch?.mode }, ok, shown, req, mistake, module: mod.module });
+  });
+  const right = rows.filter((r) => r.ok).length;
+  // Scale estimate for adaptive sections: raw score with a penalty for the easier route (rough, not CB tables)
+  let scale = null;
+  if (test.adaptive) {
+    const raw = right, route = test.route;
+    const top = route === "hard" ? 800 : 650; scale = Math.round((200 + (raw / rows.length) * (top - 200)) / 10) * 10;
+  }
+  const ses = { id: sid, kind: test.kind, start: test.start, end: Date.now(), total: rows.length, right, route: test.route ?? null, scale, snapshot: rows };
+  st.sessions.push(ses); S.persist();
+  test = null;
+  go("results", ses);
+}
+
+// ---------- results / review ----------
+function results(ses) {
+  const st = S.current();
+  const ce = ses.snapshot.filter((r) => r.a.conf === "sure" && !r.ok && (r.a.choice != null || r.a.spr)).length;
+  const guesses = ses.snapshot.filter((r) => r.a.conf !== "sure");
+  app.innerHTML = `<div class="page">
+    <header class="top"><h1 class="brand">Results</h1><button class="btn" id="home">Back to dashboard</button></header>
+    <section class="stats">
+      <div class="stat big"><b>${ses.right}/${ses.total}</b><span>${ses.kind}${ses.scale ? ` · est. ${ses.scale}` : ""}${ses.route ? ` · module 2: ${ses.route === "hard" ? "harder" : "easier"}` : ""}</span></div>
+      <div class="stat ${ce ? "warn" : ""}"><b>${ce}</b><span>confident errors</span></div>
+      <div class="stat"><b>${guesses.filter((r) => r.ok).length}/${guesses.length}</b><span>guesses right</span></div>
+    </section>
+    ${ses.scale ? `<p class="small muted">Score estimate is rough (not College Board's scoring tables). Check it against a real Bluebook practice test.</p>` : ""}
+    <div class="rlist">${ses.snapshot.map((r, k) => {
+      const it = r.item, yours = it.fmt === "mcq" ? (r.a.choice != null ? LETTERS[r.a.choice] : "—") : (r.a.spr || "—");
+      const right = it.fmt === "mcq" ? LETTERS[it.answer] : (it.accepted || []).join(" or ");
+      return `<details class="ritem ${r.ok ? "ok" : "no"} ${r.a.conf === "sure" && !r.ok ? "confERR" : ""}">
+        <summary><span class="n">${k + 1}</span><span class="mark">${r.ok ? "✓" : "✗"}</span><span class="sk">${esc(SKILLS[it.skill]?.name || it.skill)} · ${DIFF_NAME[it.diff]}</span>
+          <span class="cf">${CONF_LABEL[r.a.conf]}${r.a.conf === "sure" && !r.ok ? " ⚠" : ""}</span><span class="st">${r.req ? `steps ${r.shown}/${r.req}` : ""}</span><span class="tm">${r.a.ms ? Math.round(r.a.ms / 1000) + "s" : ""}</span></summary>
+        <div class="rbody">${it.passage || ""}<div class="stem">${it.stem}</div>
+          ${it.fmt === "mcq" ? `<ol class="rch" type="A">${it.choices.map((c, j) => `<li class="${j === it.answer ? "right" : j === r.a.choice ? "wrong" : ""}">${c}${it.mistakes?.[j] && j !== it.answer ? ` <span class="why">(${esc(it.mistakes[j])})</span>` : ""}</li>`).join("")}</ol>` : ""}
+          <p>Your answer: <b>${esc(yours)}</b> · Correct: <b>${esc(right)}</b>${r.mistake ? ` · Likely mistake: <b>${esc(r.mistake)}</b>` : ""}</p>
+          <div class="expl"><b>Explanation.</b> ${it.expl || ""}</div>
+          ${it.steps?.length ? `<div class="steps"><b>Steps to show:</b><ol>${it.steps.map((s) => `<li>${s}</li>`).join("")}</ol>
+            <span class="small">Counted ${r.shown}/${r.req} from your ${r.a.mode === "type" ? "typed lines" : "handwriting"}. Tutor fix: <input type="number" min="0" max="${r.req}" value="${r.shown}" data-fix="${k}" class="fix"></span></div>` : ""}
+          ${r.a.text ? `<pre class="typed">${esc(r.a.text)}</pre>` : ""}
+          <canvas class="ink" data-ink="${ses.id}:${k}" width="600" height="200" hidden></canvas>
+        </div></details>`;
+    }).join("")}</div></div>`;
+  tex(app);
+  $("#home").onclick = () => go("dashboard");
+  app.querySelectorAll("canvas.ink").forEach((cv) => {
+    const strokes = S.loadInk(cv.dataset.ink); if (!strokes?.length) return;
+    cv.hidden = false; const ctx = cv.getContext("2d");
+    const xs = strokes.flat().map((p) => p[0]), ys = strokes.flat().map((p) => p[1]);
+    const sc = Math.min(1, 600 / (Math.max(...xs) + 10), 200 / (Math.max(...ys) + 10));
+    ctx.scale(sc, sc); ctx.lineCap = "round"; ctx.strokeStyle = "#1b2b48";
+    for (const s of strokes) { ctx.beginPath(); s.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.lineWidth = 2; ctx.stroke(); }
+  });
+  app.querySelectorAll(".fix").forEach((inp) => inp.onchange = () => {
+    const k = +inp.dataset.fix, r = ses.snapshot[k], v = Math.max(0, Math.min(r.req, +inp.value));
+    r.shown = v;
+    // update the matching attempt row + skill history (same session, same item id)
+    const row = st.attempts.find((x) => x.session === ses.id && x.id === r.item.id); if (row) row.shown = v;
+    const h = M.skillState(st, r.item.skill).hist.find((x) => x.req === r.req && x.t >= ses.start && x.t <= ses.end + 5000 && x.ok === r.ok); if (h) h.shown = v;
+    S.persist();
+  });
+}
+
+// ---------- settings (tutor) ----------
+function settings() {
+  const st = S.current();
+  app.innerHTML = `<div class="page narrow"><h1 class="brand">Settings</h1>
+    <form id="f" class="form">
+      <label>Step-skip bar (accuracy needed to unlock skipping steps)<input name="skipBar" type="number" step="0.01" min="0.5" max="1" value="${st.settings.skipBar}"></label>
+      <label>Rolling window (attempts)<input name="skipWindow" type="number" min="5" max="100" value="${st.settings.skipWindow}"></label>
+      <label>Minimum attempts before unlocking<input name="skipMinAttempts" type="number" min="1" max="100" value="${st.settings.skipMinAttempts}"></label>
+      <label>Guessing "allowed" when guess accuracy is at least<input name="guessBar" type="number" step="0.05" min="0.25" max="1" value="${st.settings.guessBar}"></label>
+      <label>Guesses needed before judging<input name="guessMin" type="number" min="1" max="100" value="${st.settings.guessMin}"></label>
+      <button class="btn primary">Save</button> <button type="button" class="btn" id="back">Back</button>
+    </form>
+    <h3>Data</h3><p><button class="btn" id="exp">Export progress file</button> <button class="btn danger" id="del">Delete this student</button></p></div>`;
+  $("#f").onsubmit = (e) => { e.preventDefault(); for (const [k, v] of new FormData(e.target)) st.settings[k] = +v; S.persist(); go("dashboard"); };
+  $("#back").onclick = () => go("dashboard");
+  $("#exp").onclick = () => S.exportJSON(st);
+  $("#del").onclick = () => { if (confirm(`Delete ${st.name} and all progress?`)) { S.remove(st.id); go("home"); } };
+}
+
+// ---------- browse generators (for the tutor) ----------
+async function browse() {
+  const { templates, make } = await import("./gens/index.js");
+  const seed = Math.floor(Math.random() * 1e6);
+  app.innerHTML = `<div class="page"><header class="top"><h1 class="brand">Question generators</h1><span><button class="btn" id="again">New numbers</button> <button class="btn" id="home">Back</button></span></header>
+    ${templates().map((t) => t.diffs.map((d) => { const it = make(t, d, seed); return `<div class="gcard"><div class="gmeta"><code>${t.id}</code> · ${DIFF_NAME[d]} · ${t.fmt.toUpperCase()} · ${(t.tags || []).join(", ")}</div>${it.passage}<div class="stem">${it.stem}</div>
+      ${it.choices ? `<ol type="A">${it.choices.map((c, j) => `<li class="${j === it.answer ? "right" : ""}">${c}${it.mistakes?.[j] ? ` <span class="why">(${esc(it.mistakes[j])})</span>` : ""}</li>`).join("")}</ol>` : `<p>Answer: <b>${it.accepted.join(", ")}</b></p>`}
+      <div class="small"><b>Steps:</b> ${it.steps.join(" → ")}</div></div>`; }).join("")).join("")}</div>`;
+  tex(app);
+  $("#home").onclick = () => go("dashboard"); $("#again").onclick = () => go("browse");
+}
+
+// ---------- calculator + reference ----------
+function toggleCalc(force) {
+  let c = $("#calcpanel");
+  if (c && force !== true) { c.remove(); test.calcOpen = false; return; }
+  if (c) return;
+  test.calcOpen = true;
+  c = document.createElement("div"); c.id = "calcpanel";
+  c.innerHTML = `<div class="calchead"><b>Calculator</b><span><a href="https://www.desmos.com/calculator" target="_blank" rel="noopener">open in tab</a> <button id="calcx">✕</button></span></div><iframe src="https://www.desmos.com/calculator" title="Desmos graphing calculator"></iframe>`;
+  document.body.appendChild(c);
+  $("#calcx").onclick = () => toggleCalc();
+  dragPanel(c, c.querySelector(".calchead"));
+}
+function dragPanel(el, handle) {
+  let sx, sy, ox, oy;
+  handle.onpointerdown = (e) => { if (e.target.tagName === "BUTTON" || e.target.tagName === "A") return; sx = e.clientX; sy = e.clientY; const r = el.getBoundingClientRect(); ox = r.left; oy = r.top; handle.setPointerCapture(e.pointerId); };
+  handle.onpointermove = (e) => { if (sx == null) return; el.style.left = ox + e.clientX - sx + "px"; el.style.top = oy + e.clientY - sy + "px"; el.style.right = "auto"; };
+  handle.onpointerup = () => (sx = null);
+}
+function refSheet() {
+  popup(`<h3>Reference</h3><div class="refgrid">
+    <div>Circle: $A = \\pi r^2$, $C = 2\\pi r$</div><div>Rectangle: $A = \\ell w$</div><div>Triangle: $A = \\frac{1}{2}bh$</div>
+    <div>Pythagorean: $c^2 = a^2 + b^2$</div><div>Special right triangles: $x, x, x\\sqrt{2}$ and $x, x\\sqrt{3}, 2x$</div>
+    <div>Box: $V = \\ell wh$</div><div>Cylinder: $V = \\pi r^2 h$</div><div>Sphere: $V = \\frac{4}{3}\\pi r^3$</div>
+    <div>Cone: $V = \\frac{1}{3}\\pi r^2 h$</div><div>Pyramid: $V = \\frac{1}{3}\\ell wh$</div></div>
+    <p>The number of degrees of arc in a circle is 360. The number of radians of arc in a circle is $2\\pi$. The sum of the measures in degrees of the angles of a triangle is 180.</p>`);
+}
+
+boot();

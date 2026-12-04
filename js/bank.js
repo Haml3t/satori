@@ -1,0 +1,81 @@
+// Question supply: generators first (public, unlimited), fixed bank items (OpenSAT public) as extras.
+import { loadAll, generate, templates } from "./gens/index.js";
+import { SKILLS, DIFFS } from "./taxonomy.js";
+import { rng } from "./rng.js";
+
+let fixed = [];
+export async function initBank() {
+  await loadAll(new URL("./gens/", import.meta.url).href);
+  try { fixed = await (await fetch(new URL("../bank/opensat.json", import.meta.url))).json(); } catch { fixed = []; }
+  // Only reviewed fixed items go into tests; unreviewed ones are practice-only extras.
+  return { templates: templates().length, fixed: fixed.length };
+}
+
+export const hasGen = (skill) => templates(skill).length > 0;
+export const coveredSkills = () => Object.keys(SKILLS).filter(hasGen);
+
+// One item for a skill+difficulty. Prefers generators; falls back to fixed bank (any QA state for practice).
+export function pick(skill, diff, seed, { exclude = new Set(), allowFixed = true, fmt = null } = {}) {
+  if (hasGen(skill)) {
+    for (let i = 0; i < 20; i++) {
+      const it = generate(skill, diff, `${seed}:${i}`, fmt);
+      if (it && !exclude.has(it.stem)) return it;
+    }
+  }
+  if (!allowFixed) return null;
+  const r = rng(`fixed:${seed}`);
+  const pool = fixed.filter((q) => q.skill === skill && q.diff === diff && !exclude.has(q.stem));
+  const any = pool.length ? pool : fixed.filter((q) => q.skill === skill && !exclude.has(q.stem));
+  return any.length ? { ...r.pick(any) } : null;
+}
+
+// Digital SAT math module blueprint (22 questions, ~35/35/15/15 by domain), scaled to covered skills.
+export function blueprint(n = 22) {
+  return { H: Math.round(n * 0.35), P: Math.round(n * 0.35), Q: Math.round(n * 0.15), S: n - 3 * Math.round(n * 0.35) + Math.round(n * 0.35) - Math.round(n * 0.15) };
+}
+
+// Build a module: domain blueprint, difficulty mix, ~25% SPR where templates allow.
+// mix = share of E/M/H, e.g. routing module {E:.33,M:.34,H:.33}; harder module 2 {E:.15,M:.4,H:.45}
+export function buildModule(seed, { n = 22, mix = { E: 0.33, M: 0.34, H: 0.33 }, skills = null, publicOnly = false } = {}) {
+  const r = rng(`mod:${seed}`);
+  const bp = { H: 8, P: 8, Q: 3, S: 3 };
+  if (n !== 22) for (const d in bp) bp[d] = Math.round((bp[d] * n) / 22);
+  const items = [], seen = new Set();
+  const diffs = [];
+  for (const d of DIFFS) for (let i = 0; i < Math.round(mix[d] * n); i++) diffs.push(d);
+  while (diffs.length < n) diffs.push("M");
+  const order = r.shuffle(diffs).slice(0, n);
+  let k = 0;
+  for (const [dom, cnt] of Object.entries(bp)) {
+    let pool = Object.keys(SKILLS).filter((s) => SKILLS[s].domain === dom && (!skills || skills.includes(s)));
+    if (!pool.length) continue;
+    const gen = pool.filter(hasGen);
+    for (let i = 0; i < cnt; i++) {
+      const skill = (gen.length && r.next() < 0.85 ? r.pick(gen) : r.pick(pool));
+      const it = pick(skill, order[k++ % n], `${seed}:${dom}:${i}`, { exclude: seen, allowFixed: !publicOnly });
+      if (it) { seen.add(it.stem); items.push(it); }
+    }
+  }
+  // SAT orders by difficulty within a module (roughly easy -> hard)
+  const rank = { E: 0, M: 1, H: 2 };
+  return items.sort((a, b) => rank[a.diff] - rank[b.diff] || (a.fmt === "spr") - (b.fmt === "spr"));
+}
+
+// Focus set: weighted toward the weakest skills, with ~20% "wider" review from elsewhere.
+export function buildFocus(seed, priorities, n = 10, thetaOf = () => 0) {
+  const r = rng(`focus:${seed}`);
+  const top = priorities.filter((p) => hasGen(p.skill) || fixed.some((q) => q.skill === p.skill)).slice(0, 3);
+  const items = [], seen = new Set();
+  for (let i = 0; i < n; i++) {
+    const wide = i >= Math.round(n * 0.8);
+    const skill = wide ? r.pick(priorities.slice(3)).skill : top[i % top.length].skill;
+    const th = thetaOf(skill);
+    // aim at ~70% success: item a bit below/at ability
+    const diff = th < -0.6 ? "E" : th < 0.6 ? (r.next() < 0.6 ? "M" : "E") : r.next() < 0.6 ? "H" : "M";
+    const it = pick(skill, diff, `${seed}:${i}`, { exclude: seen });
+    if (it) { seen.add(it.stem); items.push(it); }
+  }
+  return items;
+}
+
+export const fixedCount = () => fixed.length;
