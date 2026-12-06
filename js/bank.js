@@ -64,6 +64,10 @@ export function buildModule(seed, { n = 22, mix = { E: 0.33, M: 0.34, H: 0.33 },
   for (const d of DIFFS) for (let i = 0; i < Math.round(mix[d] * n); i++) diffs.push(d);
   while (diffs.length < n) diffs.push("M");
   const order = r.shuffle(diffs).slice(0, n);
+  // Format quota: CB Assessment Framework Table 19 = SPR ~25% (8-12 of 44), so 5 or 6 of 22 per module.
+  // Greedy: each slot asks for SPR with p = quota left / slots left; a skill that has no template in the wanted
+  // format at that difficulty takes the other one, and the quota absorbs it.
+  let sprLeft = Math.floor(n * 0.25) + (r.next() < 0.5 ? 1 : 0), slotsLeft = n;
   let k = 0;
   for (const [dom, cnt] of Object.entries(bp)) {
     let pool = Object.keys(SKILLS).filter((s) => SKILLS[s].domain === dom && (!skills || skills.includes(s)));
@@ -71,8 +75,14 @@ export function buildModule(seed, { n = 22, mix = { E: 0.33, M: 0.34, H: 0.33 },
     const gen = pool.filter(hasGen);
     for (let i = 0; i < cnt; i++) {
       const skill = (gen.length && r.next() < 0.85 ? r.pick(gen) : r.pick(pool));
-      const it = pick(skill, order[k++ % n], `${seed}:${dom}:${i}`, { exclude: seen, allowFixed: !publicOnly, verifiedOnly: true });
-      if (it) { seen.add(it.stem); items.push(it); }
+      const slot = k++ % n, opt = { exclude: seen, allowFixed: !publicOnly, verifiedOnly: true };
+      // wanted format first; skills without a template in that format (e.g. Q.stat has no SPR) fall back to any
+      const want = sprLeft > 0 && r.next() < sprLeft / slotsLeft ? "spr" : "mcq", alt = want === "spr" ? "mcq" : "spr";
+      const fits = (f) => templates(skill).some((t) => t.fmt === f && t.diffs.includes(order[slot]) && !seen.has(t.id));
+      const fmt = fits(want) ? want : fits(alt) ? alt : null;
+      const it = (fmt ? pick(skill, order[slot], `${seed}:${dom}:${i}`, { ...opt, fmt }) : null) || pick(skill, order[slot], `${seed}:${dom}:${i}`, opt);
+      slotsLeft--;
+      if (it) { seen.add(it.stem); items.push(it); if (it.fmt === "spr") sprLeft--; }
     }
   }
   // SAT orders by difficulty within a module (roughly easy -> hard)
