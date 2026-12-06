@@ -92,10 +92,10 @@
 "passage": "",
 "stem": "A circle has a radius of 5 units.  The point (-3,1) lies on the circle.  What is the equation of the circle?",
 "choices": [
-"(x + 3)^2 + (y - 1)^2 = 25",
-"(x + 3)^2 + (y - 1)^2 = 5",
-"(x - 3)^2 + (y + 1)^2 = 25",
-"(x - 3)^2 + (y + 1)^2 = 5"
+"$(x + 3)^2 + (y - 1)^2 = 25$",
+"$(x + 3)^2 + (y - 1)^2 = 5$",
+"$(x - 3)^2 + (y + 1)^2 = 25$",
+"$(x - 3)^2 + (y + 1)^2 = 5$"
 ],
 "answer": 0,
 "expl": "The standard form of the equation of a circle with center (h, k) and radius r is (x - h)^2 + (y - k)^2 = r^2. Since the center of the circle is (-3, 1) and the radius is 5, the equation of the circle is (x - (-3))^2 + (y - 1)^2 = 5^2, or (x + 3)^2 + (y - 1)^2 = 25.",
@@ -201,7 +201,7 @@
 "5"
 ],
 "answer": 1,
-"expl": "We can add the two equations together to eliminate $y$: \\begin{align*} 3x + 2y &= 10 \\\\ + \\\\ x - 2y &= 2 \\\\ \\hline 4x &= 12  \\\\ \\end{align*} Dividing both sides by 4, we find that $x = 3$.",
+"expl": "We can add the two equations together to eliminate $y$: $\\begin{align*}$ 3x + 2y &= 10 \\\\ + \\\\ x - 2y &= 2 \\\\ $\\hline$ 4x &= 12  \\\\ $\\end{align*}$ Dividing both sides by 4, we find that $x = 3$.",
 "qa": "unreviewed"
 },
 {
@@ -352,17 +352,17 @@
 "passage": "",
 "stem": "A circle with center (2, 4) and radius 3 is graphed in the xy-plane. What is the equation of this circle?",
 "choices": [
-"(x - 2)^2 + (y - 4)^2 = 3",
-"(x + 2)^2 + (y + 4)^2 = 9",
-"(x - 2)^2 + (y - 4)^2 = 9",
-"(x + 2)^2 + (y + 4)^2 = 3"
+"$(x - 2)^2 + (y - 4)^2 = 3$",
+"$(x + 2)^2 + (y + 4)^2 = 9$",
+"$(x - 2)^2 + (y - 4)^2 = 9$",
+"$(x + 2)^2 + (y + 4)^2 = 3$"
 ],
 "answer": 2,
 "expl": "The standard form of the equation of a circle is (x - h)^2 + (y - k)^2 = r^2, where (h, k) is the center of the circle and r is the radius. Since the center of the circle is (2, 4) and the radius is 3, the equation of the circle is (x - 2)^2 + (y - 4)^2 = 3^2, or (x - 2)^2 + (y - 4)^2 = 9.",
 "qa": "unreviewed"
 },
 {
-"id": "os-c1-de8c",
+"id": "os-c1-4e0f",
 "src": "opensat",
 "srcId": "random_id_c1",
 "license": "OpenSAT database (commercial use allowed)",
@@ -370,12 +370,13 @@
 "domain": "H",
 "skill": "H.lin1",
 "tags": [
+"symbolic",
 "skill-autotagged"
 ],
 "diff": "E",
 "fmt": "mcq",
 "passage": "",
-"stem": "If  \\(2x+3 = 11\\), what is the value of \\(x\\)?",
+"stem": "If  $2x+3 = 11$, what is the value of $x$?",
 "choices": [
 "2",
 "4",
@@ -383,7 +384,7 @@
 "8"
 ],
 "answer": 1,
-"expl": "Subtracting 3 from both sides of the equation gives \\(2x = 8\\). Dividing both sides by 2 gives \\(x = 4\\).",
+"expl": "Subtracting 3 from both sides of the equation gives $2x = 8$. Dividing both sides by 2 gives $x = 4$.",
 "qa": "unreviewed"
 },
 {
@@ -543,7 +544,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-a5-717f",
+"id": "os-a5-5573",
 "src": "opensat",
 "srcId": "random_id_a5",
 "license": "OpenSAT database (commercial use allowed)",
@@ -557,7 +558,7 @@
 "diff": "H",
 "fmt": "mcq",
 "passage": "",
-"stem": "If \\(x + \\frac{1}{x} = 3\\), what is the value of \\(x^2 + \\frac{1}{x^2}\\)?",
+"stem": "If $x + \\frac{1}{x} = 3$, what is the value of $x^2 + \\frac{1}{x^2}$?",
 "choices": [
 "7",
 "9",
@@ -565,7 +566,7 @@
 "13"
 ],
 "answer": 0,
-"expl": "Squaring both sides of the equation \\(x + \\frac{1}{x} = 3\\) gives \\(x^2 + 2 + \\frac{1}{x^2} = 9\\). Subtracting 2 from both sides gives \\(x^2 + \\frac{1}{x^2} = 7\\).",
+"expl": "Squaring both sides of the equation $x + \\frac{1}{x} = 3$ gives $x^2 + 2 + \\frac{1}{x^2} = 9$. Subtracting 2 from both sides gives $x^2 + \\frac{1}{x^2} = 7$.",
 "qa": "unreviewed"
 },
 {
@@ -595,7 +596,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-c3-d8a9",
+"id": "os-c3-ba93",
 "src": "opensat",
 "srcId": "random_id_c3",
 "license": "OpenSAT database (commercial use allowed)",
@@ -603,13 +604,12 @@
 "domain": "Q",
 "skill": "Q.one",
 "tags": [
-"symbolic",
 "skill-autotagged"
 ],
 "diff": "M",
 "fmt": "mcq",
 "passage": "",
-"stem": "A store sells apples for $1.20 per pound and oranges for $0.80 per pound. A customer buys pounds of apples and pounds of oranges. What is the total cost, in dollars, of the apples and oranges the customer bought?",
+"stem": "A store sells apples for &#36;1.20 per pound and oranges for &#36;0.80 per pound. A customer buys pounds of apples and pounds of oranges. What is the total cost, in dollars, of the apples and oranges the customer bought?",
 "choices": [
 "1.2x + 0.8y",
 "1.2xy",
@@ -617,7 +617,7 @@
 "2x + 2y"
 ],
 "answer": 0,
-"expl": "The total cost of the apples is $1.20 times the number of pounds of apples, or 1.2x.  The total cost of the oranges is $0.80 times the number of pounds of oranges, or 0.8y.  The total cost of the apples and oranges is the sum of these two costs, or 1.2x + 0.8y.",
+"expl": "The total cost of the apples is &#36;1.20 times the number of pounds of apples, or 1.2x.  The total cost of the oranges is &#36;0.80 times the number of pounds of oranges, or 0.8y.  The total cost of the apples and oranges is the sum of these two costs, or 1.2x + 0.8y.",
 "qa": "unreviewed"
 },
 {
@@ -692,7 +692,7 @@
 "19"
 ],
 "answer": 1,
-"expl": "The Pythagorean Theorem states that in a right triangle, the square of the hypotenuse is equal to the sum of the squares of the legs.  Therefore, the length of the hypotenuse is \\(\\sqrt{5^2 + 12^2} = \\sqrt{169} = 13\\)",
+"expl": "The Pythagorean Theorem states that in a right triangle, the square of the hypotenuse is equal to the sum of the squares of the legs.  Therefore, the length of the hypotenuse is $\\sqrt{5^2 + 12^2} = \\sqrt{169} = 13$",
 "qa": "unreviewed"
 },
 {
@@ -711,13 +711,13 @@
 "passage": "",
 "stem": "A circle has a radius of 5 units. What is the circumference of the circle?",
 "choices": [
-"5\\pi",
-"10\\pi",
-"25\\pi",
-"50\\pi"
+"$5\\pi$",
+"$10\\pi$",
+"$25\\pi$",
+"$50\\pi$"
 ],
 "answer": 1,
-"expl": "The circumference of a circle is given by the formula C = 2\\pi r, where r is the radius. Substituting 5 for r, we get C = 2\\pi(5) = 10\\pi.",
+"expl": "The circumference of a circle is given by the formula C = $2\\pi$ r, where r is the radius. Substituting 5 for r, we get C = $2\\pi$(5) = $10\\pi.$",
 "qa": "unreviewed"
 },
 {
@@ -747,7 +747,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-a8-56d9",
+"id": "os-a8-1bcc",
 "src": "opensat",
 "srcId": "random_id_a8",
 "license": "OpenSAT database (commercial use allowed)",
@@ -755,12 +755,13 @@
 "domain": "P",
 "skill": "P.nlf",
 "tags": [
+"symbolic",
 "skill-autotagged"
 ],
 "diff": "M",
 "fmt": "mcq",
 "passage": "",
-"stem": "The function \\(f\\) is defined by \\(f(x) = 8\\sqrt{x}\\).  For what value of \\(x\\) does \\(f(x) = 48\\)?",
+"stem": "The function $f$ is defined by $f(x) = 8\\sqrt{x}$.  For what value of $x$ does $f(x) = 48$?",
 "choices": [
 "6",
 "8",
@@ -813,13 +814,13 @@
 "passage": "",
 "stem": "A circle is inscribed in a square. The area of the square is 64 square units. What is the area of the circle?",
 "choices": [
-"16\\pi",
-"32\\pi",
-"64\\pi",
-"128\\pi"
+"$16\\pi$",
+"$32\\pi$",
+"$64\\pi$",
+"$128\\pi$"
 ],
 "answer": 0,
-"expl": "If the area of the square is 64, then each side of the square is 8. The diameter of the circle is equal to the side of the square, so the diameter of the circle is 8. The radius of the circle is half the diameter, or 4. The area of the circle is \\pi(r)^2 = \\pi(4)^2 = 16\\pi.",
+"expl": "If the area of the square is 64, then each side of the square is 8. The diameter of the circle is equal to the side of the square, so the diameter of the circle is 8. The radius of the circle is half the diameter, or 4. The area of the circle is $\\pi$(r)^2 = $\\pi$(4)^2 = $16\\pi.$",
 "qa": "unreviewed"
 },
 {
@@ -911,15 +912,15 @@
 "diff": "H",
 "fmt": "mcq",
 "passage": "",
-"stem": "A circle has a diameter of 12 cm. What is the area of the circle, in square cm, in terms of \\pi?",
+"stem": "A circle has a diameter of 12 cm. What is the area of the circle, in square cm, in terms of $\\pi$?",
 "choices": [
-"12\\pi",
-"36\\pi",
-"72\\pi",
-"144\\pi"
+"$12\\pi$",
+"$36\\pi$",
+"$72\\pi$",
+"$144\\pi$"
 ],
 "answer": 1,
-"expl": "The area of a circle is given by the formula \\pi r^2, where r is the radius. Since the diameter is 12 cm, the radius is 6 cm. The area of the circle is then \\pi (6 cm)^2 = 36\\pi square cm.",
+"expl": "The area of a circle is given by the formula $\\pi$ r^2, where r is the radius. Since the diameter is 12 cm, the radius is 6 cm. The area of the circle is then $\\pi$ (6 cm)^2 = $36\\pi$ square cm.",
 "qa": "unreviewed"
 },
 {
@@ -939,13 +940,13 @@
 "passage": "",
 "stem": "A circle has a circumference of $10\\pi$ units. What is the area of the circle, in square units?",
 "choices": [
-"5\\pi",
-"10\\pi",
-"25\\pi",
-"100\\pi"
+"$5\\pi$",
+"$10\\pi$",
+"$25\\pi$",
+"$100\\pi$"
 ],
 "answer": 2,
-"expl": "The circumference of a circle is given by the formula $C = 2\\pi r$, where $r$ is the radius. We're given that the circumference is $10\\pi$, so we can solve for the radius: \\begin{align*} 10\\pi &= 2\\pi r \\\\ 5 &= r  \\end{align*} The area of a circle is given by the formula $A = \\pi r^2$. Substituting 5 for $r$, we get $A = \\pi (5)^2 = 25\\pi$.",
+"expl": "The circumference of a circle is given by the formula $C = 2\\pi r$, where $r$ is the radius. We're given that the circumference is $10\\pi$, so we can solve for the radius: $\\begin{align*}$ $10\\pi$ &= $2\\pi$ r \\\\ 5 &= r  $\\end{align*}$ The area of a circle is given by the formula $A = \\pi r^2$. Substituting 5 for $r$, we get $A = \\pi (5)^2 = 25\\pi$.",
 "qa": "unreviewed"
 },
 {
@@ -974,7 +975,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-b4-fac2",
+"id": "os-b4-57d7",
 "src": "opensat",
 "srcId": "random_id_b4",
 "license": "OpenSAT database (commercial use allowed)",
@@ -982,21 +983,20 @@
 "domain": "Q",
 "skill": "Q.one",
 "tags": [
-"symbolic",
 "skill-autotagged"
 ],
 "diff": "M",
 "fmt": "mcq",
 "passage": "",
-"stem": "A store sells apples for $\\$1.25$ each and oranges for $\\$0.75$ each.  If a customer buys 3 apples and 5 oranges, how much does the customer spend in total?",
+"stem": "A store sells apples for &#36;1.25 each and oranges for &#36;0.75 each.  If a customer buys 3 apples and 5 oranges, how much does the customer spend in total?",
 "choices": [
-"$\\$6.25$",
-"$\\$7.50$",
-"$\\$8.75$",
-"$\\$10.00$"
+"&#36;6.25",
+"&#36;7.50",
+"&#36;8.75",
+"&#36;10.00"
 ],
 "answer": 2,
-"expl": "The customer spends $\\$1.25 \\times 3 = $\\$3.75$ on apples and $\\$0.75 \\times 5 = $\\$3.75$ on oranges.  The total cost is $\\$3.75 + $\\$3.75 = $\\$8.75$.",
+"expl": "The customer spends &#36;1.25 $\\times$ 3 = &#36;3.75 on apples and &#36;0.75 $\\times$ 5 = &#36;3.75 on oranges.  The total cost is &#36;3.75 + &#36;3.75 = &#36;8.75.",
 "qa": "unreviewed"
 },
 {
@@ -1079,7 +1079,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-a5-15a9",
+"id": "os-a5-e6dd",
 "src": "opensat",
 "srcId": "random_id_a5",
 "license": "OpenSAT database (commercial use allowed)",
@@ -1087,13 +1087,12 @@
 "domain": "Q",
 "skill": "Q.rat",
 "tags": [
-"symbolic",
 "skill-autotagged"
 ],
 "diff": "M",
 "fmt": "mcq",
 "passage": "",
-"stem": "A group of students are planning a trip. They need to rent a van that costs \\$60 per day. The students also need to pay a one-time fee of \\$100 for insurance. Which of the following equations represents the total cost, *C*, in dollars, of renting the van for *d* days?",
+"stem": "A group of students are planning a trip. They need to rent a van that costs &#36;60 per day. The students also need to pay a one-time fee of &#36;100 for insurance. Which of the following equations represents the total cost, *C*, in dollars, of renting the van for *d* days?",
 "choices": [
 "C = 60d + 100",
 "C = 100d + 60",
@@ -1198,10 +1197,10 @@
 "passage": "",
 "stem": "A circle in the $xy$-plane has center $(1,2)$ and radius 3.  Which of the following is an equation of the circle?",
 "choices": [
-"(x + 1)^2 + (y + 2)^2 = 3",
-"(x - 1)^2 + (y - 2)^2 = 3",
-"(x - 1)^2 + (y - 2)^2 = 9",
-"(x + 1)^2 + (y + 2)^2 = 9"
+"$(x + 1)^2 + (y + 2)^2 = 3$",
+"$(x - 1)^2 + (y - 2)^2 = 3$",
+"$(x - 1)^2 + (y - 2)^2 = 9$",
+"$(x + 1)^2 + (y + 2)^2 = 9$"
 ],
 "answer": 2,
 "expl": "The standard form of the equation of a circle with center $(h,k)$ and radius $r$ is $(x - h)^2 + (y - k)^2 = r^2$.  Substituting the given values, we get $(x - 1)^2 + (y - 2)^2 = 3^2$, or $(x - 1)^2 + (y - 2)^2 = 9$.",
@@ -1276,8 +1275,8 @@
 "choices": [
 "2",
 "5",
-"5\\sqrt{3}",
-"10\\sqrt{3}"
+"$5\\sqrt{3}$",
+"$10\\sqrt{3}$"
 ],
 "answer": 1,
 "expl": "A 30-60-90 triangle has side ratios of 1:√3:2.  Since the hypotenuse is 10 units, the side opposite the 30-degree angle is half the length of the hypotenuse, which is 10/2 = 5 units.",
@@ -1301,15 +1300,15 @@
 "choices": [
 "2",
 "5",
-"5\\sqrt{3}",
-"10\\sqrt{3}"
+"$5\\sqrt{3}$",
+"$10\\sqrt{3}$"
 ],
 "answer": 1,
-"expl": "A 30-60-90 triangle has side lengths in the ratio 1 : \\sqrt{3} : 2.  Since the hypotenuse has length 10, the side opposite the 30 degree angle has length 10 / 2 = 5.",
+"expl": "A 30-60-90 triangle has side lengths in the ratio 1 : $\\sqrt{3}$ : 2.  Since the hypotenuse has length 10, the side opposite the 30 degree angle has length 10 / 2 = 5.",
 "qa": "unreviewed"
 },
 {
-"id": "os-d6-dd83",
+"id": "os-d6-65c6",
 "src": "opensat",
 "srcId": "random_id_d6",
 "license": "OpenSAT database (commercial use allowed)",
@@ -1323,7 +1322,7 @@
 "diff": "M",
 "fmt": "mcq",
 "passage": "",
-"stem": "The function *f* is defined by \\(f(x) = x^2 + 3x - 10\\). What is the value of *f*(2)?",
+"stem": "The function *f* is defined by $f(x) = x^2 + 3x - 10$. What is the value of *f*(2)?",
 "choices": [
 "-4",
 "0",
@@ -1335,7 +1334,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-a9-1e55",
+"id": "os-a9-bbe3",
 "src": "opensat",
 "srcId": "random_id_a9",
 "license": "OpenSAT database (commercial use allowed)",
@@ -1343,21 +1342,20 @@
 "domain": "Q",
 "skill": "Q.one",
 "tags": [
-"symbolic",
 "skill-autotagged"
 ],
 "diff": "M",
 "fmt": "mcq",
 "passage": "",
-"stem": "A store sells apples for $2 per pound and oranges for $1.50 per pound. A customer buys 3 pounds of apples and 2 pounds of oranges. What is the total cost of the apples and oranges?",
+"stem": "A store sells apples for &#36;2 per pound and oranges for &#36;1.50 per pound. A customer buys 3 pounds of apples and 2 pounds of oranges. What is the total cost of the apples and oranges?",
 "choices": [
-"$7.00",
-"$7.50",
-"$8.00",
-"$9.00"
+"&#36;7.00",
+"&#36;7.50",
+"&#36;8.00",
+"&#36;9.00"
 ],
 "answer": 3,
-"expl": "The cost of the apples is 3 pounds * $2/pound = $6. The cost of the oranges is 2 pounds * $1.50/pound = $3. The total cost is $6 + $3 = $9.",
+"expl": "The cost of the apples is 3 pounds * $2/pound = &#36;6. The cost of the oranges is 2 pounds * $1.50/pound = &#36;3. The total cost is $6 + $3 = &#36;9.",
 "qa": "unreviewed"
 },
 {
@@ -1382,7 +1380,7 @@
 "19"
 ],
 "answer": 1,
-"expl": "The Pythagorean Theorem states that in a right triangle, the square of the hypotenuse is equal to the sum of the squares of the legs.  Therefore, the length of the hypotenuse is \\sqrt{5^2 + 12^2} = \\sqrt{169} = 13.",
+"expl": "The Pythagorean Theorem states that in a right triangle, the square of the hypotenuse is equal to the sum of the squares of the legs.  Therefore, the length of the hypotenuse is $\\sqrt{5^2 + 12^2}$ = $\\sqrt{169}$ = 13.",
 "qa": "unreviewed"
 },
 {
@@ -1403,8 +1401,8 @@
 "choices": [
 "2",
 "5",
-"5\\sqrt{3}",
-"10\\sqrt{3}"
+"$5\\sqrt{3}$",
+"$10\\sqrt{3}$"
 ],
 "answer": 1,
 "expl": "A 30-60-90 right triangle has sides in the ratio of 1:√3:2. Since the hypotenuse has a length of 10, the side opposite the 30-degree angle has a length of 10 / 2 = 5.",
@@ -1436,7 +1434,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-c3-78bd",
+"id": "os-c3-506c",
 "src": "opensat",
 "srcId": "random_id_c3",
 "license": "OpenSAT database (commercial use allowed)",
@@ -1444,21 +1442,20 @@
 "domain": "Q",
 "skill": "Q.rat",
 "tags": [
-"symbolic",
 "skill-autotagged"
 ],
 "diff": "M",
 "fmt": "mcq",
 "passage": "",
-"stem": "A store sells bags of apples for $\\$3.50$ per bag.  If the store makes a profit of $\\$0.75$ per bag, what is the cost, in dollars, of each bag of apples?",
+"stem": "A store sells bags of apples for &#36;3.50 per bag.  If the store makes a profit of &#36;0.75 per bag, what is the cost, in dollars, of each bag of apples?",
 "choices": [
-"$\\$2.75$",
-"$\\$3.25$",
-"$\\$4.25$",
-"$\\$4.75$"
+"&#36;2.75",
+"&#36;3.25",
+"&#36;4.25",
+"&#36;4.75"
 ],
 "answer": 0,
-"expl": "The cost of a bag of apples is the selling price minus the profit: $\\$3.50 - \\$0.75 = \\$2.75$.",
+"expl": "The cost of a bag of apples is the selling price minus the profit: &#36;3.50 - &#36;0.75 = &#36;2.75$.",
 "qa": "unreviewed"
 },
 {
@@ -1585,7 +1582,7 @@
 "6"
 ],
 "answer": 1,
-"expl": "To solve for x, we can add the two equations together. Notice that the y terms will cancel out: \\begin{align*} 3x - 2y &= 10 \\\\ + (x + 2y &= 2) \\\\ \\hline 4x &= 12 \\\\ \\end{align*} Dividing both sides by 4, we get $x = 3$.",
+"expl": "To solve for x, we can add the two equations together. Notice that the y terms will cancel out: $\\begin{align*}$ 3x - 2y &= 10 \\\\ + (x + 2y &= 2) \\\\ $\\hline$ 4x &= 12 \\\\ $\\end{align*}$ Dividing both sides by 4, we get $x = 3$.",
 "qa": "unreviewed"
 },
 {
@@ -1731,13 +1728,13 @@
 "passage": "",
 "stem": "A circle has a radius of 5 units.  What is the area, in square units, of the circle?",
 "choices": [
-"5\\pi",
-"10\\pi",
-"25\\pi",
-"100\\pi"
+"$5\\pi$",
+"$10\\pi$",
+"$25\\pi$",
+"$100\\pi$"
 ],
 "answer": 2,
-"expl": "The area of a circle is given by the formula A = \\pi r^2, where r is the radius.  Substituting 5 for r, we get A = \\pi (5)^2 = 25\\pi.",
+"expl": "The area of a circle is given by the formula A = $\\pi$ r^2, where r is the radius.  Substituting 5 for r, we get A = $\\pi$ (5)^2 = $25\\pi.$",
 "qa": "unreviewed"
 },
 {
@@ -1791,7 +1788,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-11-8655",
+"id": "os-11-32c9",
 "src": "opensat",
 "srcId": "random_id_11",
 "license": "OpenSAT database (commercial use allowed)",
@@ -1799,12 +1796,13 @@
 "domain": "S",
 "skill": "S.circ",
 "tags": [
+"symbolic",
 "skill-autotagged"
 ],
 "diff": "E",
 "fmt": "mcq",
 "passage": "",
-"stem": "A circle has a diameter of 10 inches. What is the circumference of the circle, in inches? (Use 3.14 for \\(\\pi\\)).",
+"stem": "A circle has a diameter of 10 inches. What is the circumference of the circle, in inches? (Use 3.14 for $\\pi$).",
 "choices": [
 "15.7",
 "31.4",
@@ -1812,7 +1810,7 @@
 "157"
 ],
 "answer": 1,
-"expl": "The circumference of a circle is given by the formula \\(C = \\pi d\\), where \\(C\\) is the circumference and \\(d\\) is the diameter.  Substituting 10 for \\(d\\) and 3.14 for \\(\\pi\\) gives \\(C = (3.14)(10) = 31.4\\).",
+"expl": "The circumference of a circle is given by the formula $C = \\pi d$, where $C$ is the circumference and $d$ is the diameter.  Substituting 10 for $d$ and 3.14 for $\\pi$ gives $C = (3.14)(10) = 31.4$.",
 "qa": "unreviewed"
 },
 {
@@ -1841,7 +1839,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-3-a237",
+"id": "os-3-1ce8",
 "src": "opensat",
 "srcId": "random_id_3",
 "license": "OpenSAT database (commercial use allowed)",
@@ -1855,7 +1853,7 @@
 "diff": "H",
 "fmt": "mcq",
 "passage": "",
-"stem": "The function \\(f\\) is defined by \\(f(x) = \\sqrt{x^2 + 1}\\). What is the value of \\(f(\\sqrt{3})\\) ?",
+"stem": "The function $f$ is defined by $f(x) = \\sqrt{x^2 + 1}$. What is the value of $f(\\sqrt{3})$ ?",
 "choices": [
 "1",
 "2",
@@ -1863,7 +1861,7 @@
 "4"
 ],
 "answer": 1,
-"expl": "Substituting \\(\\sqrt{3}\\) for \\(x\\) into the function gives us \\(f(\\sqrt{3}) = \\sqrt{(\\sqrt{3})^2 + 1}\\) which simplifies to \\(f(\\sqrt{3}) = \\sqrt{3 + 1}\\).  Therefore, \\(f(\\sqrt{3}) = \\sqrt{4}\\) = 2.",
+"expl": "Substituting $\\sqrt{3}$ for $x$ into the function gives us $f(\\sqrt{3}) = \\sqrt{(\\sqrt{3})^2 + 1}$ which simplifies to $f(\\sqrt{3}) = \\sqrt{3 + 1}$.  Therefore, $f(\\sqrt{3}) = \\sqrt{4}$ = 2.",
 "qa": "unreviewed"
 },
 {
@@ -1983,17 +1981,17 @@
 "passage": "",
 "stem": "A circle has a radius of 5 units. What is the area of the circle in square units?",
 "choices": [
-"5\\pi",
-"10\\pi",
-"25\\pi",
-"50\\pi"
+"$5\\pi$",
+"$10\\pi$",
+"$25\\pi$",
+"$50\\pi$"
 ],
 "answer": 2,
 "expl": "The area of a circle is given by the formula  $\\pi r^2$, where $r$ is the radius.  Substituting 5 for $r$ gives us $\\pi (5)^2$, or $25\\pi$ square units.",
 "qa": "unreviewed"
 },
 {
-"id": "os-a3-0122",
+"id": "os-a3-bf1a",
 "src": "opensat",
 "srcId": "random_id_a3",
 "license": "OpenSAT database (commercial use allowed)",
@@ -2001,12 +1999,13 @@
 "domain": "P",
 "skill": "P.nlf",
 "tags": [
+"symbolic",
 "skill-autotagged"
 ],
 "diff": "M",
 "fmt": "mcq",
 "passage": "",
-"stem": "The function \\(f\\) is defined by \\(f(x) = 8\\sqrt{x}\\). For what value of \\(x\\) does \\(f(x) = 48\\)?",
+"stem": "The function $f$ is defined by $f(x) = 8\\sqrt{x}$. For what value of $x$ does $f(x) = 48$?",
 "choices": [
 "6",
 "8",
@@ -2170,7 +2169,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-c4-9c23",
+"id": "os-c4-2f2a",
 "src": "opensat",
 "srcId": "random_id_c4",
 "license": "OpenSAT database (commercial use allowed)",
@@ -2184,7 +2183,7 @@
 "diff": "H",
 "fmt": "mcq",
 "passage": "",
-"stem": "The function \\(f\\) is defined by \\(f(x) = \\frac{x^2-4}{x-2}\\). For what value of \\(x\\) is \\(f(x)\\) undefined?",
+"stem": "The function $f$ is defined by $f(x) = \\frac{x^2-4}{x-2}$. For what value of $x$ is $f(x)$ undefined?",
 "choices": [
 "-2",
 "0",
@@ -2192,11 +2191,11 @@
 "4"
 ],
 "answer": 2,
-"expl": "A function is undefined when the denominator of a fraction is zero. The denominator of \\(f(x) = \\frac{x^2-4}{x-2}\\) is zero when \\(x - 2 = 0\\), or \\(x = 2\\). Therefore, \\(f(x)\\) is undefined when \\(x = 2\\).",
+"expl": "A function is undefined when the denominator of a fraction is zero. The denominator of $f(x) = \\frac{x^2-4}{x-2}$ is zero when $x - 2 = 0$, or $x = 2$. Therefore, $f(x)$ is undefined when $x = 2$.",
 "qa": "unreviewed"
 },
 {
-"id": "os-a1-b7df",
+"id": "os-a1-4092",
 "src": "opensat",
 "srcId": "random_id_a1",
 "license": "OpenSAT database (commercial use allowed)",
@@ -2210,7 +2209,7 @@
 "diff": "H",
 "fmt": "mcq",
 "passage": "",
-"stem": "The function \\(f\\) is defined by \\(f(x) = \\frac{x^2 - 4}{x - 2}\\). For what value of \\(x\\) is \\(f(x)\\) undefined?",
+"stem": "The function $f$ is defined by $f(x) = \\frac{x^2 - 4}{x - 2}$. For what value of $x$ is $f(x)$ undefined?",
 "choices": [
 "4",
 "2",
@@ -2218,7 +2217,7 @@
 "-4"
 ],
 "answer": 1,
-"expl": "A function is undefined when the denominator of the fraction is equal to 0.  The denominator of \\(f(x)\\) is \\(x - 2\\), so \\(f(x)\\) is undefined when \\(x - 2 = 0\\).  Solving for \\(x\\), we get \\(x = 2\\).",
+"expl": "A function is undefined when the denominator of the fraction is equal to 0.  The denominator of $f(x)$ is $x - 2$, so $f(x)$ is undefined when $x - 2 = 0$.  Solving for $x$, we get $x = 2$.",
 "qa": "unreviewed"
 },
 {
@@ -2468,13 +2467,13 @@
 "passage": "",
 "stem": "A circle has a diameter of 10. What is the circumference of the circle?",
 "choices": [
-"5\\pi",
-"10\\pi",
-"20\\pi",
-"100\\pi"
+"$5\\pi$",
+"$10\\pi$",
+"$20\\pi$",
+"$100\\pi$"
 ],
 "answer": 1,
-"expl": "The circumference of a circle is given by the formula C = 2\\pi r, where r is the radius of the circle. Since the diameter is 10, the radius is 5. Substituting 5 for r in the formula gives us C = 2\\pi (5) = 10\\pi.",
+"expl": "The circumference of a circle is given by the formula C = $2\\pi$ r, where r is the radius of the circle. Since the diameter is 10, the radius is 5. Substituting 5 for r in the formula gives us C = $2\\pi$ (5) = $10\\pi.$",
 "qa": "unreviewed"
 },
 {
@@ -2706,7 +2705,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-c3-6f60",
+"id": "os-c3-0d70",
 "src": "opensat",
 "srcId": "random_id_c3",
 "license": "OpenSAT database (commercial use allowed)",
@@ -2714,21 +2713,20 @@
 "domain": "Q",
 "skill": "Q.rat",
 "tags": [
-"symbolic",
 "skill-autotagged"
 ],
 "diff": "M",
 "fmt": "mcq",
 "passage": "",
-"stem": "A group of friends are planning a trip. They decide to split the cost of the trip evenly. The total cost of the trip is $\\$1200. If there are 6 friends going on the trip, how much will each friend pay?",
+"stem": "A group of friends are planning a trip. They decide to split the cost of the trip evenly. The total cost of the trip is &#36;1200. If there are 6 friends going on the trip, how much will each friend pay?",
 "choices": [
-"$100",
-"$200",
-"$300",
-"$600"
+"&#36;100",
+"&#36;200",
+"&#36;300",
+"&#36;600"
 ],
 "answer": 1,
-"expl": "To find out how much each friend will pay, we divide the total cost of the trip by the number of friends.  $\\frac{1200}{6} = 200$, so each friend will pay $\\$200.",
+"expl": "To find out how much each friend will pay, we divide the total cost of the trip by the number of friends.  $\\frac{1200}{6} = 200$, so each friend will pay &#36;200.",
 "qa": "unreviewed"
 },
 {
@@ -2799,17 +2797,17 @@
 "passage": "",
 "stem": "A circle has a radius of 5 units. What is the area, in square units, of the circle?",
 "choices": [
-"5\\pi",
-"10\\pi",
-"25\\pi",
-"50\\pi"
+"$5\\pi$",
+"$10\\pi$",
+"$25\\pi$",
+"$50\\pi$"
 ],
 "answer": 2,
 "expl": "The area of a circle is given by the formula $A = \\pi r^2$, where $r$ is the radius.  Substituting 5 for $r$ gives us $A = \\pi(5)^2 = 25\\pi$.",
 "qa": "unreviewed"
 },
 {
-"id": "os-c3-73ac",
+"id": "os-c3-c64b",
 "src": "opensat",
 "srcId": "random_id_c3",
 "license": "OpenSAT database (commercial use allowed)",
@@ -2817,21 +2815,20 @@
 "domain": "Q",
 "skill": "Q.rat",
 "tags": [
-"symbolic",
 "skill-autotagged"
 ],
 "diff": "M",
 "fmt": "mcq",
 "passage": "",
-"stem": "A group of friends are planning a trip.  They decide to rent a car for the trip.  The car rental company charges a flat fee of $30 plus $25 per day.  If the friends rent the car for 5 days, what is the total cost of renting the car?",
+"stem": "A group of friends are planning a trip.  They decide to rent a car for the trip.  The car rental company charges a flat fee of &#36;30 plus &#36;25 per day.  If the friends rent the car for 5 days, what is the total cost of renting the car?",
 "choices": [
-"$100",
-"$125",
-"$155",
-"$200"
+"&#36;100",
+"&#36;125",
+"&#36;155",
+"&#36;200"
 ],
 "answer": 2,
-"expl": "The cost of renting the car for 5 days is 5 x $25 = $125.  Adding the flat fee of $30, the total cost is $125 + $30 = $155.",
+"expl": "The cost of renting the car for 5 days is 5 x $25 = &#36;125.  Adding the flat fee of &#36;30, the total cost is $125 + $30 = &#36;155.",
 "qa": "unreviewed"
 },
 {
@@ -2876,10 +2873,10 @@
 "passage": "",
 "stem": "A square with side length 8 is inscribed in a circle. What is the area of the circle?",
 "choices": [
-"16\\pi",
-"32\\pi",
-"64\\pi",
-"128\\pi"
+"$16\\pi$",
+"$32\\pi$",
+"$64\\pi$",
+"$128\\pi$"
 ],
 "answer": 2,
 "expl": "The diagonal of the square is a diameter of the circle.  The diagonal of the square has length $8\\sqrt{2}$ (using the Pythagorean Theorem or the special 45-45-90 triangle ratio).  So the radius of the circle is $4\\sqrt{2}$, and the area is $\\pi(4\\sqrt{2})^2 = 32\\pi$.",
@@ -2934,7 +2931,7 @@
 "2"
 ],
 "answer": 0,
-"expl": "The slope of a line passing through two points $(x_1, y_1)$ and $(x_2, y_2)$ is given by the formula \\frac{y_2 - y_1}{x_2 - x_1}. Plugging in the given points, we get \\frac{-1 - 3}{6 - 2} = \\frac{-4}{4} = -1.",
+"expl": "The slope of a line passing through two points $(x_1, y_1)$ and $(x_2, y_2)$ is given by the formula $\\frac{y_2 - y_1}{x_2 - x_1}.$ Plugging in the given points, we get $\\frac{-1 - 3}{6 - 2}$ = $\\frac{-4}{4}$ = -1.",
 "qa": "unreviewed"
 },
 {
@@ -3032,7 +3029,7 @@
 "choices": [
 "2",
 "4",
-"4\\sqrt{3}",
+"$4\\sqrt{3}$",
 "16"
 ],
 "answer": 2,
@@ -3129,7 +3126,7 @@
 "diff": "H",
 "fmt": "mcq",
 "passage": "",
-"stem": "In a circle with center O, points A, B, and C lie on the circle, and \\overline{AC} is a diameter of the circle. If the measure of \\angle AOB is 100 degrees, what is the measure of \\angle ABC?",
+"stem": "In a circle with center O, points A, B, and C lie on the circle, and $\\overline{AC}$ is a diameter of the circle. If the measure of $\\angle$ AOB is 100 degrees, what is the measure of $\\angle$ ABC?",
 "choices": [
 "25",
 "50",
@@ -3137,7 +3134,7 @@
 "75"
 ],
 "answer": 1,
-"expl": "Since \\overline{AC} is a diameter, \\angle ACB is a right angle, and has a measure of 90 degrees.  The measure of an inscribed angle is half the measure of its intercepted arc.  The intercepted arc of \\angle AOB is 100 degrees, so the measure of \\angle ACB is 50 degrees.  Therefore, the measure of \\angle ABC is 180 degrees - 90 degrees - 50 degrees = 40 degrees.",
+"expl": "Since $\\overline{AC}$ is a diameter, $\\angle$ ACB is a right angle, and has a measure of 90 degrees.  The measure of an inscribed angle is half the measure of its intercepted arc.  The intercepted arc of $\\angle$ AOB is 100 degrees, so the measure of $\\angle$ ACB is 50 degrees.  Therefore, the measure of $\\angle$ ABC is 180 degrees - 90 degrees - 50 degrees = 40 degrees.",
 "qa": "unreviewed"
 },
 {
@@ -3219,7 +3216,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-8-1f2e",
+"id": "os-8-c15c",
 "src": "opensat",
 "srcId": "random_id_8",
 "license": "OpenSAT database (commercial use allowed)",
@@ -3227,13 +3224,12 @@
 "domain": "Q",
 "skill": "Q.pct",
 "tags": [
-"symbolic",
 "skill-autotagged"
 ],
 "diff": "H",
 "fmt": "mcq",
 "passage": "",
-"stem": "A store is selling a new video game for \\$50.  The store also offers a discount if customers purchase two of the same video game.  If a customer buys two of the same video game, the price of the second video game is discounted by 20%.  What is the total cost, in dollars, of purchasing two of the same video game at this store?",
+"stem": "A store is selling a new video game for &#36;50.  The store also offers a discount if customers purchase two of the same video game.  If a customer buys two of the same video game, the price of the second video game is discounted by 20%.  What is the total cost, in dollars, of purchasing two of the same video game at this store?",
 "choices": [
 "80",
 "90",
@@ -3241,7 +3237,7 @@
 "110"
 ],
 "answer": 1,
-"expl": "The discount on the second video game is 20% of \\$50, or \\$10. The customer pays \\$40 for the second video game and \\$50 for the first, so the total cost is \\$90.",
+"expl": "The discount on the second video game is 20% of &#36;50, or &#36;10. The customer pays &#36;40 for the second video game and &#36;50 for the first, so the total cost is &#36;90.",
 "qa": "unreviewed"
 },
 {
@@ -3311,13 +3307,13 @@
 "passage": "",
 "stem": "A circle has a radius of 5 cm.  What is the area of the circle in terms of pi?",
 "choices": [
-"5\\pi",
-"10\\pi",
-"25\\pi",
-"100\\pi"
+"$5\\pi$",
+"$10\\pi$",
+"$25\\pi$",
+"$100\\pi$"
 ],
 "answer": 2,
-"expl": "The area of a circle is given by the formula \\(A = \\pi r^2\\), where \\(r\\) is the radius.  Substituting 5 for \\(r\\) gives us \\(A = \\pi (5)^2\\) = 25\\pi.",
+"expl": "The area of a circle is given by the formula $A = \\pi r^2$, where $r$ is the radius.  Substituting 5 for $r$ gives us $A = \\pi (5)^2$ = $25\\pi.$",
 "qa": "unreviewed"
 },
 {
@@ -3550,7 +3546,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-c1-cfcf",
+"id": "os-c1-67cf",
 "src": "opensat",
 "srcId": "random_id_c1",
 "license": "OpenSAT database (commercial use allowed)",
@@ -3564,7 +3560,7 @@
 "diff": "H",
 "fmt": "mcq",
 "passage": "",
-"stem": "A function  is defined as \\(f(x) = \\frac{x^2 - 4}{x - 2}\\) for $x \\neq 2$.  What is the value of \\(f(5)\\)?",
+"stem": "A function  is defined as $f(x) = \\frac{x^2 - 4}{x - 2}$ for $x \\neq 2$.  What is the value of $f(5)$?",
 "choices": [
 "7",
 "9",
@@ -3598,7 +3594,7 @@
 "10"
 ],
 "answer": 0,
-"expl": "The radius of a circle is half the length of the diameter.  The length of the diameter can be found using the distance formula: \\sqrt{(5-1)^2 + (2-4)^2} = \\sqrt{4^2 + (-2)^2} = \\sqrt{20} = 2\\sqrt{5}. The radius is half of this length, or \\sqrt{5}, which is equal to 2.",
+"expl": "The radius of a circle is half the length of the diameter.  The length of the diameter can be found using the distance formula: $\\sqrt{(5-1)^2 + (2-4)^2}$ = $\\sqrt{4^2 + (-2)^2}$ = $\\sqrt{20}$ = $2\\sqrt{5}.$ The radius is half of this length, or $\\sqrt{5}$, which is equal to 2.",
 "qa": "unreviewed"
 },
 {
@@ -3653,7 +3649,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-b6-2b88",
+"id": "os-b6-4d53",
 "src": "opensat",
 "srcId": "random_id_b6",
 "license": "OpenSAT database (commercial use allowed)",
@@ -3667,7 +3663,7 @@
 "diff": "H",
 "fmt": "mcq",
 "passage": "",
-"stem": "The function f(x) is defined by \\(f(x) = \\frac{x^2 - 4}{x-2}\\). What is the value of f(2)?",
+"stem": "The function f(x) is defined by $f(x) = \\frac{x^2 - 4}{x-2}$. What is the value of f(2)?",
 "choices": [
 "0",
 "2",
@@ -3679,7 +3675,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-c1-8387",
+"id": "os-c1-5319",
 "src": "opensat",
 "srcId": "random_id_c1",
 "license": "OpenSAT database (commercial use allowed)",
@@ -3687,21 +3683,20 @@
 "domain": "Q",
 "skill": "Q.pct",
 "tags": [
-"symbolic",
 "skill-autotagged"
 ],
 "diff": "M",
 "fmt": "mcq",
 "passage": "",
-"stem": "A store is selling shirts for \\$15 each.  For a sale, the store is offering a 20% discount on each shirt.  How much money is saved on a shirt during the sale?",
+"stem": "A store is selling shirts for &#36;15 each.  For a sale, the store is offering a 20% discount on each shirt.  How much money is saved on a shirt during the sale?",
 "choices": [
-"$\\$3$",
-"$\\$12$",
-"$\\$18$",
-"$\\$24$"
+"&#36;3",
+"&#36;12",
+"&#36;18",
+"&#36;24"
 ],
 "answer": 0,
-"expl": "A 20% discount on a \\$15 shirt is equal to 0.20 * $15 = $3.  Therefore, \\$3 is saved on a shirt during the sale.",
+"expl": "A 20% discount on a &#36;15 shirt is equal to 0.20 * $15 = &#36;3.  Therefore, &#36;3 is saved on a shirt during the sale.",
 "qa": "unreviewed"
 },
 {
@@ -3770,10 +3765,10 @@
 "passage": "",
 "stem": "A circle with a radius of 5 units is centered at the point (2, 3). What is the equation of this circle?",
 "choices": [
-"(x - 2)^2 + (y - 3)^2 = 25",
-"(x + 2)^2 + (y + 3)^2 = 5",
-"(x - 2)^2 + (y - 3)^2 = 5",
-"(x + 2)^2 + (y + 3)^2 = 25"
+"$(x - 2)^2 + (y - 3)^2 = 25$",
+"$(x + 2)^2 + (y + 3)^2 = 5$",
+"$(x - 2)^2 + (y - 3)^2 = 5$",
+"$(x + 2)^2 + (y + 3)^2 = 25$"
 ],
 "answer": 0,
 "expl": "The standard form of the equation of a circle with center (h, k) and radius r is (x - h)^2 + (y - k)^2 = r^2.  Substituting the given values, we get (x - 2)^2 + (y - 3)^2 = 5^2, or (x - 2)^2 + (y - 3)^2 = 25.",
@@ -3832,32 +3827,6 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-a9-8e23",
-"src": "opensat",
-"srcId": "random_id_a9",
-"license": "OpenSAT database (commercial use allowed)",
-"vis": "public",
-"domain": "P",
-"skill": "P.nlf",
-"tags": [
-"symbolic",
-"skill-autotagged"
-],
-"diff": "H",
-"fmt": "mcq",
-"passage": "",
-"stem": "The function $f(x)$ is defined by $f(x) = 2x^2 - 3x + 1$. What is the value of $f(-2)$?",
-"choices": [
-"-17",
-"-11",
-"11",
-"17"
-],
-"answer": 3,
-"expl": "To find $f(-2)$, we substitute -2 for $x$ in the function:  $f(-2) = 2(-2)^2 - 3(-2) + 1 = 8 + 6 + 1 = 15$.",
-"qa": "unreviewed"
-},
-{
 "id": "os-99-1789",
 "src": "opensat",
 "srcId": "random_id_99",
@@ -3900,8 +3869,8 @@
 "stem": "In a right triangle, one angle measures 30 degrees.  If the hypotenuse has a length of 10, what is the length of the shorter leg?",
 "choices": [
 "5",
-"5\\sqrt{3}",
-"10\\sqrt{3}",
+"$5\\sqrt{3}$",
+"$10\\sqrt{3}$",
 "20"
 ],
 "answer": 0,
@@ -3935,7 +3904,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-c1-2fd0",
+"id": "os-c1-5e37",
 "src": "opensat",
 "srcId": "random_id_c1",
 "license": "OpenSAT database (commercial use allowed)",
@@ -3949,7 +3918,7 @@
 "diff": "H",
 "fmt": "mcq",
 "passage": "",
-"stem": "A group of friends are planning a trip. They decide to rent a car for $\\$40 per day plus a $\\$20 fee for insurance. If they rent the car for $d$ days, which of the following expressions represents the total cost, in dollars, of renting the car?",
+"stem": "A group of friends are planning a trip. They decide to rent a car for &#36;40 per day plus a &#36;20 fee for insurance. If they rent the car for $d$ days, which of the following expressions represents the total cost, in dollars, of renting the car?",
 "choices": [
 "40d + 20",
 "20d + 40",
@@ -3957,7 +3926,7 @@
 "40(d + 20)"
 ],
 "answer": 0,
-"expl": "The daily rental cost is $40, so for $d$ days, the cost would be $40d.  Adding the one-time insurance fee gives the total cost: $40d + 20$.",
+"expl": "The daily rental cost is &#36;40, so for $d$ days, the cost would be $40d.  Adding the one-time insurance fee gives the total cost: $40d + 20$.",
 "qa": "unreviewed"
 },
 {
@@ -4089,7 +4058,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-c7-b439",
+"id": "os-c7-d467",
 "src": "opensat",
 "srcId": "random_id_c7",
 "license": "OpenSAT database (commercial use allowed)",
@@ -4103,15 +4072,15 @@
 "diff": "H",
 "fmt": "mcq",
 "passage": "",
-"stem": "The function \\(f\\) is defined by \\(f(x) = x^2 - 3x + 2\\). What is the value of \\(f(\\frac{1}{2})\\) ?",
+"stem": "The function $f$ is defined by $f(x) = x^2 - 3x + 2$. What is the value of $f(\\frac{1}{2})$ ?",
 "choices": [
-"-\\frac{1}{4}",
-"-\\frac{1}{2}",
+"$-\\frac{1}{4}$",
+"$-\\frac{1}{2}$",
 "0",
-"\\frac{1}{4}"
+"$\\frac{1}{4}$"
 ],
 "answer": 3,
-"expl": "Substituting \\(x = \\frac{1}{2}\\) into the function, we get: \\(f(\\frac{1}{2}) = (\\frac{1}{2})^2 - 3(\\frac{1}{2}) + 2 = \\frac{1}{4} - \\frac{3}{2} + 2 = \\frac{1}{4}\\).",
+"expl": "Substituting $x = \\frac{1}{2}$ into the function, we get: $f(\\frac{1}{2}) = (\\frac{1}{2})^2 - 3(\\frac{1}{2}) + 2 = \\frac{1}{4} - \\frac{3}{2} + 2 = \\frac{1}{4}$.",
 "qa": "unreviewed"
 },
 {
@@ -4189,7 +4158,7 @@
 "2"
 ],
 "answer": 2,
-"expl": "To find the value of f(1/2), we substitute 1/2 for x in the function: \\begin{align*} f(\\frac{1}{2}) &= \\frac{1}{(\\frac{1}{2})^2 + 1} \\\\ &= \\frac{1}{\\frac{1}{4} + 1} \\\\ &= \\frac{1}{\\frac{5}{4}} \\\\ &= \\frac{4}{5} \\end{align*} Therefore, the value of f(1/2) is 4/5.",
+"expl": "To find the value of f(1/2), we substitute 1/2 for x in the function: $\\begin{align*}$ f($\\frac{1}{2}$) &= $\\frac{1}{(\\frac{1}{2}$)^2 + 1} \\\\ &= $\\frac{1}{\\frac{1}{4}$ + 1} \\\\ &= $\\frac{1}{\\frac{5}{4}}$ \\\\ &= $\\frac{4}{5}$ $\\end{align*}$ Therefore, the value of f(1/2) is 4/5.",
 "qa": "unreviewed"
 },
 {
@@ -4309,13 +4278,13 @@
 "passage": "",
 "stem": "A circle has a radius of 5.  What is the circumference of the circle?",
 "choices": [
-"5\\pi",
-"10\\pi",
-"25\\pi",
-"50\\pi"
+"$5\\pi$",
+"$10\\pi$",
+"$25\\pi$",
+"$50\\pi$"
 ],
 "answer": 1,
-"expl": "The circumference of a circle is given by the formula C = 2\\pi r, where r is the radius.  Substituting 5 for r, we get C = 2\\pi (5) = 10\\pi.",
+"expl": "The circumference of a circle is given by the formula C = $2\\pi$ r, where r is the radius.  Substituting 5 for r, we get C = $2\\pi$ (5) = $10\\pi.$",
 "qa": "unreviewed"
 },
 {
@@ -4370,7 +4339,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-a1-ab79",
+"id": "os-a1-0064",
 "src": "opensat",
 "srcId": "random_id_a1",
 "license": "OpenSAT database (commercial use allowed)",
@@ -4378,21 +4347,20 @@
 "domain": "Q",
 "skill": "Q.rat",
 "tags": [
-"symbolic",
 "skill-autotagged"
 ],
 "diff": "M",
 "fmt": "mcq",
 "passage": "",
-"stem": "A group of friends are planning a trip. They decide to split the cost of the trip evenly.  The cost of the trip is $\\$480. If there are 6 friends, how much will each friend pay?",
+"stem": "A group of friends are planning a trip. They decide to split the cost of the trip evenly.  The cost of the trip is &#36;480. If there are 6 friends, how much will each friend pay?",
 "choices": [
-"$\\$60$",
-"$\\$80$",
-"$\\$100$",
-"$\\$120$"
+"&#36;60",
+"&#36;80",
+"&#36;100",
+"&#36;120"
 ],
 "answer": 1,
-"expl": "To find out how much each friend will pay, we divide the total cost of the trip by the number of friends: $\\$480 / 6 = $\\$80$.",
+"expl": "To find out how much each friend will pay, we divide the total cost of the trip by the number of friends: &#36;480 / 6 = &#36;80.",
 "qa": "unreviewed"
 },
 {
@@ -4411,17 +4379,17 @@
 "passage": "",
 "stem": "A circle has a diameter of 10 cm.  What is the circumference of the circle?",
 "choices": [
-"5\\pi",
-"10\\pi",
-"25\\pi",
-"100\\pi"
+"$5\\pi$",
+"$10\\pi$",
+"$25\\pi$",
+"$100\\pi$"
 ],
 "answer": 1,
 "expl": "The circumference of a circle is given by the formula C = 2πr, where r is the radius.  Since the diameter is 10 cm, the radius is 5 cm.  Therefore, the circumference is C = 2π(5) = 10π cm.",
 "qa": "unreviewed"
 },
 {
-"id": "os-2-0392",
+"id": "os-2-65ff",
 "src": "opensat",
 "srcId": "random_id_2",
 "license": "OpenSAT database (commercial use allowed)",
@@ -4435,7 +4403,7 @@
 "diff": "M",
 "fmt": "mcq",
 "passage": "",
-"stem": "A group of students are planning a trip. The cost of the trip is \\$1200.  Each student is expected to contribute an equal amount of money. If there are $n$ students going on the trip, which of the following expressions represents the cost, in dollars, per student?",
+"stem": "A group of students are planning a trip. The cost of the trip is &#36;1200.  Each student is expected to contribute an equal amount of money. If there are $n$ students going on the trip, which of the following expressions represents the cost, in dollars, per student?",
 "choices": [
 "1200 + n",
 "1200 - n",
@@ -4447,7 +4415,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-c1-bfd0",
+"id": "os-c1-fab3",
 "src": "opensat",
 "srcId": "random_id_c1",
 "license": "OpenSAT database (commercial use allowed)",
@@ -4461,7 +4429,7 @@
 "diff": "H",
 "fmt": "mcq",
 "passage": "",
-"stem": "A group of friends are planning a trip. They want to rent a car that costs $\\$45$ per day plus $\\$0.20$ per mile driven.  If they drive $\\$m$ miles and the total cost of the car rental is $\\$c$, which equation represents the total cost of the car rental?",
+"stem": "A group of friends are planning a trip. They want to rent a car that costs &#36;45 per day plus &#36;0.20 per mile driven.  If they drive $m$ miles and the total cost of the car rental is $c$, which equation represents the total cost of the car rental?",
 "choices": [
 "$c = 45m + 0.20$",
 "$c = 45 + 0.20m$",
@@ -4469,7 +4437,7 @@
 "$c = 45 + 20m$"
 ],
 "answer": 1,
-"expl": "The total cost of the car rental is the sum of the daily rental cost and the cost per mile driven. The daily rental cost is $\\$45$, and the cost per mile driven is $\\$0.20$ per mile. Since they drive $\\$m$ miles, the cost per mile driven is $\\$0.20m$. Therefore, the total cost of the car rental is $\\$c = 45 + 0.20m$.",
+"expl": "The total cost of the car rental is the sum of the daily rental cost and the cost per mile driven. The daily rental cost is &#36;45, and the cost per mile driven is &#36;0.20 per mile. Since they drive $m$ miles, the cost per mile driven is &#36;0.20m$. Therefore, the total cost of the car rental is $&#36;c = 45 + 0.20m$.",
 "qa": "unreviewed"
 },
 {
@@ -4591,10 +4559,10 @@
 "passage": "",
 "stem": "A circle with center at the origin has a radius of 5.  What is the equation of the circle?",
 "choices": [
-"x^2 + y^2 = 5",
-"x^2 + y^2 = 25",
-"(x - 5)^2 + (y - 5)^2 = 25",
-"(x + 5)^2 + (y + 5)^2 = 25"
+"$x^2 + y^2 = 5$",
+"$x^2 + y^2 = 25$",
+"$(x - 5)^2 + (y - 5)^2 = 25$",
+"$(x + 5)^2 + (y + 5)^2 = 25$"
 ],
 "answer": 1,
 "expl": "The standard form of the equation of a circle with center (h, k) and radius r is (x - h)^2 + (y - k)^2 = r^2.  Since the circle has center at the origin (0, 0) and radius 5, the equation of the circle is (x - 0)^2 + (y - 0)^2 = 5^2, or x^2 + y^2 = 25.",
@@ -4782,7 +4750,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-a8-091a",
+"id": "os-a8-e6fe",
 "src": "opensat",
 "srcId": "random_id_a8",
 "license": "OpenSAT database (commercial use allowed)",
@@ -4790,25 +4758,24 @@
 "domain": "Q",
 "skill": "Q.pct",
 "tags": [
-"symbolic",
 "skill-autotagged"
 ],
 "diff": "M",
 "fmt": "mcq",
 "passage": "",
-"stem": "A store is having a sale on all items. The price of a shirt is discounted by 20%. The discounted price of the shirt is \\$32. What was the original price of the shirt?",
+"stem": "A store is having a sale on all items. The price of a shirt is discounted by 20%. The discounted price of the shirt is &#36;32. What was the original price of the shirt?",
 "choices": [
-"$\\$38$",
-"$\\$40$",
-"$\\$42$",
-"$\\$48$"
+"&#36;38",
+"&#36;40",
+"&#36;42",
+"&#36;48"
 ],
 "answer": 1,
-"expl": "If the discounted price of \\$32 represents 80% of the original price, then 1% of the original price is equal to \\$32/80 = \\$0.40. The original price of the shirt was 100% of the original price, or 100 * \\$0.40 = \\$40.",
+"expl": "If the discounted price of &#36;32 represents 80% of the original price, then 1% of the original price is equal to &#36;32/80 = &#36;0.40. The original price of the shirt was 100% of the original price, or 100 * &#36;0.40 = &#36;40.",
 "qa": "unreviewed"
 },
 {
-"id": "os-a1-4ae1",
+"id": "os-a1-ad41",
 "src": "opensat",
 "srcId": "random_id_a1",
 "license": "OpenSAT database (commercial use allowed)",
@@ -4822,7 +4789,7 @@
 "diff": "H",
 "fmt": "mcq",
 "passage": "",
-"stem": "The function \\(f\\) is defined by \\(f(x) = \\frac{1}{x^2 + 1}\\).  What is the value of \\(f(\\sqrt{3})\\)?",
+"stem": "The function $f$ is defined by $f(x) = \\frac{1}{x^2 + 1}$.  What is the value of $f(\\sqrt{3})$?",
 "choices": [
 "$\\frac{1}{4}$",
 "$\\frac{1}{2}$",
@@ -4830,7 +4797,7 @@
 "4"
 ],
 "answer": 0,
-"expl": "Substituting \\(\\sqrt{3}\\) for x in the equation \\(f(x) = \\frac{1}{x^2 + 1}\\) yields \\(f(\\sqrt{3}) = \\frac{1}{(\\sqrt{3})^2 + 1}\\). This simplifies to \\(f(\\sqrt{3}) = \\frac{1}{3 + 1} = \\frac{1}{4}\\).",
+"expl": "Substituting $\\sqrt{3}$ for x in the equation $f(x) = \\frac{1}{x^2 + 1}$ yields $f(\\sqrt{3}) = \\frac{1}{(\\sqrt{3})^2 + 1}$. This simplifies to $f(\\sqrt{3}) = \\frac{1}{3 + 1} = \\frac{1}{4}$.",
 "qa": "unreviewed"
 },
 {
@@ -4850,10 +4817,10 @@
 "passage": "",
 "stem": "The expression $(x + 2)^2$ is equivalent to which of the following?",
 "choices": [
-"x^2 + 4",
-"x^2 + 2x + 4",
-"x^2 + 4x + 4",
-"x^2 + 4x + 2"
+"$x^2 + 4$",
+"$x^2 + 2x + 4$",
+"$x^2 + 4x + 4$",
+"$x^2 + 4x + 2$"
 ],
 "answer": 2,
 "expl": "The expression $(x + 2)^2$ is a perfect square trinomial.  We can use the pattern (a + b)^2 = a^2 + 2ab + b^2 to expand it:  (x + 2)^2 = x^2 + 2(x)(2) + 2^2 = x^2 + 4x + 4.",
@@ -5142,7 +5109,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-a9-6c73",
+"id": "os-a9-4854",
 "src": "opensat",
 "srcId": "random_id_a9",
 "license": "OpenSAT database (commercial use allowed)",
@@ -5150,13 +5117,12 @@
 "domain": "Q",
 "skill": "Q.pct",
 "tags": [
-"symbolic",
 "skill-autotagged"
 ],
 "diff": "E",
 "fmt": "mcq",
 "passage": "",
-"stem": "A store is selling a shirt for $20. The store is having a sale where all items are 15% off. What is the discounted price of the shirt?",
+"stem": "A store is selling a shirt for &#36;20. The store is having a sale where all items are 15% off. What is the discounted price of the shirt?",
 "choices": [
 "10",
 "17",
@@ -5164,7 +5130,7 @@
 "30"
 ],
 "answer": 1,
-"expl": "The discount amount is 15% of $20, which is 0.15 * $20 = $3. The discounted price is $20 - $3 = $17.",
+"expl": "The discount amount is 15% of &#36;20, which is 0.15 * $20 = &#36;3. The discounted price is $20 - $3 = &#36;17.",
 "qa": "unreviewed"
 },
 {
@@ -5367,11 +5333,11 @@
 "5"
 ],
 "answer": 1,
-"expl": "Draw a radius from O to point A and a radius from O to point B.  Draw a segment from O perpendicular to AB, and let the point of intersection of the segment and AB be point C.  Triangle AOC is a right triangle with hypotenuse OA = 5 and AC = 4.  By the Pythagorean Theorem,  OC = \\sqrt{5^2-4^2} = \\sqrt{9} = 3.",
+"expl": "Draw a radius from O to point A and a radius from O to point B.  Draw a segment from O perpendicular to AB, and let the point of intersection of the segment and AB be point C.  Triangle AOC is a right triangle with hypotenuse OA = 5 and AC = 4.  By the Pythagorean Theorem,  OC = $\\sqrt{5^2-4^2}$ = $\\sqrt{9}$ = 3.",
 "qa": "unreviewed"
 },
 {
-"id": "os-c1-2c1a",
+"id": "os-c1-c746",
 "src": "opensat",
 "srcId": "random_id_c1",
 "license": "OpenSAT database (commercial use allowed)",
@@ -5379,13 +5345,12 @@
 "domain": "Q",
 "skill": "Q.pct",
 "tags": [
-"symbolic",
 "skill-autotagged"
 ],
 "diff": "M",
 "fmt": "mcq",
 "passage": "",
-"stem": "A store is having a sale on all items.  The price of a shirt is reduced from $\\$25 to $\\$15. What is the percent decrease in the price of the shirt?",
+"stem": "A store is having a sale on all items.  The price of a shirt is reduced from &#36;25 to &#36;15. What is the percent decrease in the price of the shirt?",
 "choices": [
 "10%",
 "20%",
@@ -5393,7 +5358,7 @@
 "40%"
 ],
 "answer": 3,
-"expl": "The price decrease is $25 - $15 = $10.  The percent decrease is the price decrease divided by the original price, multiplied by 100%:  $\\frac{10}{25} \\times 100% = 40%$.",
+"expl": "The price decrease is $25 - $15 = &#36;10.  The percent decrease is the price decrease divided by the original price, multiplied by 100%:  $\\frac{10}{25} \\times 100% = 40%$.",
 "qa": "unreviewed"
 },
 {
@@ -5526,7 +5491,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-1-aee4",
+"id": "os-1-02f4",
 "src": "opensat",
 "srcId": "random_id_1",
 "license": "OpenSAT database (commercial use allowed)",
@@ -5534,13 +5499,12 @@
 "domain": "Q",
 "skill": "Q.one",
 "tags": [
-"symbolic",
 "skill-autotagged"
 ],
 "diff": "M",
 "fmt": "mcq",
 "passage": "",
-"stem": "A store sells apples for $1.25 each and oranges for $0.75 each.  A customer buys 3 apples and 5 oranges. What is the total cost, in dollars, of the customer's purchase?",
+"stem": "A store sells apples for &#36;1.25 each and oranges for &#36;0.75 each.  A customer buys 3 apples and 5 oranges. What is the total cost, in dollars, of the customer's purchase?",
 "choices": [
 "6.25",
 "7.50",
@@ -5548,7 +5512,7 @@
 "9.25"
 ],
 "answer": 3,
-"expl": "The cost of the apples is 3 * $1.25 = $3.75.  The cost of the oranges is 5 * $0.75 = $3.75.  The total cost is $3.75 + $3.75 = $7.50.",
+"expl": "The cost of the apples is 3 * $1.25 = &#36;3.75.  The cost of the oranges is 5 * $0.75 = &#36;3.75.  The total cost is $3.75 + $3.75 = &#36;7.50.",
 "qa": "unreviewed"
 },
 {
@@ -5619,10 +5583,10 @@
 "passage": "",
 "stem": "In the xy-plane, a circle has a radius of 5 and a center at (3, -2). What is the equation of this circle?",
 "choices": [
-"(x - 3)^2 + (y + 2)^2 = 25",
-"(x + 3)^2 + (y - 2)^2 = 5",
-"(x + 3)^2 + (y - 2)^2 = 25",
-"(x - 3)^2 + (y + 2)^2 = 5"
+"$(x - 3)^2 + (y + 2)^2 = 25$",
+"$(x + 3)^2 + (y - 2)^2 = 5$",
+"$(x + 3)^2 + (y - 2)^2 = 25$",
+"$(x - 3)^2 + (y + 2)^2 = 5$"
 ],
 "answer": 0,
 "expl": "The standard form of the equation of a circle with center (h, k) and radius r is (x - h)^2 + (y - k)^2 = r^2. Substituting the given values of (h, k) = (3, -2) and r = 5, we get the equation (x - 3)^2 + (y + 2)^2 = 25.",
@@ -5694,15 +5658,15 @@
 "diff": "M",
 "fmt": "mcq",
 "passage": "",
-"stem": "A circle has a circumference of 12\\pi. What is the area of the circle?",
+"stem": "A circle has a circumference of $12\\pi.$ What is the area of the circle?",
 "choices": [
-"12\\pi",
-"36\\pi",
-"144\\pi",
+"$12\\pi$",
+"$36\\pi$",
+"$144\\pi$",
 "144"
 ],
 "answer": 1,
-"expl": "The circumference of a circle is given by C = 2\\pi r, where r is the radius. We are given that C = 12\\pi, so 12\\pi = 2\\pi r. Dividing both sides by 2\\pi gives us r = 6. The area of a circle is given by A = \\pi r^2. Substituting 6 for r gives us A = \\pi (6)^2 = 36\\pi.",
+"expl": "The circumference of a circle is given by C = $2\\pi$ r, where r is the radius. We are given that C = $12\\pi$, so $12\\pi$ = $2\\pi$ r. Dividing both sides by $2\\pi$ gives us r = 6. The area of a circle is given by A = $\\pi$ r^2. Substituting 6 for r gives us A = $\\pi$ (6)^2 = $36\\pi.$",
 "qa": "unreviewed"
 },
 {
@@ -5925,17 +5889,17 @@
 "passage": "",
 "stem": "A circle has a radius of 5 units.  What is the area of the circle in square units?",
 "choices": [
-"5\\pi",
-"10\\pi",
-"25\\pi",
-"50\\pi"
+"$5\\pi$",
+"$10\\pi$",
+"$25\\pi$",
+"$50\\pi$"
 ],
 "answer": 2,
 "expl": "The area of a circle is given by the formula $A = \\pi r^2$, where $r$ is the radius.  Substituting 5 for $r$ in this formula gives $A = \\pi(5)^2$, or $A = 25\\pi$.",
 "qa": "unreviewed"
 },
 {
-"id": "os-5-fc13",
+"id": "os-5-a2c1",
 "src": "opensat",
 "srcId": "random_id_5",
 "license": "OpenSAT database (commercial use allowed)",
@@ -5943,18 +5907,17 @@
 "domain": "Q",
 "skill": "Q.rat",
 "tags": [
-"symbolic",
 "skill-autotagged"
 ],
 "diff": "M",
 "fmt": "mcq",
 "passage": "",
-"stem": "A group of friends are planning a trip. They decide to split the cost of the trip evenly. The total cost of the trip is \\$2,400. If there are 6 friends, how much will each friend pay?",
+"stem": "A group of friends are planning a trip. They decide to split the cost of the trip evenly. The total cost of the trip is &#36;2,400. If there are 6 friends, how much will each friend pay?",
 "choices": [
-"$\\$400$",
-"$\\$450$",
-"$\\$500$",
-"$\\$600$"
+"&#36;400",
+"&#36;450",
+"&#36;500",
+"&#36;600"
 ],
 "answer": 0,
 "expl": "To find out how much each friend will pay, we divide the total cost by the number of friends: $2,400 / 6 = $400$.",
@@ -6002,13 +5965,13 @@
 "passage": "",
 "stem": "A circle has a diameter of 10 inches. What is the circumference of the circle? (Express your answer in terms of pi.)",
 "choices": [
-"5\\pi",
-"10\\pi",
-"20\\pi",
-"100\\pi"
+"$5\\pi$",
+"$10\\pi$",
+"$20\\pi$",
+"$100\\pi$"
 ],
 "answer": 1,
-"expl": "The circumference of a circle is found using the formula C = 2\\pi r, where r is the radius of the circle.  Since the diameter is 10 inches, the radius is 5 inches.  Therefore, the circumference is 2\\pi (5) = 10\\pi inches.",
+"expl": "The circumference of a circle is found using the formula C = $2\\pi$ r, where r is the radius of the circle.  Since the diameter is 10 inches, the radius is 5 inches.  Therefore, the circumference is $2\\pi$ (5) = $10\\pi$ inches.",
 "qa": "unreviewed"
 },
 {
@@ -6081,7 +6044,7 @@
 "stem": "The equation  $2x^2 - 5x + 3 = 0$ has two solutions. If one solution is $x = \\frac{3}{2}$, what is the other solution?",
 "choices": [
 "-1",
-"-\\frac{1}{2}",
+"$-\\frac{1}{2}$",
 "1",
 "2"
 ],
@@ -6141,7 +6104,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-c1-a5e6",
+"id": "os-c1-3d44",
 "src": "opensat",
 "srcId": "random_id_c1",
 "license": "OpenSAT database (commercial use allowed)",
@@ -6149,13 +6112,12 @@
 "domain": "Q",
 "skill": "Q.rat",
 "tags": [
-"symbolic",
 "skill-autotagged"
 ],
 "diff": "M",
 "fmt": "mcq",
 "passage": "",
-"stem": "A group of friends went to a restaurant. The bill was $\\$100.00. They decided to split the bill evenly among themselves. If each person paid $\\$20.00, how many people were in the group?",
+"stem": "A group of friends went to a restaurant. The bill was &#36;100.00. They decided to split the bill evenly among themselves. If each person paid &#36;20.00, how many people were in the group?",
 "choices": [
 "4",
 "5",
@@ -6163,7 +6125,7 @@
 "20"
 ],
 "answer": 1,
-"expl": "To find the number of people in the group, we divide the total bill by the amount each person paid: $\\$100.00 / $\\$20.00 = 5 people.",
+"expl": "To find the number of people in the group, we divide the total bill by the amount each person paid: &#36;100.00 / &#36;20.00 = 5 people.",
 "qa": "unreviewed"
 },
 {
@@ -6180,15 +6142,15 @@
 "diff": "M",
 "fmt": "mcq",
 "passage": "",
-"stem": "A circle with radius 5 has a circumference of 10\\pi.  If the radius of the circle is doubled, what is the new circumference?",
+"stem": "A circle with radius 5 has a circumference of $10\\pi.$  If the radius of the circle is doubled, what is the new circumference?",
 "choices": [
-"10\\pi",
-"20\\pi",
-"50\\pi",
-"100\\pi"
+"$10\\pi$",
+"$20\\pi$",
+"$50\\pi$",
+"$100\\pi$"
 ],
 "answer": 1,
-"expl": "The circumference of a circle is given by the formula C = 2\\pi r, where C is the circumference and r is the radius.  Doubling the radius doubles the circumference.  Since the original circumference is 10\\pi, the new circumference is 2(10\\pi) = 20\\pi.",
+"expl": "The circumference of a circle is given by the formula C = $2\\pi$ r, where C is the circumference and r is the radius.  Doubling the radius doubles the circumference.  Since the original circumference is $10\\pi$, the new circumference is 2($10\\pi$) = $20\\pi.$",
 "qa": "unreviewed"
 },
 {
@@ -6239,7 +6201,7 @@
 "55%"
 ],
 "answer": 2,
-"expl": "To find the percentage of students who chose pop music, divide the number of students who chose pop music by the total number of students and multiply by 100%: \\frac{45}{100} \\times 100% = 45%.",
+"expl": "To find the percentage of students who chose pop music, divide the number of students who chose pop music by the total number of students and multiply by 100%: $\\frac{45}{100}$ $\\times$ 100% = 45%.",
 "qa": "unreviewed"
 },
 {
@@ -6289,11 +6251,11 @@
 "144"
 ],
 "answer": 1,
-"expl": "The circumference of the circle is $2\\pi r = 2\\pi(5) = 10\\pi$.  Since the arc length is 10, the central angle represents \\frac{10}{10\\pi} = \\frac{1}{\\pi} of the circle.  A full circle has 360 degrees, so the central angle measures  $\\frac{1}{\\pi}(360)\\degree = \\frac{360}{\\pi}\\degree \\approx 114.6\\degree$.  Of the answer choices, 72 degrees is closest to this value.",
+"expl": "The circumference of the circle is $2\\pi r = 2\\pi(5) = 10\\pi$.  Since the arc length is 10, the central angle represents $\\frac{10}{10\\pi}$ = $\\frac{1}{\\pi}$ of the circle.  A full circle has 360 degrees, so the central angle measures  $\\frac{1}{\\pi}(360)\\degree = \\frac{360}{\\pi}\\degree \\approx 114.6\\degree$.  Of the answer choices, 72 degrees is closest to this value.",
 "qa": "unreviewed"
 },
 {
-"id": "os-a1-2ffa",
+"id": "os-a1-edbc",
 "src": "opensat",
 "srcId": "random_id_a1",
 "license": "OpenSAT database (commercial use allowed)",
@@ -6307,7 +6269,7 @@
 "diff": "H",
 "fmt": "mcq",
 "passage": "",
-"stem": "The function \\(f\\) is defined by \\(f(x) = \\frac{x^2 - 4}{x - 2}\\) for $x \\neq 2$. What is the value of \\(f(3)\\)?",
+"stem": "The function $f$ is defined by $f(x) = \\frac{x^2 - 4}{x - 2}$ for $x \\neq 2$. What is the value of $f(3)$?",
 "choices": [
 "2",
 "3",
@@ -6315,7 +6277,7 @@
 "7"
 ],
 "answer": 2,
-"expl": "To find \\(f(3)\\), we substitute 3 for *x* in the function: \\(f(3) = \\frac{3^2 - 4}{3 - 2}\\) = \\(\\frac{9 - 4}{1}\\) = 5.",
+"expl": "To find $f(3)$, we substitute 3 for *x* in the function: $f(3) = \\frac{3^2 - 4}{3 - 2}$ = $\\frac{9 - 4}{1}$ = 5.",
 "qa": "unreviewed"
 },
 {
@@ -6341,7 +6303,7 @@
 "$\\frac{125\\pi}{3}$"
 ],
 "answer": 0,
-"expl": "The area of a sector is proportional to the measure of its central angle.  Since the measure of minor arc AB is 60 degrees, the area of sector AOB is \\frac{60}{360} = \\frac{1}{6}$ the area of the circle. The area of the circle is $\\pi r^2 = \\pi (5)^2 = 25\\pi$, so the area of sector AOB is \\frac{1}{6} (25\\pi) = \\frac{25\\pi}{6}$.",
+"expl": "The area of a sector is proportional to the measure of its central angle.  Since the measure of minor arc AB is 60 degrees, the area of sector AOB is $\\frac{60}{360}$ = $\\frac{1}{6}$$ the area of the circle. The area of the circle is $$\\pi$ r^2 = $\\pi$ (5)^2 = $25\\pi$$, so the area of sector AOB is \\frac{1}{6} (25\\pi) = \\frac{25\\pi}{6}$.",
 "qa": "unreviewed"
 },
 {
@@ -6371,7 +6333,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-a4-53c0",
+"id": "os-a4-3464",
 "src": "opensat",
 "srcId": "random_id_a4",
 "license": "OpenSAT database (commercial use allowed)",
@@ -6385,7 +6347,7 @@
 "diff": "H",
 "fmt": "mcq",
 "passage": "",
-"stem": "The function \\(f(x)\\) is defined by \\(f(x)=x^2+3x-4\\). For what value of \\(x\\) does \\(f(x)=10\\)?",
+"stem": "The function $f(x)$ is defined by $f(x)=x^2+3x-4$. For what value of $x$ does $f(x)=10$?",
 "choices": [
 "-7",
 "-3",
@@ -6393,7 +6355,7 @@
 "4"
 ],
 "answer": 2,
-"expl": "To solve for \\(x\\), we set the function equal to 10: \\(x^2+3x-4=10\\). Subtracting 10 from both sides gives us \\(x^2+3x-14=0\\). We can factor this quadratic equation as \\((x+7)(x-2)=0\\). Setting each factor equal to zero gives us \\(x+7=0\\) or \\(x-2=0\\). Solving for \\(x\\) in each equation gives us \\(x=-7\\) or \\(x=2\\). Of these, only 1 is given as a choice. Therefore, the value of \\(x\\) for which \\(f(x)=10\\) is \\(x=1\\).",
+"expl": "To solve for $x$, we set the function equal to 10: $x^2+3x-4=10$. Subtracting 10 from both sides gives us $x^2+3x-14=0$. We can factor this quadratic equation as $(x+7)(x-2)=0$. Setting each factor equal to zero gives us $x+7=0$ or $x-2=0$. Solving for $x$ in each equation gives us $x=-7$ or $x=2$. Of these, only 1 is given as a choice. Therefore, the value of $x$ for which $f(x)=10$ is $x=1$.",
 "qa": "unreviewed"
 },
 {
@@ -6474,7 +6436,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-c1-4f96",
+"id": "os-c1-a075",
 "src": "opensat",
 "srcId": "random_id_c1",
 "license": "OpenSAT database (commercial use allowed)",
@@ -6482,21 +6444,20 @@
 "domain": "Q",
 "skill": "Q.one",
 "tags": [
-"symbolic",
 "skill-autotagged"
 ],
 "diff": "M",
 "fmt": "mcq",
 "passage": "",
-"stem": "A store sells apples and oranges. The price of an apple is $\\$1.25$ and the price of an orange is $\\$0.75$.  If a customer buys 3 apples and 2 oranges, how much will the customer spend in total?",
+"stem": "A store sells apples and oranges. The price of an apple is &#36;1.25 and the price of an orange is &#36;0.75.  If a customer buys 3 apples and 2 oranges, how much will the customer spend in total?",
 "choices": [
-"$\\$5.00$",
-"$\\$5.25$",
-"$\\$6.00$",
-"$\\$6.25$"
+"&#36;5.00",
+"&#36;5.25",
+"&#36;6.00",
+"&#36;6.25"
 ],
 "answer": 3,
-"expl": "The cost of 3 apples is $3 \\times $1.25 = $\\$3.75$.  The cost of 2 oranges is $2 \\times $0.75 = $\\$1.50$.  The total cost is $\\$3.75 + $1.50 = $\\$5.25$.",
+"expl": "The cost of 3 apples is $3 \\times $1.25 = &#36;3.75.  The cost of 2 oranges is $2 \\times $0.75 = &#36;1.50.  The total cost is &#36;3.75 + $1.50 = &#36;5.25.",
 "qa": "unreviewed"
 },
 {
@@ -6513,19 +6474,19 @@
 "diff": "H",
 "fmt": "mcq",
 "passage": "",
-"stem": "A circle has a circumference of 10\\pi.  What is the area of the circle?",
+"stem": "A circle has a circumference of $10\\pi.$  What is the area of the circle?",
 "choices": [
-"5\\pi",
-"10\\pi",
-"25\\pi",
-"100\\pi"
+"$5\\pi$",
+"$10\\pi$",
+"$25\\pi$",
+"$100\\pi$"
 ],
 "answer": 2,
-"expl": "The circumference of a circle is given by C = 2\\pi r, where r is the radius of the circle.  We are given that C = 10\\pi, so we can solve for r: 10\\pi = 2\\pi r, so r = 5.  The area of a circle is given by A = \\pi r^2.  Substituting r = 5, we get A = \\pi (5)^2 = 25\\pi.",
+"expl": "The circumference of a circle is given by C = $2\\pi$ r, where r is the radius of the circle.  We are given that C = $10\\pi$, so we can solve for r: $10\\pi$ = $2\\pi$ r, so r = 5.  The area of a circle is given by A = $\\pi$ r^2.  Substituting r = 5, we get A = $\\pi$ (5)^2 = $25\\pi.$",
 "qa": "unreviewed"
 },
 {
-"id": "os-c1-5011",
+"id": "os-c1-6db5",
 "src": "opensat",
 "srcId": "random_id_c1",
 "license": "OpenSAT database (commercial use allowed)",
@@ -6539,7 +6500,7 @@
 "diff": "M",
 "fmt": "mcq",
 "passage": "",
-"stem": "A group of friends are planning a trip. They decide to rent a car for $\\$35 per day, plus a one-time fee of $\\$20 for insurance. If the total cost of renting the car for $\\$d$ days is $\\$c$, which equation represents the total cost?",
+"stem": "A group of friends are planning a trip. They decide to rent a car for &#36;35 per day, plus a one-time fee of &#36;20 for insurance. If the total cost of renting the car for $d$ days is $c$, which equation represents the total cost?",
 "choices": [
 "c = 35d + 20",
 "c = 35 + 20d",
@@ -6618,8 +6579,8 @@
 "stem": "In a right triangle, one angle measures 30 degrees and the hypotenuse is 10 centimeters. What is the length of the shorter leg of the triangle?",
 "choices": [
 "5 centimeters",
-"5\\sqrt{3} centimeters",
-"10\\sqrt{3} centimeters",
+"$5\\sqrt{3} centimeters$",
+"$10\\sqrt{3} centimeters$",
 "10 centimeters"
 ],
 "answer": 0,
@@ -6769,10 +6730,10 @@
 "passage": "",
 "stem": "A circle has a circumference of $12\\pi$ centimeters. What is the area, in square centimeters, of the circle?",
 "choices": [
-"6\\pi",
-"12\\pi",
-"36\\pi",
-"144\\pi"
+"$6\\pi$",
+"$12\\pi$",
+"$36\\pi$",
+"$144\\pi$"
 ],
 "answer": 2,
 "expl": "The circumference of a circle is given by the formula $C = 2\\pi r$, where $r$ is the radius of the circle.  We are given that the circumference is $12\\pi$ centimeters, so we can solve for the radius: \n $12\\pi = 2\\pi r$ \n $r = 6$ \n The area of a circle is given by the formula $A = \\pi r^2$. Substituting 6 for $r$ gives us $A = \\pi(6)^2 = 36\\pi$ square centimeters.",
@@ -6872,9 +6833,9 @@
 "stem": "In a right triangle, one angle measures 30 degrees, and the side opposite that angle has a length of 10. What is the length of the hypotenuse of the triangle?",
 "choices": [
 "5",
-"10\\sqrt{3}",
+"$10\\sqrt{3}$",
 "20",
-"10\\sqrt{2}"
+"$10\\sqrt{2}$"
 ],
 "answer": 2,
 "expl": "In a 30-60-90 triangle, the hypotenuse is twice the length of the shorter leg. Since the shorter leg has a length of 10, the hypotenuse has a length of 2(10) = 20.",
@@ -7010,7 +6971,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-f1-e392",
+"id": "os-f1-d213",
 "src": "opensat",
 "srcId": "random_id_f1",
 "license": "OpenSAT database (commercial use allowed)",
@@ -7024,7 +6985,7 @@
 "diff": "H",
 "fmt": "mcq",
 "passage": "",
-"stem": "If \\(\\frac{x^2 - 9}{x + 3} = 8\\), and \\(x \\neq -3\\), what is the value of \\(x\\)?",
+"stem": "If $\\frac{x^2 - 9}{x + 3} = 8$, and $x \\neq -3$, what is the value of $x$?",
 "choices": [
 "-11",
 "-5",
@@ -7032,11 +6993,11 @@
 "11"
 ],
 "answer": 3,
-"expl": "We can factor the numerator of the fraction, giving us \\(\\frac{(x + 3)(x - 3)}{x + 3} = 8\\).  Since \\(x \\neq -3\\), we can cancel the \\(x + 3\\) terms, leaving us with \\(x - 3 = 8\\).  Adding 3 to both sides gives us \\(x = 11\\).",
+"expl": "We can factor the numerator of the fraction, giving us $\\frac{(x + 3)(x - 3)}{x + 3} = 8$.  Since $x \\neq -3$, we can cancel the $x + 3$ terms, leaving us with $x - 3 = 8$.  Adding 3 to both sides gives us $x = 11$.",
 "qa": "unreviewed"
 },
 {
-"id": "os-c9-91d1",
+"id": "os-c9-de90",
 "src": "opensat",
 "srcId": "random_id_c9",
 "license": "OpenSAT database (commercial use allowed)",
@@ -7050,7 +7011,7 @@
 "diff": "H",
 "fmt": "mcq",
 "passage": "",
-"stem": "The function \\(f\\) is defined by \\(f(x) = \\frac{x^2 - 4}{x - 2}\\). For what value(s) of \\(x\\) is the function undefined?",
+"stem": "The function $f$ is defined by $f(x) = \\frac{x^2 - 4}{x - 2}$. For what value(s) of $x$ is the function undefined?",
 "choices": [
 "-2",
 "2",
@@ -7058,7 +7019,7 @@
 "The function is defined for all values of x."
 ],
 "answer": 1,
-"expl": "A function is undefined when the denominator of a fraction equals zero.  In this case, the denominator, \\(x - 2\\), equals zero when \\(x = 2\\).  Therefore, the function is undefined when \\(x = 2\\).",
+"expl": "A function is undefined when the denominator of a fraction equals zero.  In this case, the denominator, $x - 2$, equals zero when $x = 2$.  Therefore, the function is undefined when $x = 2$.",
 "qa": "unreviewed"
 },
 {
@@ -7138,7 +7099,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-c7-0064",
+"id": "os-c7-c155",
 "src": "opensat",
 "srcId": "random_id_c7",
 "license": "OpenSAT database (commercial use allowed)",
@@ -7146,25 +7107,24 @@
 "domain": "Q",
 "skill": "Q.rat",
 "tags": [
-"symbolic",
 "skill-autotagged"
 ],
 "diff": "E",
 "fmt": "mcq",
 "passage": "",
-"stem": "A group of friends are planning a trip. They decide to split the cost of the trip evenly. If the total cost of the trip is \\$240 and there are 8 friends, how much will each friend pay?",
+"stem": "A group of friends are planning a trip. They decide to split the cost of the trip evenly. If the total cost of the trip is &#36;240 and there are 8 friends, how much will each friend pay?",
 "choices": [
-"$\\$10$",
-"$\\$20$",
-"$\\$30$",
-"$\\$40$"
+"&#36;10",
+"&#36;20",
+"&#36;30",
+"&#36;40"
 ],
 "answer": 2,
-"expl": "To find out how much each friend will pay, we divide the total cost of the trip by the number of friends: $240 / 8 = 30$. Therefore, each friend will pay $\\$30.",
+"expl": "To find out how much each friend will pay, we divide the total cost of the trip by the number of friends: $240 / 8 = 30$. Therefore, each friend will pay &#36;30.",
 "qa": "unreviewed"
 },
 {
-"id": "os-b8-aac4",
+"id": "os-b8-f8c2",
 "src": "opensat",
 "srcId": "random_id_b8",
 "license": "OpenSAT database (commercial use allowed)",
@@ -7172,12 +7132,13 @@
 "domain": "S",
 "skill": "S.lat",
 "tags": [
+"symbolic",
 "skill-autotagged"
 ],
 "diff": "H",
 "fmt": "mcq",
 "passage": "",
-"stem": "In triangle \\(ABC\\), angle \\(A\\) is a right angle, \\(AB = 5\\), and \\(AC = 12\\). What is the length of \\(BC\\)?",
+"stem": "In triangle $ABC$, angle $A$ is a right angle, $AB = 5$, and $AC = 12$. What is the length of $BC$?",
 "choices": [
 "7",
 "13",
@@ -7185,7 +7146,7 @@
 "19"
 ],
 "answer": 1,
-"expl": "Triangle \\(ABC\\) is a right triangle, so we can use the Pythagorean Theorem: \\(a^2 + b^2 = c^2\\), where \\(a\\) and \\(b\\) are the lengths of the legs and \\(c\\) is the length of the hypotenuse.  In this case, \\(AB = 5\\) and \\(AC = 12\\), so \\(BC\\) is the hypotenuse.  Substituting into the Pythagorean Theorem, we get \\(5^2 + 12^2 = BC^2\\), or \\(169 = BC^2\\).  Taking the square root of both sides gives \\(BC = 13\\).",
+"expl": "Triangle $ABC$ is a right triangle, so we can use the Pythagorean Theorem: $a^2 + b^2 = c^2$, where $a$ and $b$ are the lengths of the legs and $c$ is the length of the hypotenuse.  In this case, $AB = 5$ and $AC = 12$, so $BC$ is the hypotenuse.  Substituting into the Pythagorean Theorem, we get $5^2 + 12^2 = BC^2$, or $169 = BC^2$.  Taking the square root of both sides gives $BC = 13$.",
 "qa": "unreviewed"
 },
 {
@@ -7231,9 +7192,9 @@
 "stem": "A square has a side length of 6.  What is the length of the diagonal of the square?",
 "choices": [
 "6",
-"6\\sqrt{2}",
+"$6\\sqrt{2}$",
 "12",
-"12\\sqrt{2}"
+"$12\\sqrt{2}$"
 ],
 "answer": 1,
 "expl": "The diagonal of a square divides the square into two right triangles.  The diagonal is the hypotenuse of these triangles, and the legs of the triangles are the sides of the square.  Therefore, we can use the Pythagorean theorem to find the length of the diagonal.  Let the length of the diagonal be .  Then, .  Simplifying this equation gives .  Taking the square root of both sides gives .",
@@ -7266,7 +7227,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-a8-7171",
+"id": "os-a8-63d8",
 "src": "opensat",
 "srcId": "random_id_a8",
 "license": "OpenSAT database (commercial use allowed)",
@@ -7274,13 +7235,12 @@
 "domain": "Q",
 "skill": "Q.rat",
 "tags": [
-"symbolic",
 "skill-autotagged"
 ],
 "diff": "H",
 "fmt": "mcq",
 "passage": "",
-"stem": "A group of friends are planning a trip. They have a budget of $\\$1200 for transportation.  A rental car costs $\\$40 per day, and a train ticket costs $\\$60. If they plan to spend 3 days traveling by car, what is the maximum number of train tickets they can purchase?",
+"stem": "A group of friends are planning a trip. They have a budget of &#36;1200 for transportation.  A rental car costs &#36;40 per day, and a train ticket costs &#36;60. If they plan to spend 3 days traveling by car, what is the maximum number of train tickets they can purchase?",
 "choices": [
 "10",
 "15",
@@ -7288,7 +7248,7 @@
 "25"
 ],
 "answer": 0,
-"expl": "The cost of the rental car for 3 days is 3 * $40 = $120.  This leaves $1200 - $120 = $1080 for train tickets.  Since each train ticket costs $60, they can purchase $1080 / $60 = 18 train tickets. However, the problem asks for the maximum number of tickets they can purchase, given that they can only purchase whole tickets. Therefore, the maximum number of train tickets they can purchase is 10.",
+"expl": "The cost of the rental car for 3 days is 3 * $40 = &#36;120.  This leaves $1200 - $120 = &#36;1080 for train tickets.  Since each train ticket costs &#36;60, they can purchase $1080 / $60 = 18 train tickets. However, the problem asks for the maximum number of tickets they can purchase, given that they can only purchase whole tickets. Therefore, the maximum number of train tickets they can purchase is 10.",
 "qa": "unreviewed"
 },
 {
@@ -7382,10 +7342,10 @@
 "passage": "",
 "stem": "In a right triangle, one angle measures 30 degrees.  The side opposite this angle has a length of 5.  What is the length of the hypotenuse?",
 "choices": [
-"5\\sqrt{2}",
-"5\\sqrt{3}",
+"$5\\sqrt{2}$",
+"$5\\sqrt{3}$",
 "10",
-"10\\sqrt{3}"
+"$10\\sqrt{3}$"
 ],
 "answer": 2,
 "expl": "A 30-60-90 right triangle has side lengths in the ratio 1:sqrt(3):2.  Since the side opposite the 30-degree angle has length 5, the hypotenuse has length 10.",
@@ -7417,7 +7377,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-c1-a6bd",
+"id": "os-c1-8ed9",
 "src": "opensat",
 "srcId": "random_id_c1",
 "license": "OpenSAT database (commercial use allowed)",
@@ -7425,12 +7385,13 @@
 "domain": "H",
 "skill": "H.sys",
 "tags": [
+"symbolic",
 "skill-autotagged"
 ],
 "diff": "M",
 "fmt": "mcq",
 "passage": "",
-"stem": "If  \\(3x + 2y = 10\\)  and  \\(x - y = 1\\), what is the value of  \\(x + y\\)?",
+"stem": "If  $3x + 2y = 10$  and  $x - y = 1$, what is the value of  $x + y$?",
 "choices": [
 "3",
 "4",
@@ -7438,7 +7399,7 @@
 "6"
 ],
 "answer": 2,
-"expl": "To solve for  \\(x + y\\), we can use the elimination method.  Multiplying the second equation by 2 gives  \\(2x - 2y = 2\\). Adding this equation to the first equation gives \\(5x = 12\\), so \\(x = \\frac{12}{5}\\). Substituting this value of x back into the second equation gives \\(\\frac{12}{5} - y = 1\\), so \\(y = \\frac{7}{5}\\).  Therefore, \\(x + y = \\frac{12}{5} + \\frac{7}{5} = \\frac{19}{5} = 3 \\frac{4}{5}\\), but only 5 is a choice.",
+"expl": "To solve for  $x + y$, we can use the elimination method.  Multiplying the second equation by 2 gives  $2x - 2y = 2$. Adding this equation to the first equation gives $5x = 12$, so $x = \\frac{12}{5}$. Substituting this value of x back into the second equation gives $\\frac{12}{5} - y = 1$, so $y = \\frac{7}{5}$.  Therefore, $x + y = \\frac{12}{5} + \\frac{7}{5} = \\frac{19}{5} = 3 \\frac{4}{5}$, but only 5 is a choice.",
 "qa": "unreviewed"
 },
 {
@@ -7484,13 +7445,13 @@
 "passage": "",
 "stem": "A circle has a radius of 5 units. What is the area, in square units, of a sector of this circle that has a central angle of $72^{\\circ}$?",
 "choices": [
-"5\\pi",
-"10\\pi",
-"25\\pi",
-"50\\pi"
+"$5\\pi$",
+"$10\\pi$",
+"$25\\pi$",
+"$50\\pi$"
 ],
 "answer": 0,
-"expl": "The area of a sector of a circle is given by the formula \\frac{\\theta}{360^{\\circ}}\\cdot \\pi r^2, where $\\theta$ is the central angle of the sector in degrees and r is the radius of the circle.  Substituting $72^{\\circ}$ for $\\theta$ and 5 for r, we get \\frac{72^{\\circ}}{360^{\\circ}}\\cdot \\pi (5)^2 = \\frac{1}{5}\\cdot 25\\pi = 5\\pi$.",
+"expl": "The area of a sector of a circle is given by the formula $\\frac{\\theta}{360^{\\circ}}$$\\cdot$ $\\pi$ r^2, where $\\theta$ is the central angle of the sector in degrees and r is the radius of the circle.  Substituting $72^{\\circ}$ for $\\theta$ and 5 for r, we get $\\frac{72^{\\circ}}{360^{$$\\circ}}$$\\cdot$ $\\pi$ (5)^2 = $\\frac{1}{5}$$\\cdot$ $25\\pi$ = $5\\pi$$.",
 "qa": "unreviewed"
 },
 {
@@ -7520,7 +7481,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-c1-4f10",
+"id": "os-c1-a69e",
 "src": "opensat",
 "srcId": "random_id_c1",
 "license": "OpenSAT database (commercial use allowed)",
@@ -7528,13 +7489,12 @@
 "domain": "Q",
 "skill": "Q.rat",
 "tags": [
-"symbolic",
 "skill-autotagged"
 ],
 "diff": "H",
 "fmt": "mcq",
 "passage": "",
-"stem": "A group of friends are planning a trip. They decide to split the cost of the trip evenly among themselves. The total cost of the trip is \\$2,400. If the cost per person is \\$300, how many friends are going on the trip?",
+"stem": "A group of friends are planning a trip. They decide to split the cost of the trip evenly among themselves. The total cost of the trip is &#36;2,400. If the cost per person is &#36;300, how many friends are going on the trip?",
 "choices": [
 "6",
 "8",
@@ -7542,7 +7502,7 @@
 "12"
 ],
 "answer": 1,
-"expl": "To find the number of friends, we divide the total cost of the trip by the cost per person: \\$2,400 / \\$300 = 8. Therefore, there are 8 friends going on the trip.",
+"expl": "To find the number of friends, we divide the total cost of the trip by the cost per person: &#36;2,400 / &#36;300 = 8. Therefore, there are 8 friends going on the trip.",
 "qa": "unreviewed"
 },
 {
@@ -7698,7 +7658,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-c4-3664",
+"id": "os-c4-e482",
 "src": "opensat",
 "srcId": "random_id_c4",
 "license": "OpenSAT database (commercial use allowed)",
@@ -7712,7 +7672,7 @@
 "diff": "H",
 "fmt": "mcq",
 "passage": "",
-"stem": "The function \\(f\\) is defined by \\(f(x) = \\frac{2x}{x+1}\\). What is the value of \\(f(\\frac{1}{2})\\)?",
+"stem": "The function $f$ is defined by $f(x) = \\frac{2x}{x+1}$. What is the value of $f(\\frac{1}{2})$?",
 "choices": [
 "1",
 "2",
@@ -7720,7 +7680,7 @@
 "4"
 ],
 "answer": 0,
-"expl": "Substitute \\(x=\\frac{1}{2}\\) into the function: \\(f(\\frac{1}{2}) = \\frac{2(\\frac{1}{2})}{(\\frac{1}{2})+1} = \\frac{1}{(\\frac{3}{2})} = \\frac{2}{3}\\).",
+"expl": "Substitute $x=\\frac{1}{2}$ into the function: $f(\\frac{1}{2}) = \\frac{2(\\frac{1}{2})}{(\\frac{1}{2})+1} = \\frac{1}{(\\frac{3}{2})} = \\frac{2}{3}$.",
 "qa": "unreviewed"
 },
 {
@@ -7905,7 +7865,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-c7-1a3f",
+"id": "os-c7-cdcb",
 "src": "opensat",
 "srcId": "random_id_c7",
 "license": "OpenSAT database (commercial use allowed)",
@@ -7913,13 +7873,12 @@
 "domain": "Q",
 "skill": "Q.rat",
 "tags": [
-"symbolic",
 "skill-autotagged"
 ],
 "diff": "M",
 "fmt": "mcq",
 "passage": "",
-"stem": "A group of friends went to a restaurant.  The bill came to \\$120.  They agreed to split the bill evenly.  If each friend paid \\$15, how many friends were in the group?",
+"stem": "A group of friends went to a restaurant.  The bill came to &#36;120.  They agreed to split the bill evenly.  If each friend paid &#36;15, how many friends were in the group?",
 "choices": [
 "6",
 "8",
@@ -8110,7 +8069,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-b10-7c8c",
+"id": "os-b10-dacf",
 "src": "opensat",
 "srcId": "random_id_b10",
 "license": "OpenSAT database (commercial use allowed)",
@@ -8118,12 +8077,13 @@
 "domain": "H",
 "skill": "H.sys",
 "tags": [
+"symbolic",
 "skill-autotagged"
 ],
 "diff": "M",
 "fmt": "mcq",
 "passage": "",
-"stem": "If  \\(2x + 3y = 7\\) and  \\(x - y = 2\\), what is the value of  \\(x + y\\)?",
+"stem": "If  $2x + 3y = 7$ and  $x - y = 2$, what is the value of  $x + y$?",
 "choices": [
 "3",
 "4",
@@ -8131,7 +8091,7 @@
 "6"
 ],
 "answer": 2,
-"expl": "To solve for x + y, we can use elimination. Multiplying the second equation by 3, we get \\(3x - 3y = 6\\).  Adding this equation to the first equation, we get \\(5x = 13\\).  Dividing both sides by 5, we get \\(x = \\frac{13}{5}\\). Substituting this value back into the equation \\(x - y = 2\\), we get  \\(\\frac{13}{5} - y = 2\\).  Solving for y, we get \\(y = \\frac{3}{5}\\).  Therefore, \\(x + y = \\frac{13}{5} + \\frac{3}{5} = \\frac{16}{5}\\), or 3.2. The closest answer choice is 5.",
+"expl": "To solve for x + y, we can use elimination. Multiplying the second equation by 3, we get $3x - 3y = 6$.  Adding this equation to the first equation, we get $5x = 13$.  Dividing both sides by 5, we get $x = \\frac{13}{5}$. Substituting this value back into the equation $x - y = 2$, we get  $\\frac{13}{5} - y = 2$.  Solving for y, we get $y = \\frac{3}{5}$.  Therefore, $x + y = \\frac{13}{5} + \\frac{3}{5} = \\frac{16}{5}$, or 3.2. The closest answer choice is 5.",
 "qa": "unreviewed"
 },
 {
@@ -8313,7 +8273,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-a4-ad71",
+"id": "os-a4-f273",
 "src": "opensat",
 "srcId": "random_id_a4",
 "license": "OpenSAT database (commercial use allowed)",
@@ -8326,7 +8286,7 @@
 "diff": "M",
 "fmt": "mcq",
 "passage": "",
-"stem": "A circle has a radius of 5 centimeters. What is the circumference of the circle, in centimeters? (Use 3.14 for *\\pi*)",
+"stem": "A circle has a radius of 5 centimeters. What is the circumference of the circle, in centimeters? (Use 3.14 for $\\pi$)",
 "choices": [
 "15.7",
 "31.4",
@@ -8744,7 +8704,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-c5-21c3",
+"id": "os-c5-270e",
 "src": "opensat",
 "srcId": "random_id_c5",
 "license": "OpenSAT database (commercial use allowed)",
@@ -8758,7 +8718,7 @@
 "diff": "H",
 "fmt": "mcq",
 "passage": "",
-"stem": "The function \\(f(x)\\) is defined by \\(f(x) = \\frac{x^2-4}{x-2}\\). For what value(s) of \\(x\\) is the function undefined?",
+"stem": "The function $f(x)$ is defined by $f(x) = \\frac{x^2-4}{x-2}$. For what value(s) of $x$ is the function undefined?",
 "choices": [
 "x = 2",
 "x = 4",
@@ -8817,7 +8777,7 @@
 "40"
 ],
 "answer": 2,
-"expl": "We can use a Venn Diagram to solve this problem.  Let A represent the set of people who like apples and O represent the set of people who like oranges.  We are given that  |A| = 60, |O| = 50, and  |A \\cap O| = 20.  We want to find  |A \\cup O|' (the number of people who like neither apples nor oranges).  We can use the following formula:  |A \\cup O| = |A| + |O| - |A \\cap O|.  Substituting our known values, we get |A \\cup O| = 60 + 50 - 20 = 90.  Since the survey included 100 people, the number who like neither apples nor oranges is 100 - 90 = 10.",
+"expl": "We can use a Venn Diagram to solve this problem.  Let A represent the set of people who like apples and O represent the set of people who like oranges.  We are given that  |A| = 60, |O| = 50, and  |A $\\cap$ O| = 20.  We want to find  |A $\\cup$ O|' (the number of people who like neither apples nor oranges).  We can use the following formula:  |A $\\cup$ O| = |A| + |O| - |A $\\cap$ O|.  Substituting our known values, we get |A $\\cup$ O| = 60 + 50 - 20 = 90.  Since the survey included 100 people, the number who like neither apples nor oranges is 100 - 90 = 10.",
 "qa": "unreviewed"
 },
 {
@@ -8847,7 +8807,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-b6-0a12",
+"id": "os-b6-a866",
 "src": "opensat",
 "srcId": "random_id_b6",
 "license": "OpenSAT database (commercial use allowed)",
@@ -8861,7 +8821,7 @@
 "diff": "H",
 "fmt": "mcq",
 "passage": "",
-"stem": "If \\(\\frac{x^2 - 4}{x - 2}\\) is simplified to a single term, what is the value of this term when \\(x = 5\\)?",
+"stem": "If $\\frac{x^2 - 4}{x - 2}$ is simplified to a single term, what is the value of this term when $x = 5$?",
 "choices": [
 "2",
 "6",
@@ -8869,7 +8829,7 @@
 "11"
 ],
 "answer": 1,
-"expl": "We can simplify the expression by factoring the numerator and canceling common factors: \\(\\frac{x^2 - 4}{x - 2} = \\frac{(x + 2)(x - 2)}{x - 2} = x + 2\\).  When \\(x = 5\\), this expression evaluates to \\(5 + 2 = 7\\).",
+"expl": "We can simplify the expression by factoring the numerator and canceling common factors: $\\frac{x^2 - 4}{x - 2} = \\frac{(x + 2)(x - 2)}{x - 2} = x + 2$.  When $x = 5$, this expression evaluates to $5 + 2 = 7$.",
 "qa": "unreviewed"
 },
 {
@@ -8950,7 +8910,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-c1-5f41",
+"id": "os-c1-f59b",
 "src": "opensat",
 "srcId": "random_id_c1",
 "license": "OpenSAT database (commercial use allowed)",
@@ -8958,12 +8918,13 @@
 "domain": "H",
 "skill": "H.sys",
 "tags": [
+"symbolic",
 "skill-autotagged"
 ],
 "diff": "M",
 "fmt": "mcq",
 "passage": "",
-"stem": "If \\(3x - 2y = 10\\) and \\(x + 2y = 6\\), what is the value of \\(x\\)?",
+"stem": "If $3x - 2y = 10$ and $x + 2y = 6$, what is the value of $x$?",
 "choices": [
 "1",
 "2",
@@ -8971,7 +8932,7 @@
 "4"
 ],
 "answer": 3,
-"expl": "Adding the two equations together, we eliminate \\(y\\): \\(3x - 2y + (x + 2y) = 10 + 6\\). This simplifies to \\(4x = 16\\). Dividing both sides by 4 gives us \\(x = 4\\).",
+"expl": "Adding the two equations together, we eliminate $y$: $3x - 2y + (x + 2y) = 10 + 6$. This simplifies to $4x = 16$. Dividing both sides by 4 gives us $x = 4$.",
 "qa": "unreviewed"
 },
 {
@@ -9050,32 +9011,6 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-d4-8080",
-"src": "opensat",
-"srcId": "random_id_d4",
-"license": "OpenSAT database (commercial use allowed)",
-"vis": "public",
-"domain": "H",
-"skill": "H.sys",
-"tags": [
-"symbolic",
-"skill-autotagged"
-],
-"diff": "M",
-"fmt": "mcq",
-"passage": "",
-"stem": "If $x + y = 7$ and $x - y = 3$, what is the value of $x$?",
-"choices": [
-"2",
-"3",
-"5",
-"10"
-],
-"answer": 2,
-"expl": "To solve for x, we can add the two equations together. Notice that the y terms will cancel out.  (x + y) + (x - y) = 7 + 3.  This simplifies to 2x = 10. Dividing both sides by 2 gives x = 5.",
-"qa": "unreviewed"
-},
-{
 "id": "os-b8-b2e4",
 "src": "opensat",
 "srcId": "random_id_b8",
@@ -9101,7 +9036,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-a1-64e2",
+"id": "os-a1-3238",
 "src": "opensat",
 "srcId": "random_id_a1",
 "license": "OpenSAT database (commercial use allowed)",
@@ -9109,12 +9044,13 @@
 "domain": "H",
 "skill": "H.sys",
 "tags": [
+"symbolic",
 "skill-autotagged"
 ],
 "diff": "M",
 "fmt": "mcq",
 "passage": "",
-"stem": "If \\(3x + 2y = 10\\) and \\(x - y = 1\\), what is the value of \\(x + y\\)?",
+"stem": "If $3x + 2y = 10$ and $x - y = 1$, what is the value of $x + y$?",
 "choices": [
 "3",
 "4",
@@ -9122,7 +9058,7 @@
 "6"
 ],
 "answer": 2,
-"expl": "To solve for \\(x + y\\), we can add the two equations together. Adding the left-hand side of the first equation and the left-hand side of the second equation yields \\(3x + 2y + (x - y) = 4x + y\\). Adding the right-hand sides of the two equations yields \\(10 + 1 = 11\\). Thus, \\(4x + y = 11\\).  We can rewrite the first equation as \\(x = \\frac{10 - 2y}{3}\\). Substituting this into the equation \\(4x + y = 11\\) gives \\(4(\\frac{10 - 2y}{3}) + y = 11\\). Simplifying, we have \\(\\frac{40 - 8y}{3} + y = 11\\), or \\(\\frac{40 - 8y + 3y}{3} = 11\\), or \\(\\frac{40 - 5y}{3} = 11\\).  Multiplying both sides by 3 gives \\(40 - 5y = 33\\). Subtracting 40 from both sides gives \\(-5y = -7\\). Dividing both sides by -5 gives \\(y = \\frac{7}{5}\\).  Substituting this value of y into the equation \\(x - y = 1\\) gives \\(x - \\frac{7}{5} = 1\\), or \\(x = \\frac{12}{5}\\).  Therefore, \\(x + y = \\frac{12}{5} + \\frac{7}{5} = \\frac{19}{5}\\), or 3.8.  Of the choices given, 5 is closest to 3.8.",
+"expl": "To solve for $x + y$, we can add the two equations together. Adding the left-hand side of the first equation and the left-hand side of the second equation yields $3x + 2y + (x - y) = 4x + y$. Adding the right-hand sides of the two equations yields $10 + 1 = 11$. Thus, $4x + y = 11$.  We can rewrite the first equation as $x = \\frac{10 - 2y}{3}$. Substituting this into the equation $4x + y = 11$ gives $4(\\frac{10 - 2y}{3}) + y = 11$. Simplifying, we have $\\frac{40 - 8y}{3} + y = 11$, or $\\frac{40 - 8y + 3y}{3} = 11$, or $\\frac{40 - 5y}{3} = 11$.  Multiplying both sides by 3 gives $40 - 5y = 33$. Subtracting 40 from both sides gives $-5y = -7$. Dividing both sides by -5 gives $y = \\frac{7}{5}$.  Substituting this value of y into the equation $x - y = 1$ gives $x - \\frac{7}{5} = 1$, or $x = \\frac{12}{5}$.  Therefore, $x + y = \\frac{12}{5} + \\frac{7}{5} = \\frac{19}{5}$, or 3.8.  Of the choices given, 5 is closest to 3.8.",
 "qa": "unreviewed"
 },
 {
@@ -9166,10 +9102,10 @@
 "passage": "",
 "stem": "A circle has a radius of 5 units. What is the area of the circle, in square units?",
 "choices": [
-"5\\pi",
-"10\\pi",
-"25\\pi",
-"50\\pi"
+"$5\\pi$",
+"$10\\pi$",
+"$25\\pi$",
+"$50\\pi$"
 ],
 "answer": 2,
 "expl": "The area of a circle is given by the formula $A = \\pi r^2$, where $r$ is the radius.  Substituting 5 for $r$, we get $A = \\pi (5)^2 = 25\\pi$.",
@@ -9422,15 +9358,15 @@
 "diff": "M",
 "fmt": "mcq",
 "passage": "",
-"stem": "A circle has a radius of 5 centimeters. What is the circumference of the circle in centimeters?  (Express your answer in terms of \\pi.)",
+"stem": "A circle has a radius of 5 centimeters. What is the circumference of the circle in centimeters?  (Express your answer in terms of $\\pi.$)",
 "choices": [
-"5\\pi",
-"10\\pi",
-"25\\pi",
-"50\\pi"
+"$5\\pi$",
+"$10\\pi$",
+"$25\\pi$",
+"$50\\pi$"
 ],
 "answer": 1,
-"expl": "The circumference of a circle is given by the formula C = 2\\pi r, where r is the radius of the circle.  Substituting 5 for r, we get C = 2\\pi(5) = 10\\pi.",
+"expl": "The circumference of a circle is given by the formula C = $2\\pi$ r, where r is the radius of the circle.  Substituting 5 for r, we get C = $2\\pi$(5) = $10\\pi.$",
 "qa": "unreviewed"
 },
 {
@@ -9474,10 +9410,10 @@
 "passage": "",
 "stem": "A circle has a radius of 5 centimeters.  What is the circumference of the circle, in centimeters?  (Express your answer in terms of pi.)",
 "choices": [
-"5\\pi",
-"10\\pi",
-"25\\pi",
-"50\\pi"
+"$5\\pi$",
+"$10\\pi$",
+"$25\\pi$",
+"$50\\pi$"
 ],
 "answer": 1,
 "expl": "The circumference of a circle is given by the formula C = 2πr, where r is the radius.  Substituting 5 for r gives C = 2π(5) = 10π.",
@@ -9990,17 +9926,17 @@
 "passage": "",
 "stem": "The circumference of a circle is $12 \\pi$. What is the area of the circle?",
 "choices": [
-"12\\pi",
-"36\\pi",
-"144\\pi",
+"$12\\pi$",
+"$36\\pi$",
+"$144\\pi$",
 "144"
 ],
 "answer": 1,
-"expl": "The circumference of a circle is given by the formula $C = 2\\pi r$, where $r$ is the radius of the circle.  We are given that $C = 12\\pi$, so we can solve for the radius: \\begin{align*} 12\\pi &= 2\\pi r \\\\ \\Rightarrow \\qquad 6 &= r \\end{align*} The area of a circle is given by the formula $A = \\pi r^2$.  Substituting 6 for $r$ gives us $A = \\pi (6)^2 = 36\\pi$.",
+"expl": "The circumference of a circle is given by the formula $C = 2\\pi r$, where $r$ is the radius of the circle.  We are given that $C = 12\\pi$, so we can solve for the radius: $\\begin{align*}$ $12\\pi$ &= $2\\pi$ r \\\\ $\\Rightarrow$ $\\qquad$ 6 &= r $\\end{align*}$ The area of a circle is given by the formula $A = \\pi r^2$.  Substituting 6 for $r$ gives us $A = \\pi (6)^2 = 36\\pi$.",
 "qa": "unreviewed"
 },
 {
-"id": "os-b8-ae90",
+"id": "os-b8-3c18",
 "src": "opensat",
 "srcId": "random_id_b8",
 "license": "OpenSAT database (commercial use allowed)",
@@ -10008,21 +9944,20 @@
 "domain": "Q",
 "skill": "Q.rat",
 "tags": [
-"symbolic",
 "skill-autotagged"
 ],
 "diff": "M",
 "fmt": "mcq",
 "passage": "",
-"stem": "A group of friends are planning a trip. They decide to split the cost of the trip evenly.  The cost of the trip is \\$1200. If there are 6 friends, how much will each friend pay?",
+"stem": "A group of friends are planning a trip. They decide to split the cost of the trip evenly.  The cost of the trip is &#36;1200. If there are 6 friends, how much will each friend pay?",
 "choices": [
-"$\\$100$",
-"$\\$200$",
-"$\\$300$",
-"$\\$400$"
+"&#36;100",
+"&#36;200",
+"&#36;300",
+"&#36;400"
 ],
 "answer": 1,
-"expl": "To find the cost per friend, divide the total cost of the trip by the number of friends: $\\$1200 / 6 = \\$200$.",
+"expl": "To find the cost per friend, divide the total cost of the trip by the number of friends: &#36;1200 / 6 = &#36;200$.",
 "qa": "unreviewed"
 },
 {
@@ -10119,10 +10054,10 @@
 "passage": "",
 "stem": "The expression $(x + 3)^2$ is equivalent to which of the following?",
 "choices": [
-"x^2 + 9",
-"x^2 + 6x + 9",
-"x^2 + 9x + 9",
-"x^2 + 3x + 9"
+"$x^2 + 9$",
+"$x^2 + 6x + 9$",
+"$x^2 + 9x + 9$",
+"$x^2 + 3x + 9$"
 ],
 "answer": 1,
 "expl": "The expression $(x + 3)^2$ is equivalent to $(x + 3)(x + 3)$. Using the distributive property, we expand this to get $x^2 + 3x + 3x + 9$. Combining like terms gives us $x^2 + 6x + 9$.",
@@ -10170,10 +10105,10 @@
 "passage": "",
 "stem": "A regular hexagon has a side length of 6. What is the area of the hexagon?",
 "choices": [
-"54\\sqrt{3}",
-"18\\sqrt{3}",
-"36\\sqrt{3}",
-"108\\sqrt{3}"
+"$54\\sqrt{3}$",
+"$18\\sqrt{3}$",
+"$36\\sqrt{3}$",
+"$108\\sqrt{3}$"
 ],
 "answer": 0,
 "expl": "A regular hexagon can be divided into 6 equilateral triangles.  The area of an equilateral triangle with side length s is  $\\frac{\\sqrt{3}}{4}s^2$, so the area of the hexagon is  $6 \\cdot \\frac{\\sqrt{3}}{4}s^2 = \\frac{3\\sqrt{3}}{2}s^2$.  Substituting s = 6, we get $\\frac{3\\sqrt{3}}{2}(6)^2 = 54\\sqrt{3}$.",
@@ -10206,7 +10141,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-a1-2cbe",
+"id": "os-a1-6a9a",
 "src": "opensat",
 "srcId": "random_id_a1",
 "license": "OpenSAT database (commercial use allowed)",
@@ -10214,21 +10149,20 @@
 "domain": "Q",
 "skill": "Q.rat",
 "tags": [
-"symbolic",
 "skill-autotagged"
 ],
 "diff": "M",
 "fmt": "mcq",
 "passage": "",
-"stem": "A group of friends are planning a trip. They want to rent a car that costs $40 per day plus $0.25 per mile driven. If they plan to drive 200 miles and rent the car for 3 days, what is the total cost of the car rental?",
+"stem": "A group of friends are planning a trip. They want to rent a car that costs &#36;40 per day plus &#36;0.25 per mile driven. If they plan to drive 200 miles and rent the car for 3 days, what is the total cost of the car rental?",
 "choices": [
-"$120",
-"$140",
-"$160",
-"$180"
+"&#36;120",
+"&#36;140",
+"&#36;160",
+"&#36;180"
 ],
 "answer": 3,
-"expl": "The cost of driving 200 miles is 200 miles * $0.25/mile = $50. The cost of renting the car for 3 days is 3 days * $40/day = $120. The total cost of the rental is $50 + $120 = $170.",
+"expl": "The cost of driving 200 miles is 200 miles * $0.25/mile = &#36;50. The cost of renting the car for 3 days is 3 days * $40/day = &#36;120. The total cost of the rental is $50 + $120 = &#36;170.",
 "qa": "unreviewed"
 },
 {
@@ -10816,9 +10750,9 @@
 "passage": "",
 "stem": "A square has a side length of 8. What is the length of the diagonal of the square?",
 "choices": [
-"8\\sqrt{2}",
+"$8\\sqrt{2}$",
 "16",
-"8\\sqrt{3}",
+"$8\\sqrt{3}$",
 "64"
 ],
 "answer": 0,
@@ -10841,13 +10775,13 @@
 "passage": "",
 "stem": "A circle has a radius of 5. What is the circumference of the circle in terms of pi?",
 "choices": [
-"5\\pi",
-"10\\pi",
-"25\\pi",
-"50\\pi"
+"$5\\pi$",
+"$10\\pi$",
+"$25\\pi$",
+"$50\\pi$"
 ],
 "answer": 1,
-"expl": "The circumference of a circle is given by the formula C = 2\\pi r, where r is the radius.  Substituting 5 for r, we get C = 2\\pi(5) = 10\\pi.",
+"expl": "The circumference of a circle is given by the formula C = $2\\pi$ r, where r is the radius.  Substituting 5 for r, we get C = $2\\pi$(5) = $10\\pi.$",
 "qa": "unreviewed"
 },
 {
@@ -10893,10 +10827,10 @@
 "passage": "",
 "stem": "A circle has a circumference of $12\\pi$.  What is the area of the circle?",
 "choices": [
-"6\\pi",
-"12\\pi",
-"36\\pi",
-"144\\pi"
+"$6\\pi$",
+"$12\\pi$",
+"$36\\pi$",
+"$144\\pi$"
 ],
 "answer": 2,
 "expl": "The circumference of a circle is given by the formula $C = 2\\pi r$, where $r$ is the radius. We are given that $C = 12\\pi$, so we can solve for the radius:  \n $12\\pi = 2\\pi r$ \n $r = 6$ \n The area of a circle is given by the formula $A = \\pi r^2$. Substituting 6 for $r$ gives us $A = \\pi (6)^2 = 36\\pi$.",
@@ -11072,10 +11006,10 @@
 "passage": "",
 "stem": "A circle with radius 5 has its center at (4, -2). Which of the following is an equation of this circle?",
 "choices": [
-"(x + 4)^2 + (y - 2)^2 = 5",
-"(x + 4)^2 + (y - 2)^2 = 25",
-"(x - 4)^2 + (y + 2)^2 = 5",
-"(x - 4)^2 + (y + 2)^2 = 25"
+"$(x + 4)^2 + (y - 2)^2 = 5$",
+"$(x + 4)^2 + (y - 2)^2 = 25$",
+"$(x - 4)^2 + (y + 2)^2 = 5$",
+"$(x - 4)^2 + (y + 2)^2 = 25$"
 ],
 "answer": 3,
 "expl": "The standard form of the equation of a circle is (x - h)^2 + (y - k)^2 = r^2, where (h, k) is the center of the circle and r is the radius of the circle.  Since the center of the circle is (4, -2) and the radius is 5, the equation of the circle is (x - 4)^2 + (y - (-2))^2 = 5^2, or (x - 4)^2 + (y + 2)^2 = 25.",
@@ -11228,10 +11162,10 @@
 "passage": "",
 "stem": "Which of the following is equivalent to $(x^2 + 3)^2$?",
 "choices": [
-"x^4 + 9",
-"x^4 + 6x^2 + 9",
-"x^4 + 9x^2 + 9",
-"x^4 + 12x^2 + 9"
+"$x^4 + 9$",
+"$x^4 + 6x^2 + 9$",
+"$x^4 + 9x^2 + 9$",
+"$x^4 + 12x^2 + 9$"
 ],
 "answer": 3,
 "expl": "We can expand the expression using the FOIL method (First, Outer, Inner, Last):\n\n$(x^2 + 3)^2 = (x^2 + 3)(x^2 + 3) = x^4 + 3x^2 + 3x^2 + 9 = x^4 + 6x^2 + 9$.\n\nTherefore, the correct answer is D.",
@@ -11305,17 +11239,17 @@
 "passage": "",
 "stem": "A circle is inscribed in a square. The length of a side of the square is $8\\sqrt{2}$ centimeters. What is the area, in square centimeters, of the circle?",
 "choices": [
-"32\\pi",
-"64\\pi",
-"128\\pi",
-"256\\pi"
+"$32\\pi$",
+"$64\\pi$",
+"$128\\pi$",
+"$256\\pi$"
 ],
 "answer": 1,
 "expl": "The diameter of the circle is equal to the length of a side of the square.  Since the length of a side of the square is $8\\sqrt{2}$ centimeters, the diameter of the circle is $8\\sqrt{2}$ centimeters, and the radius of the circle is half of that, $4\\sqrt{2}$ centimeters. The area of the circle is $\\pi r^2 = \\pi (4\\sqrt{2})^2 = 64\\pi$ square centimeters.",
 "qa": "unreviewed"
 },
 {
-"id": "os-9-955b",
+"id": "os-9-fd82",
 "src": "opensat",
 "srcId": "random_id_9",
 "license": "OpenSAT database (commercial use allowed)",
@@ -11323,21 +11257,20 @@
 "domain": "Q",
 "skill": "Q.pct",
 "tags": [
-"symbolic",
 "skill-autotagged"
 ],
 "diff": "M",
 "fmt": "mcq",
 "passage": "",
-"stem": "A store is selling a certain type of shirt for $\\$20 each. The store is having a sale, offering a discount of 15% off the original price. What is the sale price of the shirt?",
+"stem": "A store is selling a certain type of shirt for &#36;20 each. The store is having a sale, offering a discount of 15% off the original price. What is the sale price of the shirt?",
 "choices": [
-"$17",
-"$18",
-"$19",
-"$21"
+"&#36;17",
+"&#36;18",
+"&#36;19",
+"&#36;21"
 ],
 "answer": 0,
-"expl": "A 15% discount means the customer pays 85% of the original price.  To find the sale price, we multiply the original price by 0.85: $20 * 0.85 = $17.",
+"expl": "A 15% discount means the customer pays 85% of the original price.  To find the sale price, we multiply the original price by 0.85: $20 * 0.85 = &#36;17.",
 "qa": "unreviewed"
 },
 {
@@ -11441,7 +11374,7 @@
 "256"
 ],
 "answer": 2,
-"expl": "Simplify the given expression:  \\begin{align*} \\frac{16x^2 + 64}{8x^2 + 32} &= \\frac{16(x^2 + 4)}{8(x^2 + 4)}\\\\ &= \\frac{16}{8} \\\\ &= 2. \\end{align*} To express 2 as a fraction in the form $\\frac{a}{b}$, where *a* and *b* have no common factors, we can rewrite it as $\\frac{2}{1}$. Thus, the value of *b* is 1.",
+"expl": "Simplify the given expression:  $\\begin{align*}$ $\\frac{16x^2 + 64}{8x^2 + 32}$ &= $\\frac{16(x^2 + 4)}{8(x^2 + 4)}$\\\\ &= $\\frac{16}{8}$ \\\\ &= 2. $\\end{align*}$ To express 2 as a fraction in the form $\\frac{a}{b}$, where *a* and *b* have no common factors, we can rewrite it as $\\frac{2}{1}$. Thus, the value of *b* is 1.",
 "qa": "unreviewed"
 },
 {
@@ -11460,10 +11393,10 @@
 "passage": "",
 "stem": "A circle has a radius of 5 cm. What is the area, in square centimeters, of a sector of this circle with a central angle of 72 degrees?",
 "choices": [
-"10\\pi",
-"20\\pi",
-"30\\pi",
-"40\\pi"
+"$10\\pi$",
+"$20\\pi$",
+"$30\\pi$",
+"$40\\pi$"
 ],
 "answer": 0,
 "expl": "The area of a sector of a circle is given by (central angle/360 degrees) * (pi * radius^2).  Plugging in the values we get (72/360) * (pi * 5^2) = (1/5) * 25pi = 5pi.  Therefore, the area of the sector is 5pi square centimeters.",
@@ -11521,7 +11454,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-a9-f89f",
+"id": "os-a9-6439",
 "src": "opensat",
 "srcId": "random_id_a9",
 "license": "OpenSAT database (commercial use allowed)",
@@ -11529,13 +11462,12 @@
 "domain": "Q",
 "skill": "Q.rat",
 "tags": [
-"symbolic",
 "skill-autotagged"
 ],
 "diff": "M",
 "fmt": "mcq",
 "passage": "",
-"stem": "A group of friends are planning a trip. They decide to rent a car for \\$45 per day plus a one-time insurance fee of \\$20.  If the total cost of renting the car is \\$145, how many days did the group rent the car?",
+"stem": "A group of friends are planning a trip. They decide to rent a car for &#36;45 per day plus a one-time insurance fee of &#36;20.  If the total cost of renting the car is &#36;145, how many days did the group rent the car?",
 "choices": [
 "2",
 "3",
@@ -11688,19 +11620,19 @@
 "diff": "M",
 "fmt": "mcq",
 "passage": "",
-"stem": "A circle has a radius of 5. What is the circumference of the circle?  (Express your answer in terms of \\pi.)",
+"stem": "A circle has a radius of 5. What is the circumference of the circle?  (Express your answer in terms of $\\pi.$)",
 "choices": [
-"5\\pi",
-"10\\pi",
-"25\\pi",
-"50\\pi"
+"$5\\pi$",
+"$10\\pi$",
+"$25\\pi$",
+"$50\\pi$"
 ],
 "answer": 1,
-"expl": "The circumference of a circle is given by the formula C = 2\\pi r, where r is the radius.  Substituting 5 for r gives us C = 2\\pi(5) = 10\\pi.",
+"expl": "The circumference of a circle is given by the formula C = $2\\pi$ r, where r is the radius.  Substituting 5 for r gives us C = $2\\pi$(5) = $10\\pi.$",
 "qa": "unreviewed"
 },
 {
-"id": "os-c9-4dc0",
+"id": "os-c9-4739",
 "src": "opensat",
 "srcId": "random_id_c9",
 "license": "OpenSAT database (commercial use allowed)",
@@ -11708,25 +11640,24 @@
 "domain": "Q",
 "skill": "Q.pct",
 "tags": [
-"symbolic",
 "skill-autotagged"
 ],
 "diff": "M",
 "fmt": "mcq",
 "passage": "",
-"stem": "A store is having a sale on all items, with a discount of 20%. If a customer buys an item originally priced at $150, how much will they save?",
+"stem": "A store is having a sale on all items, with a discount of 20%. If a customer buys an item originally priced at &#36;150, how much will they save?",
 "choices": [
-"$15",
-"$30",
-"$60",
-"$75"
+"&#36;15",
+"&#36;30",
+"&#36;60",
+"&#36;75"
 ],
 "answer": 1,
-"expl": "A 20% discount on a $150 item is equivalent to 0.20 * $150 = $30.",
+"expl": "A 20% discount on a &#36;150 item is equivalent to 0.20 * $150 = &#36;30.",
 "qa": "unreviewed"
 },
 {
-"id": "os-a1-dcff",
+"id": "os-a1-f384",
 "src": "opensat",
 "srcId": "random_id_a1",
 "license": "OpenSAT database (commercial use allowed)",
@@ -11734,21 +11665,20 @@
 "domain": "Q",
 "skill": "Q.one",
 "tags": [
-"symbolic",
 "skill-autotagged"
 ],
 "diff": "M",
 "fmt": "mcq",
 "passage": "",
-"stem": "A store sells apples and oranges. The price of an apple is $\\$0.75$ and the price of an orange is $\\$1.25$. If a customer bought 3 apples and 5 oranges, how much did the customer spend in total?",
+"stem": "A store sells apples and oranges. The price of an apple is &#36;0.75 and the price of an orange is &#36;1.25. If a customer bought 3 apples and 5 oranges, how much did the customer spend in total?",
 "choices": [
-"$\\$8.25$",
-"$\\$9.75$",
-"$\\$10.00$",
-"$\\$11.25$"
+"&#36;8.25",
+"&#36;9.75",
+"&#36;10.00",
+"&#36;11.25"
 ],
 "answer": 3,
-"expl": "The cost of the apples is 3 * $0.75 = $2.25. The cost of the oranges is 5 * $1.25 = $6.25. The total cost is $2.25 + $6.25 = $8.50.",
+"expl": "The cost of the apples is 3 * $0.75 = &#36;2.25. The cost of the oranges is 5 * $1.25 = &#36;6.25. The total cost is $2.25 + $6.25 = &#36;8.50.",
 "qa": "unreviewed"
 },
 {
@@ -11901,7 +11831,7 @@
 "$y=-\\frac{1}{3}x-4$"
 ],
 "answer": 3,
-"expl": "To solve for *y*, we can add *3y* to both sides of the equation, then subtract 12 from both sides. This gives us *3y = x - 12*. Dividing both sides by 3, we find that *y = -\\frac{1}{3}x - 4*.",
+"expl": "To solve for *y*, we can add *3y* to both sides of the equation, then subtract 12 from both sides. This gives us *3y = x - 12*. Dividing both sides by 3, we find that *y = $-\\frac{1}{3}x$ - 4*.",
 "qa": "unreviewed"
 },
 {
@@ -11931,7 +11861,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-8-2ac1",
+"id": "os-8-2a7f",
 "src": "opensat",
 "srcId": "random_id_8",
 "license": "OpenSAT database (commercial use allowed)",
@@ -11945,7 +11875,7 @@
 "diff": "H",
 "fmt": "mcq",
 "passage": "",
-"stem": "For what values of $x$ is the expression \\(\\frac{x^2 - 9}{x^2 + 3x - 10}\\) undefined?",
+"stem": "For what values of $x$ is the expression $\\frac{x^2 - 9}{x^2 + 3x - 10}$ undefined?",
 "choices": [
 "x = 2 or x = 5",
 "x = -5 or x = 2",
@@ -11953,7 +11883,7 @@
 "x = -5 or x = 3"
 ],
 "answer": 1,
-"expl": "A rational expression is undefined when the denominator equals 0. Factoring the denominator, we get \\(x^2 + 3x - 10 = (x + 5)(x - 2)\\).  The denominator is equal to zero when x = -5 or x = 2.",
+"expl": "A rational expression is undefined when the denominator equals 0. Factoring the denominator, we get $x^2 + 3x - 10 = (x + 5)(x - 2)$.  The denominator is equal to zero when x = -5 or x = 2.",
 "qa": "unreviewed"
 },
 {
@@ -11983,7 +11913,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-a7-4252",
+"id": "os-a7-89be",
 "src": "opensat",
 "srcId": "random_id_a7",
 "license": "OpenSAT database (commercial use allowed)",
@@ -11991,21 +11921,20 @@
 "domain": "Q",
 "skill": "Q.one",
 "tags": [
-"symbolic",
 "skill-autotagged"
 ],
 "diff": "M",
 "fmt": "mcq",
 "passage": "",
-"stem": "A store is selling apples for $1.50 per pound and oranges for $2.25 per pound.  If a customer buys 3 pounds of apples and 2 pounds of oranges, how much will the customer spend in total?",
+"stem": "A store is selling apples for &#36;1.50 per pound and oranges for &#36;2.25 per pound.  If a customer buys 3 pounds of apples and 2 pounds of oranges, how much will the customer spend in total?",
 "choices": [
-"$5.25",
-"$6.75",
-"$7.50",
-"$9.00"
+"&#36;5.25",
+"&#36;6.75",
+"&#36;7.50",
+"&#36;9.00"
 ],
 "answer": 3,
-"expl": "The cost of the apples is 3 pounds * $1.50/pound = $4.50.  The cost of the oranges is 2 pounds * $2.25/pound = $4.50.  The total cost is $4.50 + $4.50 = $9.00.",
+"expl": "The cost of the apples is 3 pounds * $1.50/pound = &#36;4.50.  The cost of the oranges is 2 pounds * $2.25/pound = &#36;4.50.  The total cost is $4.50 + $4.50 = &#36;9.00.",
 "qa": "unreviewed"
 },
 {
@@ -12113,33 +12042,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-a3-f59b",
-"src": "opensat",
-"srcId": "random_id_a3",
-"license": "OpenSAT database (commercial use allowed)",
-"vis": "public",
-"domain": "H",
-"skill": "H.sys",
-"tags": [
-"symbolic",
-"skill-autotagged"
-],
-"diff": "M",
-"fmt": "mcq",
-"passage": "",
-"stem": "If $3x - 2y = 10$ and $x + 2y = 6$, what is the value of $x$?",
-"choices": [
-"2",
-"3",
-"4",
-"5"
-],
-"answer": 2,
-"expl": "Adding the two equations together, we get $(3x - 2y) + (x + 2y) = 10 + 6$. This simplifies to $4x = 16$, so $x = 4$.",
-"qa": "unreviewed"
-},
-{
-"id": "os-a5-bab2",
+"id": "os-a5-c410",
 "src": "opensat",
 "srcId": "random_id_a5",
 "license": "OpenSAT database (commercial use allowed)",
@@ -12147,21 +12050,20 @@
 "domain": "Q",
 "skill": "Q.rat",
 "tags": [
-"symbolic",
 "skill-autotagged"
 ],
 "diff": "M",
 "fmt": "mcq",
 "passage": "",
-"stem": "A store is selling shirts for $\\$15$ each.  If a customer buys 3 shirts and uses a coupon for $\\$5$ off their total purchase, what is the total cost of the shirts?",
+"stem": "A store is selling shirts for &#36;15 each.  If a customer buys 3 shirts and uses a coupon for &#36;5 off their total purchase, what is the total cost of the shirts?",
 "choices": [
-"$\\$35$",
-"$\\$40$",
-"$\\$45$",
-"$\\$50$"
+"&#36;35",
+"&#36;40",
+"&#36;45",
+"&#36;50"
 ],
 "answer": 1,
-"expl": "The total cost of 3 shirts without the coupon is 3 x $15 = $45.  With the coupon, the total cost is $45 - $5 = $40.",
+"expl": "The total cost of 3 shirts without the coupon is 3 x $15 = &#36;45.  With the coupon, the total cost is $45 - $5 = &#36;40.",
 "qa": "unreviewed"
 },
 {
@@ -12180,7 +12082,7 @@
 "passage": "",
 "stem": "The lengths of the sides of a triangle are 5, 12, and 13.  Is this triangle a right triangle?  Explain your reasoning.",
 "choices": [
-"Yes, because the triangle satisfies the Pythagorean Theorem: 5^2 + 12^2 = 13^2.",
+"$Yes, because the triangle satisfies the Pythagorean Theorem: 5^2 + 12^2 = 13^2.$",
 "Yes, because the triangle has one angle that measures 90 degrees.",
 "No, because the triangle is not a right triangle, and the angles do not measure 90 degrees.",
 "No, because the triangle does not satisfy the Pythagorean Theorem: 5^2 + 12^2 ≠ 13^2."
@@ -12190,7 +12092,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-b5-414c",
+"id": "os-b5-7920",
 "src": "opensat",
 "srcId": "random_id_b5",
 "license": "OpenSAT database (commercial use allowed)",
@@ -12198,21 +12100,20 @@
 "domain": "Q",
 "skill": "Q.one",
 "tags": [
-"symbolic",
 "skill-autotagged"
 ],
 "diff": "M",
 "fmt": "mcq",
 "passage": "",
-"stem": "A store sells apples for $1.50 per pound and oranges for $2.25 per pound.  If a customer buys 3 pounds of apples and 2 pounds of oranges, how much does the customer spend in total?",
+"stem": "A store sells apples for &#36;1.50 per pound and oranges for &#36;2.25 per pound.  If a customer buys 3 pounds of apples and 2 pounds of oranges, how much does the customer spend in total?",
 "choices": [
-"$5.25",
-"$6.75",
-"$7.50",
-"$9.00"
+"&#36;5.25",
+"&#36;6.75",
+"&#36;7.50",
+"&#36;9.00"
 ],
 "answer": 3,
-"expl": "The customer spends 3 * $1.50 = $4.50 on apples and 2 * $2.25 = $4.50 on oranges. The total cost is $4.50 + $4.50 = $9.00.",
+"expl": "The customer spends 3 * $1.50 = &#36;4.50 on apples and 2 * $2.25 = &#36;4.50 on oranges. The total cost is $4.50 + $4.50 = &#36;9.00.",
 "qa": "unreviewed"
 },
 {
@@ -12308,10 +12209,10 @@
 "passage": "",
 "stem": "A circle is inscribed in a square. The side length of the square is 10 centimeters. What is the area, in square centimeters, of the circle?",
 "choices": [
-"25\\pi",
-"50\\pi",
-"100\\pi",
-"400\\pi"
+"$25\\pi$",
+"$50\\pi$",
+"$100\\pi$",
+"$400\\pi$"
 ],
 "answer": 0,
 "expl": "The diameter of the circle is equal to the side length of the square, which is 10 centimeters.  The radius of the circle is half the diameter, or 5 centimeters. The area of the circle is $\\pi r^2$, or $\\pi (5)^2 = 25\\pi$ square centimeters.",
@@ -12525,7 +12426,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-a12-91b6",
+"id": "os-a12-ff2f",
 "src": "opensat",
 "srcId": "random_id_a12",
 "license": "OpenSAT database (commercial use allowed)",
@@ -12539,7 +12440,7 @@
 "diff": "H",
 "fmt": "mcq",
 "passage": "",
-"stem": "A function f is defined by \\(f(x) = \\frac{x^2 - 4}{x + 2}\\).  For what value of x does f(x) = 4?",
+"stem": "A function f is defined by $f(x) = \\frac{x^2 - 4}{x + 2}$.  For what value of x does f(x) = 4?",
 "choices": [
 "-6",
 "-2",
@@ -12547,7 +12448,7 @@
 "6"
 ],
 "answer": 3,
-"expl": "To find the value of x for which f(x) = 4, we set \\(\\frac{x^2 - 4}{x + 2}\\) equal to 4 and solve for x: \\begin{aligned} \\frac{x^2 - 4}{x + 2} &= 4\\\\ x^2 - 4 &= 4(x + 2)\\\\ x^2 - 4 &= 4x + 8\\\\ x^2 - 4x - 12 &= 0\\\\ (x - 6)(x + 2) &= 0\\\\ x &= 6, -2 \\end{aligned} Since the function is undefined when x = -2, the only solution is x = 6.",
+"expl": "To find the value of x for which f(x) = 4, we set $\\frac{x^2 - 4}{x + 2}$ equal to 4 and solve for x: $\\begin{aligned}$ $\\frac{x^2 - 4}{x + 2}$ &= 4\\\\ x^2 - 4 &= 4(x + 2)\\\\ x^2 - 4 &= 4x + 8\\\\ x^2 - 4x - 12 &= 0\\\\ (x - 6)(x + 2) &= 0\\\\ x &= 6, -2 $\\end{aligned}$ Since the function is undefined when x = -2, the only solution is x = 6.",
 "qa": "unreviewed"
 },
 {
@@ -12719,10 +12620,10 @@
 "passage": "",
 "stem": "A circle has a circumference of $10\\pi$ centimeters. What is the area of the circle, in square centimeters?",
 "choices": [
-"5\\pi",
-"10\\pi",
-"25\\pi",
-"100\\pi"
+"$5\\pi$",
+"$10\\pi$",
+"$25\\pi$",
+"$100\\pi$"
 ],
 "answer": 2,
 "expl": "The circumference of a circle is given by the formula $C = 2\\pi r$, where $r$ is the radius of the circle.  We are given that the circumference is $10\\pi$ centimeters, so $10\\pi = 2\\pi r$.  Dividing both sides by $2\\pi$ gives us $r = 5$. The area of a circle is given by the formula $A = \\pi r^2$, so the area of this circle is $A = \\pi (5)^2 = 25\\pi$ square centimeters.",
@@ -12781,7 +12682,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-4-3460",
+"id": "os-4-35fa",
 "src": "opensat",
 "srcId": "random_id_4",
 "license": "OpenSAT database (commercial use allowed)",
@@ -12789,21 +12690,20 @@
 "domain": "Q",
 "skill": "Q.one",
 "tags": [
-"symbolic",
 "skill-autotagged"
 ],
 "diff": "M",
 "fmt": "mcq",
 "passage": "",
-"stem": "A store sells apples for $1.25 each and oranges for $0.75 each. A customer buys 5 apples and 3 oranges. How much did the customer spend in total?",
+"stem": "A store sells apples for &#36;1.25 each and oranges for &#36;0.75 each. A customer buys 5 apples and 3 oranges. How much did the customer spend in total?",
 "choices": [
-"$6.25",
-"$7.50",
-"$8.75",
-"$10.00"
+"&#36;6.25",
+"&#36;7.50",
+"&#36;8.75",
+"&#36;10.00"
 ],
 "answer": 3,
-"expl": "The cost of the apples is 5 x $1.25 = $6.25. The cost of the oranges is 3 x $0.75 = $2.25. The total cost is $6.25 + $2.25 = $8.50.",
+"expl": "The cost of the apples is 5 x $1.25 = &#36;6.25. The cost of the oranges is 3 x $0.75 = &#36;2.25. The total cost is $6.25 + $2.25 = &#36;8.50.",
 "qa": "unreviewed"
 },
 {
@@ -12935,7 +12835,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-c9-a9a7",
+"id": "os-c9-5da3",
 "src": "opensat",
 "srcId": "random_id_c9",
 "license": "OpenSAT database (commercial use allowed)",
@@ -12949,7 +12849,7 @@
 "diff": "M",
 "fmt": "mcq",
 "passage": "",
-"stem": "A function is defined by the equation \\(f(x) = 2x^2 + 3x - 5\\). What is the value of \\(f(-2)\\)?",
+"stem": "A function is defined by the equation $f(x) = 2x^2 + 3x - 5$. What is the value of $f(-2)$?",
 "choices": [
 "-17",
 "-9",
@@ -12957,7 +12857,7 @@
 "13"
 ],
 "answer": 1,
-"expl": "To find f(-2), we substitute -2 for x in the equation: \\(f(-2) = 2(-2)^2 + 3(-2) - 5\\). Simplifying, we get \\(f(-2) = 8 - 6 - 5\\), or \\(f(-2) = -3\\).",
+"expl": "To find f(-2), we substitute -2 for x in the equation: $f(-2) = 2(-2)^2 + 3(-2) - 5$. Simplifying, we get $f(-2) = 8 - 6 - 5$, or $f(-2) = -3$.",
 "qa": "unreviewed"
 },
 {
@@ -13012,7 +12912,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-c3-e5dc",
+"id": "os-c3-c061",
 "src": "opensat",
 "srcId": "random_id_c3",
 "license": "OpenSAT database (commercial use allowed)",
@@ -13020,21 +12920,20 @@
 "domain": "Q",
 "skill": "Q.rat",
 "tags": [
-"symbolic",
 "skill-autotagged"
 ],
 "diff": "M",
 "fmt": "mcq",
 "passage": "",
-"stem": "A group of 10 friends are planning a trip. They decide to split the cost of the trip evenly.  If the total cost of the trip is $1,200, how much will each friend pay?",
+"stem": "A group of 10 friends are planning a trip. They decide to split the cost of the trip evenly.  If the total cost of the trip is &#36;1,200, how much will each friend pay?",
 "choices": [
-"$100",
-"$120",
-"$1,200",
-"$12,000"
+"&#36;100",
+"&#36;120",
+"&#36;1,200",
+"&#36;12,000"
 ],
 "answer": 1,
-"expl": "To find the cost per friend, we divide the total cost by the number of friends: $1,200 / 10 = $120.",
+"expl": "To find the cost per friend, we divide the total cost by the number of friends: $1,200 / 10 = &#36;120.",
 "qa": "unreviewed"
 },
 {
@@ -13064,7 +12963,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-15-22f8",
+"id": "os-15-34ee",
 "src": "opensat",
 "srcId": "random_id_15",
 "license": "OpenSAT database (commercial use allowed)",
@@ -13072,13 +12971,12 @@
 "domain": "Q",
 "skill": "Q.rat",
 "tags": [
-"symbolic",
 "skill-autotagged"
 ],
 "diff": "M",
 "fmt": "mcq",
 "passage": "",
-"stem": "A group of friends are planning a trip. They decide to split the cost of the trip evenly among themselves.  If the total cost of the trip is \\$1500 and there are 5 friends, how much will each friend pay?",
+"stem": "A group of friends are planning a trip. They decide to split the cost of the trip evenly among themselves.  If the total cost of the trip is &#36;1500 and there are 5 friends, how much will each friend pay?",
 "choices": [
 "30",
 "100",
@@ -13086,7 +12984,7 @@
 "750"
 ],
 "answer": 2,
-"expl": "To find out how much each friend will pay, we divide the total cost by the number of friends: $1500 / 5 = $300.",
+"expl": "To find out how much each friend will pay, we divide the total cost by the number of friends: $1500 / 5 = &#36;300.",
 "qa": "unreviewed"
 },
 {
@@ -13230,15 +13128,15 @@
 "diff": "M",
 "fmt": "mcq",
 "passage": "",
-"stem": "The circumference of a circle is 12\\pi. What is the area of the circle?",
+"stem": "The circumference of a circle is $12\\pi.$ What is the area of the circle?",
 "choices": [
-"12\\pi",
-"36\\pi",
-"144\\pi",
+"$12\\pi$",
+"$36\\pi$",
+"$144\\pi$",
 "144"
 ],
 "answer": 1,
-"expl": "The circumference of a circle is given by the formula C = 2\\pi r, where r is the radius.  We know the circumference is 12\\pi, so 12\\pi = 2\\pi r. Dividing both sides by 2\\pi gives us r = 6. The area of a circle is given by the formula A = \\pi r^2.  Substituting 6 for r, we get A = \\pi(6)^2 = 36\\pi.",
+"expl": "The circumference of a circle is given by the formula C = $2\\pi$ r, where r is the radius.  We know the circumference is $12\\pi$, so $12\\pi$ = $2\\pi$ r. Dividing both sides by $2\\pi$ gives us r = 6. The area of a circle is given by the formula A = $\\pi$ r^2.  Substituting 6 for r, we get A = $\\pi$(6)^2 = $36\\pi.$",
 "qa": "unreviewed"
 },
 {
@@ -13311,8 +13209,8 @@
 "stem": "A circle with center $O$ has a radius of 5. Point $A$ lies on the circle, and line segment $OA$ is a diameter of the circle.  If point $B$ lies on the circle such that angle $AOB$ measures 120 degrees, what is the length of line segment $AB$?",
 "choices": [
 "5",
-"5\\sqrt{2}",
-"5\\sqrt{3}",
+"$5\\sqrt{2}$",
+"$5\\sqrt{3}$",
 "10"
 ],
 "answer": 2,
@@ -13396,7 +13294,7 @@
 "qa": "unreviewed"
 },
 {
-"id": "os-d7-de1d",
+"id": "os-d7-1c54",
 "src": "opensat",
 "srcId": "random_id_d7",
 "license": "OpenSAT database (commercial use allowed)",
@@ -13404,13 +13302,12 @@
 "domain": "Q",
 "skill": "Q.rat",
 "tags": [
-"symbolic",
 "skill-autotagged"
 ],
 "diff": "M",
 "fmt": "mcq",
 "passage": "",
-"stem": "A group of friends is planning a trip. They decide to rent a car for \\$40 per day plus a one-time insurance fee of \\$15.  If the total cost of the car rental is \\$235, for how many days did they rent the car?",
+"stem": "A group of friends is planning a trip. They decide to rent a car for &#36;40 per day plus a one-time insurance fee of &#36;15.  If the total cost of the car rental is &#36;235, for how many days did they rent the car?",
 "choices": [
 "4",
 "5",
@@ -13418,7 +13315,7 @@
 "7"
 ],
 "answer": 1,
-"expl": "Let \\$d$ represent the number of days the car was rented. The total cost of the car rental can be represented by the equation \\$40d + \\$15 = \\$235.  Solving for \\$d$, we get \\$d = 5$.",
+"expl": "Let &#36;d$ represent the number of days the car was rented. The total cost of the car rental can be represented by the equation &#36;40d + &#36;15 = &#36;235.  Solving for &#36;d$, we get &#36;d = 5$.",
 "qa": "unreviewed"
 },
 {

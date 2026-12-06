@@ -50,9 +50,31 @@ RULES = {
 
 CB_ID = re.compile(r"^[0-9a-f]{8}$")
 
+TEXRE = re.compile(r"\\[a-zA-Z]+|\^|_\{")
 def clean(s):
     if s is None or s == "null": return ""
-    return str(s).strip()
+    s = str(s).strip()
+    s = s.replace("\\$", "&#36;")                              # escaped prose dollar
+    s = re.sub(r"\$&#36;([a-zA-Z])\$", r"$\1$", s)             # "$\$m$" was a variable, not money
+    s = re.sub(r"\$&#36;([\d.,]+)\$?", r"&#36;\1", s)          # "$&#36;60$" -> money
+    # bare money "$20 per", "$7.00" (a $ + number followed by a word, punctuation or end) -> entity
+    s = re.sub(r"\$(\d[\d,]*(?:\.\d+)?)(?=\s+[a-zA-Z]|[.,;:)?!]\s|[.,;:)?!]?\s*$)", r"&#36;\1", s)
+    s = s.replace("*\\pi*", "\\pi")
+    s = s.replace("\\(", "$").replace("\\)", "$")            # \( x \) -> $ x $
+    return s
+
+def mathify(s):
+    """Raw TeX with no delimiters (e.g. '5\\pi', 'x^2') -> wrap the whole thing in $...$ (choices)."""
+    if s and "$" not in s and TEXRE.search(s) and len(s) < 80: return "$" + s + "$"
+    return s
+
+def fixstem(s):
+    """Stems: wrap bare TeX tokens like 10\\pi or \\sqrt{3} found outside $...$."""
+    if not s or not TEXRE.search(s): return s
+    parts = s.split("$")
+    for i in range(0, len(parts), 2):   # outside math only
+        parts[i] = re.sub(r"(-?[0-9.]*\\[a-zA-Z]+(\{[^}]*\})*[0-9.^{}a-z]*)", r"$\1$", parts[i])
+    return "$".join(parts)
 
 def norm(text):
     # strip markdown italics / html so "*f*( *x* )" reads as "f(x)" for the rules
@@ -97,7 +119,7 @@ def main():
         letters = [k for k in "ABCD" if k in ch]
         if len(letters) != 4 or qq.get("correct_answer") not in letters:
             stats["bad-choices"] += 1; continue
-        choices = [clean(ch[k]) for k in letters]
+        choices = [mathify(clean(ch[k])) for k in letters]
         if len(set(choices)) < 4: stats["dup-choices"] += 1; continue
         key = hashlib.sha1((para + stem).encode()).hexdigest()[:12]
         if key in seen: stats["duplicate"] += 1; continue
@@ -114,9 +136,9 @@ def main():
             "vis": "private" if cb else "public",
             "domain": dom, "skill": skill, "tags": topic_tags(text) + ["skill-autotagged"],
             "diff": DIFF.get(q.get("difficulty"), "M"),
-            "fmt": "mcq", "passage": para, "stem": stem, "choices": choices,
+            "fmt": "mcq", "passage": fixstem(para), "stem": fixstem(stem), "choices": choices,
             "answer": letters.index(qq["correct_answer"]),
-            "expl": clean(qq.get("explanation")),
+            "expl": fixstem(clean(qq.get("explanation"))),
             "qa": "unreviewed",
         }
         (priv if cb else pub).append(item)
