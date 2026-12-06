@@ -11,3 +11,9 @@ Free, open-source SAT math practice. Static web app (no build step, no server): 
 
 Tests: `node tools/test_gens.mjs 1000` (generator QA), `node tools/e2e.cjs` (headless browser run).
 Bank: `bank/opensat.json` is imported from the OpenSAT database (commercial use allowed by its license); items are unreviewed.
+
+## License
+- Code: MIT (see `LICENSE`).
+- Generated questions and original question templates (`js/gens/`): CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+- `bank/opensat.json`: from the OpenSAT database, under OpenSAT's own terms (database use, including commercial, allowed). Not covered by the licenses above.
+- Bundled libraries keep their own licenses: KaTeX (MIT), math.js (Apache-2.0).
