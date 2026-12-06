@@ -1,4 +1,5 @@
-// satori worker: static assets + small API.
+// satori worker: static assets, small API, and the david@ mailbox email handler.
+import PostalMime from "postal-mime";
 //  POST /api/log            tutor event log (no read endpoint by design; tutor queries D1 with wrangler)
 //  POST /api/auth/start     {email}        -> emails a 6-digit code (10 min, 5 attempts)
 //  POST /api/auth/verify    {email, code}  -> sets the session cookie (1 year, sliding)
@@ -6,6 +7,10 @@
 //  GET  /api/me             -> {user: {id, email} | null}
 //  GET  /api/progress       -> {data, updated} (data null when the account has none yet)
 //  PUT  /api/progress       {data, updated, force?} -> last write wins on `updated` (409 {stale} if older)
+//  GET  /api/mail           -> inbox list (requires header X-Mail-Token = MAIL_TOKEN secret)
+//  GET  /api/mail?id=ID     -> one message (full text/html/headers)
+//  POST /api/mail           {id, action:"seen"|"unseen"} -> mark read
+//  email()                  -> Cloudflare Email Routing handler: store david@ mail in D1; optional forward via Resend
 // Stored: email, progress blob (gzip), SHA-256 hashes of codes and session tokens. Nothing else.
 const YEAR = 365 * 24 * 3600 * 1000;
 const CODE_TTL = 10 * 60 * 1000, MAX_ATTEMPTS = 5, CODES_PER_HOUR = 5, CODES_PER_HOUR_IP = 20;
@@ -195,6 +200,7 @@ async function api(req, env, url) {
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+    if (url.pathname.startsWith("/api/mail")) return mailApi(req, env, url);
     if (url.pathname.startsWith("/api/")) {
       try { return await api(req, env, url); }
       catch (e) {
@@ -204,4 +210,71 @@ export default {
     }
     return env.ASSETS.fetch(req);
   },
+  email,
 };
+
+// ---------- mailbox ----------
+// Cloudflare Email Routing delivers here once a route points at this worker (see wrangler Router settings).
+// Everything is stored in D1; nothing is kept anywhere else. Set MAIL_TOKEN to read it via /api/mail.
+async function timingSafeEq(a, b) {
+  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
+  let x = 0; for (let i = 0; i < a.length; i++) x |= a.charCodeAt(i) ^ b.charCodeAt(i); return x === 0;
+}
+
+async function mailApi(req, env, url) {
+  if (!env.MAIL_TOKEN || !timingSafeEq(req.headers.get("x-mail-token") || "", env.MAIL_TOKEN)) return err(401, "unauthorized");
+  if (req.method === "GET" && url.searchParams.get("id")) {
+    const r = await env.DB.prepare("SELECT * FROM mail WHERE id = ?").bind(url.searchParams.get("id")).first();
+    return r ? json({ ok: true, mail: r }) : err(404, "not found");
+  }
+  if (req.method === "GET") {
+    const limit = Math.min(200, Math.max(1, +(url.searchParams.get("limit") || 50)));
+    const stmt = url.searchParams.get("unseen")
+      ? env.DB.prepare("SELECT id, ts, from_addr, from_name, subject, substr(text_body,1,400) AS preview FROM mail WHERE seen = 0 ORDER BY ts DESC LIMIT ?").bind(limit)
+      : env.DB.prepare("SELECT id, ts, from_addr, from_name, subject, substr(text_body,1,400) AS preview, seen FROM mail ORDER BY ts DESC LIMIT ?").bind(limit);
+    const { results } = await stmt.all();
+    const c = await env.DB.prepare("SELECT count(*) AS n FROM mail WHERE seen = 0").first();
+    return json({ ok: true, unseen: c ? c.n : 0, mail: results || [] });
+  }
+  if (req.method === "POST") {
+    const b = await readJSON(req, 2048);
+    if (!b || !b.id || !["seen", "unseen"].includes(b.action)) return err(400, "bad request");
+    await env.DB.prepare("UPDATE mail SET seen = ? WHERE id = ?").bind(b.action === "seen" ? 1 : 0, String(b.id)).run();
+    return json({ ok: true });
+  }
+  return err(405, "method not allowed");
+}
+
+const htmlToText = (h) => (h || "").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<script[\s\S]*?<\/script>/gi, " ")
+  .replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|tr|li|h[1-6])>/gi, "\n").replace(/<[^>]+>/g, " ")
+  .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"')
+  .replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+
+export async function email(message, env) {
+  const id = randHex(12), ts = Date.now();
+  const hdr = {}; for (const [k, v] of message.headers) hdr[k] = v;
+  let text = "", html = "", attachments = [], subject = message.subject || "(no subject)";
+  try {
+    const parsed = await PostalMime.parse(message.raw);
+    subject = parsed.subject || subject;
+    text = (parsed.text || "").slice(0, 200000);
+    html = (parsed.html || "").slice(0, 400000);
+    if (!text && html) text = htmlToText(html).slice(0, 200000);
+    attachments = (parsed.attachments || []).map((a) => ({ filename: a.filename, mimeType: a.mimeType, size: a.content ? a.content.byteLength : null }));
+  } catch (e) { text = "(could not parse body: " + String(e).slice(0, 100) + ")"; }
+  const from = message.from || "", to = message.to || "";
+  const fromAddr = from.includes("<") ? from.replace(/.*<|>.*/g, "") : from;
+  const fromName = from.includes("<") ? from.replace(/<.*/s, "").trim().replace(/^"|"$/g, "") : null;
+  await env.DB.prepare(`INSERT INTO mail (id, ts, from_addr, from_name, to_addr, subject, text_body, html_body, headers, attachments, raw_size, seen, forwarded)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,0,0)`).bind(id, ts, fromAddr, fromName, to, subject, text, html,
+    JSON.stringify(hdr).slice(0, 20000), JSON.stringify(attachments), (text.length + html.length)).run();
+  if (env.FORWARD_TO && env.RESEND_API_KEY) {
+    try {
+      const r = await fetch("https://api.resend.com/emails", { method: "POST",
+        headers: { authorization: "Bearer " + env.RESEND_API_KEY, "content-type": "application/json" },
+        body: JSON.stringify({ from: env.MAIL_FROM || "mail <login@mail.davidsugarman.nyc>", to: [env.FORWARD_TO], reply_to: fromAddr,
+          subject: "[david@] " + subject, text: `From: ${from}\nTo: ${to}\n\n${text}\n\n---\nStored as ${id}` }) });
+      if (r.ok) await env.DB.prepare("UPDATE mail SET forwarded = 1 WHERE id = ?").bind(id).run();
+    } catch {}
+  }
+}

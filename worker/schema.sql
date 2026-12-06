@@ -36,3 +36,18 @@ CREATE TABLE IF NOT EXISTS auth_rate (  -- code requests in the last hour, per e
   ts INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS rate_k ON auth_rate(k, ts);
+
+-- Inbound mail for the professional address (Cloudflare Email Routing -> email handler below).
+CREATE TABLE IF NOT EXISTS mail (
+  id TEXT PRIMARY KEY,          -- resend-free: our own uuid
+  ts INTEGER NOT NULL,          -- received (ms)
+  from_addr TEXT, from_name TEXT,
+  to_addr TEXT, subject TEXT,
+  text_body TEXT, html_body TEXT,
+  headers TEXT,                 -- JSON
+  attachments TEXT,             -- JSON list of {filename, mimeType, size}
+  raw_size INTEGER,
+  seen INTEGER NOT NULL DEFAULT 0,
+  forwarded INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS mail_ts ON mail(ts DESC);
