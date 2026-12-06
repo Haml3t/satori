@@ -52,9 +52,15 @@ export function createScratch(host, { onChange } = {}) {
   cv.addEventListener("pointermove", (e) => {
     if (!cur) return;
     if (cur === "erase") { eraseAt(pt(e)); return; }
+    // Pen tablets deliver several points per event (coalesced): draw EVERY new segment,
+    // not just the last one, or the stroke comes out dotted until the next full redraw.
+    const start = cur.length;
     for (const ce of e.getCoalescedEvents?.() || [e]) cur.push(pt(ce));
-    const n = cur.length; ctx.lineWidth = 1 + 2.2 * cur[n - 1][2]; ctx.strokeStyle = "#1b2b48";
-    ctx.beginPath(); ctx.moveTo(cur[n - 2][0], cur[n - 2][1]); ctx.lineTo(cur[n - 1][0], cur[n - 1][1]); ctx.stroke();
+    ctx.strokeStyle = "#1b2b48"; ctx.lineCap = ctx.lineJoin = "round";
+    for (let i = Math.max(1, start); i < cur.length; i++) {
+      ctx.lineWidth = 1 + 2.2 * cur[i][2];
+      ctx.beginPath(); ctx.moveTo(cur[i - 1][0], cur[i - 1][1]); ctx.lineTo(cur[i][0], cur[i][1]); ctx.stroke();
+    }
   });
   const end = () => { if (cur && cur !== "erase" && cur.length > 1) strokes.push(cur); cur = null; changed(); };
   cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
@@ -83,19 +89,22 @@ export function createScratch(host, { onChange } = {}) {
 
   // Lines of handwriting: sort strokes by vertical center, start a new line when the gap
   // to the current line's band exceeds ~60% of typical stroke height (min 14px).
+  // Lines of handwriting: group strokes by vertical center (a new line starts when a stroke's
+  // center is > 28px below the current line's average center, ~0.7 of the 40px ruling), then
+  // count only lines with real width (>= 60px of ink across): a lone "=", dot or tick isn't a step.
   function inkLines() {
-    if (!strokes.length) return 0;
-    const boxes = strokes.map((s) => { const ys = s.map((p) => p[1]); return [Math.min(...ys), Math.max(...ys)]; })
-      .filter(([a, b]) => b - a < 140);                       // ignore huge strokes (arrows, crossing out)
-    if (!boxes.length) return 1;
-    boxes.sort((a, b) => (a[0] + a[1]) - (b[0] + b[1]));
-    const h = Math.max(14, median(boxes.map(([a, b]) => b - a)));
-    let lines = 1, lo = boxes[0][0], hi = boxes[0][1];
-    for (const [a, b] of boxes.slice(1)) {
-      const c = (a + b) / 2;
-      if (c > hi + 0.35 * h) { lines++; lo = a; hi = b; } else { lo = Math.min(lo, a); hi = Math.max(hi, b); }
+    const bs = strokes.map((s) => {
+      const xs = s.map((p) => p[0]), ys = s.map((p) => p[1]);
+      return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+    }).filter((b) => b.y1 - b.y0 < 140).map((b) => ({ ...b, c: (b.y0 + b.y1) / 2 }));
+    bs.sort((a, b) => a.c - b.c);
+    const lines = [];
+    for (const b of bs) {
+      const L = lines[lines.length - 1];
+      if (L && b.c - L.sum / L.n <= 28) { L.sum += b.c; L.n++; L.x0 = Math.min(L.x0, b.x0); L.x1 = Math.max(L.x1, b.x1); }
+      else lines.push({ sum: b.c, n: 1, x0: b.x0, x1: b.x1 });
     }
-    return lines;
+    return lines.filter((L) => L.x1 - L.x0 >= 60).length;
   }
   const typedLines = () => ta.value.split("\n").filter((l) => l.trim()).length;
   // Steps shown = lines of work minus the line that just restates the problem (if more than one line).

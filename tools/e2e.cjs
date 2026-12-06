@@ -39,6 +39,9 @@ const CH = process.env.CHROME;
         for (let k = 1; k < 12; k++) await page.mouse.move(box.x + 30 + k * 12, box.y + row + (k % 3) * 4);
         await page.mouse.up();
       }
+      // a lone short mark ("=") on a 4th line must NOT count as a step
+      await page.mouse.move(box.x + 100, box.y + 230); await page.mouse.down(); await page.mouse.move(box.x + 115, box.y + 230); await page.mouse.up();
+      const cnt = await page.textContent(".sp-count"); const mm = cnt.match(/steps (\d+)\/(\d+)/); if (mm ? +mm[1] !== Math.min(3, +mm[2]) : cnt !== "3 lines") throw new Error("ink line count wrong: " + cnt);
     }
     if (i === 1) { await page.click("[data-mode=type]"); await page.fill(".sp-text", "3x + 5 = 20\n3x = 15\nx = 5"); }
     if (i === 2) await page.click("[data-conf=educated]");
