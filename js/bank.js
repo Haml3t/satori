@@ -6,16 +6,33 @@ import { rng } from "./rng.js";
 let fixed = [];
 export async function initBank() {
   await loadAll(new URL("./gens/", import.meta.url).href);
-  try { fixed = await (await fetch(new URL("../bank/opensat.json", import.meta.url))).json(); } catch { fixed = []; }
-  // Only reviewed fixed items go into tests; unreviewed ones are practice-only extras.
-  return { templates: templates().length, fixed: fixed.length };
+  const get = async (f) => { try { return await (await fetch(new URL(`../bank/${f}`, import.meta.url))).json(); } catch { return null; } };
+  const [raw, qa] = await Promise.all([get("opensat.json"), get("opensat-qa.json")]);
+  fixed = applyQA(raw || [], qa || {});
+  // Only QA-verified (qa:'ok') fixed items go into tests; unreviewed ones are practice-only extras.
+  return { templates: templates().length, fixed: fixed.length, verified: fixed.filter((q) => q.qa === "ok").length };
+}
+
+// bank/opensat-qa.json (tools/qa_opensat.py): drop wrong/broken/figure-less/trivial items, apply key/skill/diff fixes.
+const QA_DROP = new Set(["wrong-key", "broken", "needs-figure", "too-easy"]);
+function applyQA(items, qa) {
+  const out = [];
+  for (const q of items) {
+    const r = qa[q.id];
+    if (!r) { out.push(q); continue; }
+    const fix = r.qa === "wrong-key" && Number.isInteger(r.fixedAnswer);
+    if (QA_DROP.has(r.qa) && !fix) continue;
+    out.push({ ...q, ...(fix ? { answer: r.fixedAnswer } : {}), ...(r.skill ? { skill: r.skill } : {}), ...(r.diff ? { diff: r.diff } : {}),
+      qa: r.qa === "ok" || fix ? "ok" : q.qa });
+  }
+  return out;
 }
 
 export const hasGen = (skill) => templates(skill).length > 0;
 export const coveredSkills = () => Object.keys(SKILLS).filter(hasGen);
 
 // One item for a skill+difficulty. Prefers generators; falls back to fixed bank (any QA state for practice).
-export function pick(skill, diff, seed, { exclude = new Set(), allowFixed = true, fmt = null } = {}) {
+export function pick(skill, diff, seed, { exclude = new Set(), allowFixed = true, fmt = null, verifiedOnly = false } = {}) {
   if (hasGen(skill)) {
     for (let i = 0; i < 20; i++) {
       const it = generate(skill, diff, `${seed}:${i}`, fmt, exclude);
@@ -24,8 +41,10 @@ export function pick(skill, diff, seed, { exclude = new Set(), allowFixed = true
   }
   if (!allowFixed) return null;
   const r = rng(`fixed:${seed}`);
-  const pool = fixed.filter((q) => q.skill === skill && q.diff === diff && !exclude.has(q.stem));
-  const any = pool.length ? pool : fixed.filter((q) => q.skill === skill && !exclude.has(q.stem));
+  // prefer QA-verified items; tests (verifiedOnly) never see unverified ones
+  const ok = fixed.filter((q) => q.qa === "ok"), src = verifiedOnly ? ok : ok.some((q) => q.skill === skill) ? ok : fixed;
+  const pool = src.filter((q) => q.skill === skill && q.diff === diff && !exclude.has(q.stem));
+  const any = pool.length ? pool : src.filter((q) => q.skill === skill && !exclude.has(q.stem));
   return any.length ? { ...r.pick(any) } : null;
 }
 
@@ -52,7 +71,7 @@ export function buildModule(seed, { n = 22, mix = { E: 0.33, M: 0.34, H: 0.33 },
     const gen = pool.filter(hasGen);
     for (let i = 0; i < cnt; i++) {
       const skill = (gen.length && r.next() < 0.85 ? r.pick(gen) : r.pick(pool));
-      const it = pick(skill, order[k++ % n], `${seed}:${dom}:${i}`, { exclude: seen, allowFixed: !publicOnly });
+      const it = pick(skill, order[k++ % n], `${seed}:${dom}:${i}`, { exclude: seen, allowFixed: !publicOnly, verifiedOnly: true });
       if (it) { seen.add(it.stem); items.push(it); }
     }
   }

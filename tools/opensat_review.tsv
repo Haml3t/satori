@@ -1,0 +1,524 @@
+# Manual QA review of bank/opensat.json (judged by reading each item; see tools/qa_opensat.py).
+# id	qa	fixedAnswer	skill	diff	note
+os-a8-bcab	ok			E	domain: denominator zero at x=1
+os-c4-5575	too-easy		S.av	E	one-step rectangle area; mis-tagged trig
+os-c4-a27a	ok			E	f(sqrt3)=1/4
+os-c9-4971	broken		S.circ	M	radius and a point on the circle are given, but the key treats the point as the center
+os-c1-9fcd	ok		S.circ	M	chord distance sqrt(25-16)=3
+os-c1-e759	ok		P.eqx	E	binomial product
+os-a1-e825	broken			E	roots 4 and -2 are both choices
+os-b12-51f2	ok			E	x=3
+os-c8-dd82	ok		P.nlf	E	undefined at x=2
+os-a9-af44	ok			M	vertex (3,-4)
+os-c2-7a73	ok			E	x=3
+os-f8-07d9	ok			E	roots 7,-2 sum 5
+os-c9-8ed5	ok			E	2(3.14)(5)=31.4
+os-a3-a5c9	ok		S.circ	E	circle equation from center/radius
+os-c1-4e0f	ok			E	x=4
+os-c3-0675	wrong-key	0		M	f(3)=1, f(1)=-1; explanation says -1 but key marked 1
+os-c5-9484	broken			E	f(-2)=8-6-5=-3, not among choices (key -11)
+os-f7-98e8	too-easy			E	3x6 one-step arithmetic
+os-c4-37d4	ok			E	undefined at x=2
+os-c5-6b49	ok			E	vertical asymptote x=2
+os-c7-2992	broken			M	4x=18 gives x=4.5, not among choices (key 4)
+os-a5-5573	ok			M	square both sides: 9-2=7
+os-5-74f7	ok			E	undefined at x=2
+os-c3-ba93	broken		H.lin2	E	stem lost its variables ("buys pounds of apples")
+os-c4-b729	wrong-key	1	S.circ	M	r=6, half-chord 3: d=sqrt(36-9)=3sqrt3; key marked 3
+os-c2-c9c8	ok		S.circ	M	d=3
+os-22-d9c8	ok			E	5-12-13
+os-c4-b94c	ok			E	10pi
+os-a4-f343	ok			E	x=4
+os-a8-1bcc	ok			E	sqrt x=6, x=36
+os-c8-f415	ok			E	sum of roots 2
+os-c5-33e1	ok			M	r=4, 16pi
+os-c7-4a80	too-easy		S.av	E	one-step rectangle area; mis-tagged trig
+os-c8-e233	wrong-key	1	Q.prob	E	union 150, neither 50; key marked 30
+os-a3-b452	ok			E	3:2 -> 30
+os-c8-e330	ok			E	r=6, 36pi
+os-c8-6c7c	ok			E	r=5, 25pi
+os-21-e168	ok		Q.prob	E	only pop 60-20=40
+os-b4-57d7	wrong-key	1	Q.rat	E	3.75+3.75=7.50; key marked 8.75 (explanation adds wrong too)
+os-23-0291	wrong-key	0		M	roots -3,1 sum -2; key marked -1
+os-c4-13dc	ok			E	undefined at x=2
+os-a1-55f0	broken			M	5x=23, x=23/5 not among choices
+os-a5-e6dd	ok		H.linf	E	C=60d+100
+os-d4-b7a6	ok			E	undefined at x=2
+os-9-8bd2	ok			E	undefined at x=2
+os-c1-68ae	wrong-key	1	Q.prob	E	only apples 60-20=40; key marked 20
+os-c8-85d9	ok		S.circ	E	circle equation
+os-c5-48f3	ok			M	(x+1)^3=0
+os-842454c-2a9c	ok			E	25pi
+os-a9-caae	ok			E	30-60-90
+os-c1-be23	ok			E	30-60-90
+os-d6-65c6	wrong-key	1		E	f(2)=4+6-10=0; key marked 12
+os-a9-bbe3	ok		Q.rat	E	6+3=9
+os-c9-a22b	ok			E	5-12-13
+os-a5-f9f7	ok			E	30-60-90
+os-c8-335b	wrong-key	2	Q.prob	E	union 140, neither 60; key marked 40
+os-c3-506c	too-easy			E	one-step subtraction 3.50-0.75
+os-c3-59e7	wrong-key	0		M	other leg 12, area 30; key marked 15
+os-c4-4c7b	wrong-key	1	Q.prob	E	union 85, neither 15; key marked 25
+os-b5-755b	ok			E	30-60-90
+os-5-037c	broken			M	5x=12, x=12/5 not among choices
+os-a2-139d	ok			E	x=3
+os-c9-1c93	ok		Q.inf	E	60% of 300 = 180
+os-c2-0e5d	wrong-key	1		E	right triangle legs 1,1: area 1/2; key marked 1/4
+os-a5-e48a	ok		Q.prob	E	80-50=30
+os-c9-fcfa	ok		Q.prob	E	60-20=40
+os-a1-f89d	ok			E	16/8=2
+os-a7-e397	ok			E	25pi
+os-a9-4791	ok			M	hexagon side = radius, perimeter 36
+os-9-ad18	ok			E	distance 5
+os-11-32c9	ok			E	31.4
+os-8-7574	too-easy			E	3x24 one step
+os-3-1ce8	ok			E	sqrt4=2
+os-d7-677c	ok			E	25pi
+os-c10-0bc6	broken			M	11y=20, y=20/11 not among choices
+os-a8-cada	ok			E	60%
+os-c4-1507	too-easy			E	5^2
+os-a7-21ba	ok			E	25pi
+os-a3-bf1a	ok			E	x=36
+os-c2-7fb4	ok		P.nlf	E	f(4)=46
+os-d4-7ff1	ok		Q.prob	E	100-80=20
+os-a1-ca0c	ok			E	x=-3
+os-a1-525e	ok		Q.prob	E	60-10=50
+os-c2-9d7b	too-easy			E	150/300=50%
+os-d8-3409	ok		P.nlf	M	removable discontinuity at 2
+os-c4-2f2a	ok			E	undefined at x=2
+os-a1-4092	ok			E	undefined at x=2
+os-b4-e1c0	broken			M	f(-2)=(8-10-3)/1=-5, not among choices
+os-c8-6343	broken			M	f^-1(5)=16, not among choices
+os-a2-a45c	broken			M	x+y=22/5 not among choices
+os-c4-24ba	broken			E	f(-2)=8+6+1=15, not among choices
+os-a7-95b9	too-easy		S.av	E	72/12 one step
+os-4-da48	ok			E	x=2
+os-a8-4584	ok			E	side 10, area 100
+os-a1-7596	too-easy		S.av	E	one-step rectangle area
+os-a7-ed86	ok			E	discriminant 40
+os-a9-6995	ok			E	10pi
+os-24-7ca5	wrong-key	1	Q.prob	E	union 160, neither 40; key marked 20
+os-c2-f944	ok			E	x=3
+os-c1-6ff3	ok			M	perimeter 36
+os-a1-2e48	ok			E	31.4
+os-a8-13a5	wrong-key	0		E	f(2)=12-4+1=9; key marked 13
+os-b8-f482	too-easy		S.av	E	one-step rectangle area
+os-c2-655f	ok		S.lat	E	10sqrt2
+os-11-5c53	ok			M	triangle inequality
+os-a8-f0b3	broken			M	roots 1+-sqrt10, none of the choices
+os-c3-0d70	too-easy			E	1200/6
+os-a7-0ac8	ok			E	10pi
+os-d7-5938	ok			E	x=-1
+os-a1-a8c9	ok			E	25pi
+os-c3-c64b	ok			E	30+125=155
+os-b23-f492	ok			E	x=+-3
+os-b8-4d00	wrong-key	1		M	diagonal 8sqrt2, r=4sqrt2, area 32pi; key marked 64pi
+os-6-6479	ok			E	f(-2)=17
+os-b8-455b	ok		H.linf	E	slope -1
+os-a1-a938	too-easy		S.av	E	one-step rectangle area
+os-c5-86d2	ok			E	x=4
+os-3-d771	broken		H.lin2	E	(3,2), (6,0) and (0,4) all lie on the line
+os-b8-0182	ok		S.av	M	equilateral area 4sqrt3
+os-d3-f84d	ok			E	x+2 at 3 = 5
+os-a4-510a	ok			E	radius 4
+os-c3-1180	ok		S.circ	M	d=3
+os-42-6b53	broken			H	AC diameter so angle ABC=90; 90 not among choices
+os-a2-5b7b	ok			M	(x+4)/(x+1)
+os-c3-043b	ok			E	sin A=5/13 (says 'figure above' but all data is in the text)
+os-c7-7bfc	broken			E	roots 5 and -3 are both choices
+os-8-c15c	ok			E	50+40=90
+os-a1-a5ad	ok		Q.prob	E	40
+os-d9-b318	wrong-key	1		E	4x=16, x=4; key marked 6
+os-c9-4d79	ok		S.circ	E	25pi
+os-a5-f669	wrong-key	2	Q.prob	E	union 70, neither 30; key marked 10
+os-c8-6474	broken			M	radius sqrt18=3sqrt2, not among choices (key 5)
+os-d1-6900	ok			E	x=3
+os-12-2073	ok			E	31.4
+os-d2-0653	ok			E	side 10, area 100
+os-a4-9945	too-easy			E	x+3=7
+os-a9-3903	ok			E	40% of 150 = 60
+os-d5-07de	broken			M	(2,8), (7,3) and (2,-2) all lie on the circle
+os-c6-6457	ok			E	sum 5
+os-c1-67cf	ok			E	f(5)=7
+os-a5-2d42	broken			M	diameter sqrt20, radius sqrt5 not among choices
+os-2-cde3	too-easy		S.av	E	one-step rectangle area
+os-c1-2d95	broken			M	f(f(3))=-1 not among choices
+os-b6-4d53	ok			E	undefined at 2
+os-c1-5319	ok			E	20% of 15 = 3
+os-2-1231	ok		Q.prob	E	union 80, neither 20
+os-a3-6175	ok		H.sys	M	system word problem, 60
+os-47-2102	ok			E	circle equation
+os-22-b7c8	ok			M	c=f(0)=1
+os-a3-804a	ok			E	f(-2)=-6
+os-99-1789	ok			E	undefined at 2
+os-c1-9cca	ok			E	30-60-90
+os-c2-0487	broken			H	x+y=sqrt41 so x^2-y^2=3sqrt41, not 30; no correct choice
+os-c1-5e37	ok		H.linf	E	40d+20
+os-d5-8091	broken			M	all four points lie on the circle
+os-c5-d996	ok			E	f(-2)=7
+os-c5-574a	ok			E	x=+-2
+os-c1-1003	ok		Q.prob	E	union 85, neither 15
+os-a7-58de	ok			E	x=-1
+os-c7-d467	broken			M	f(1/2)=3/4, not among choices (key 1/4)
+os-15-06cd	ok			E	x=2
+os-c7-bd07	ok			E	x=6
+os-c1-54b7	ok			E	4/5
+os-c3-aa4a	ok		Q.prob	E	40
+os-a6-cf4a	broken			M	f(g(2))=f(5)=sqrt2, not among choices (key 2)
+os-c3-14cb	ok		S.circ	M	d=3
+os-c9-7e55	broken			M	7x=24, x=24/7 not among choices
+os-12-32ea	ok			E	10pi
+os-13-016d	broken			E	key 3 is right but explanation derives 11/4
+os-c1-4210	ok		S.circ	M	d=3
+os-a1-0064	too-easy			E	480/6
+os-a5-34fd	ok			E	10pi
+os-2-65ff	ok			E	1200/n
+os-c1-fab3	ok		H.linf	E	45+0.20m
+os-c2-def8	broken			E	f(-2)=8-6-1=1, not among choices (key -9)
+os-c2-176e	ok			E	10pi
+os-1-9ef5	ok			E	x+y=5
+os-2-7ada	too-easy			E	6x6 perimeter
+os-c8-39fc	ok			E	x^2+y^2=25
+os-a9-4173	ok			E	undefined at 1
+os-b10-3621	ok		P.eqx	E	k=-2
+os-6-af65	wrong-key			M	area = pi s^2/2 (choice B); key and explanation say pi s^2
+os-a3-3c9d	broken		P.nle	E	roots 3 and -7 are both choices
+os-b8-969b	too-easy			E	150/6
+os-c8-d0e9	broken			M	radius 3sqrt2, not among choices
+os-a12-246e	broken			M	expression = 2x-2, not among choices
+os-a8-e6fe	ok			M	32/0.8=40
+os-a1-ad41	ok			E	1/4
+os-6-11f4	ok			E	x^2+4x+4
+os-c1-be89	ok			E	x=-10
+os-c9-336d	broken		P.nle	E	roots 3 and -5 are both choices
+os-c9-5a4f	ok			E	x=5
+os-b6-dcbd	broken			M	radius 3sqrt2, not among choices
+os-1-5ef2	ok			E	sum 2
+os-34-354c	broken		P.nlf	E	f(3)=-5, not among choices
+os-a9-fe29	ok			E	5/20
+os-c5-0f80	ok			E	15
+os-c1-e083	too-easy		S.circ	E	stem states radius 5 then asks for r
+os-c1-7d41	broken		Q.prob	E	union 95, neither 5; not among choices (key 15)
+os-a5-4d21	ok			E	100
+os-a9-4854	ok			E	17
+os-c1-4d8a	broken			H	inradius sqrt3, area 3pi, not among choices
+os-c6-bac2	wrong-key			E	f(2)=12+10-2=20 (choice B); key and explanation say 28
+os-a4-7df1	wrong-key			M	simplifies to (x+2)/(x+4) (choice B); key and explanation say (x-2)/(x+4)
+os-c4-d090	ok			M	6+12+24=42, one 12-pack
+os-e3-df79	ok		S.circ	M	d=3
+os-10-7c02	too-easy			E	40/100=40%
+os-c9-ec02	broken			E	f(-2)=8-6-5=-3, not among choices (key 11)
+os-a1-c084	ok		S.circ	M	d=3
+os-c1-c746	ok			E	10/25=40%
+os-a2-9a1f	ok			E	area 6
+os-5-71f9	ok			E	169
+os-a2-632e	ok			E	x=3
+os-b8-09cb	wrong-key	1	Q.prob	E	only oranges 40-20=20; key marked 10
+os-e9-b197	ok			E	12pi
+os-1-02f4	wrong-key	1	Q.rat	E	3.75+3.75=7.50; key marked 9.25
+os-c2-48ca	ok			E	sum 6
+os-c1-cb80	ok		S.circ	M	d=3
+os-d4-b892	ok			E	circle equation
+os-b8-2c64	ok			E	x=4
+os-c8-0bb3	broken			M	stem states the answer (and says 'or' for 'and')
+os-a1-cbf8	ok			E	36pi
+os-2-04c7	ok			E	sum -6
+os-8-6f2d	too-easy		S.av	E	24/6
+os-d6-976f	ok			E	h=6
+os-c4-d9bb	broken			M	x=5/2, not among choices
+os-a7-49d1	ok			E	undefined
+os-c5-050e	broken			H	(x+2)(x-1)=9 has no integer root; 4 gives 18
+os-c8-89bd	ok		S.circ	M	d=3
+os-c1-06de	ok		Q.prob	E	50
+os-c2-affa	ok		S.circ	E	25pi
+os-5-a2c1	too-easy			E	2400/6
+os-2-f375	too-easy		H.linf	E	substitute x=3
+os-a8-cb09	ok			E	10pi
+os-c1-028d	ok		Q.prob	E	only oranges 20
+os-c9-760e	ok		S.circ	E	center (3,-2)
+os-c1-f3c8	wrong-key			M	product of roots 3/2 gives other root 1 (choice C); key -1, explanation confused
+os-2-584e	too-easy			E	x+3=7
+os-12-f336	ok			E	90
+os-c1-3d44	too-easy			E	100/20
+os-1-46c3	ok			E	20pi
+os-c8-d679	ok			E	f(2)=0
+os-d3-0ba3	too-easy			E	45/100
+os-a8-b00a	ok			E	area 6 (explanation wrongly calls it a right triangle)
+os-14-6095	broken			M	angle is 360/pi = 114.6 deg, not among choices
+os-a1-edbc	ok			E	5
+os-c1-ae3a	ok			M	25pi/6
+os-a8-23fb	ok			E	x=4
+os-a4-3464	broken			M	x^2+3x-14=0 has irrational roots; 1 is not a root
+os-27-4d6d	ok			E	y-intercept 3
+os-a3-db30	wrong-key	2		E	fifth number 60-48=12; key marked 16
+os-a2-70a5	ok			E	3/10
+os-c1-a075	wrong-key	1	Q.rat	E	3.75+1.50=5.25; key marked 6.25
+os-d8-8e7b	ok			E	25pi
+os-c1-6db5	ok		H.linf	E	35d+20
+os-c2-9880	wrong-key	1	Q.prob	E	only apples 40; key marked 20
+os-c4-a199	ok			E	21
+os-c1-e4ca	ok			E	shorter leg 5
+os-a8-70ca	broken			M	x=27/7, not among choices
+os-b2-280a	wrong-key	1	Q.prob	E	only apples 40; key marked 20
+os-e7-93c1	broken		P.nle	M	a=3 and a=-4 are both choices
+os-a4-23ac	too-easy			E	60% of 100
+os-c6-24cd	too-easy		S.av	E	one-step rectangle area
+os-c4-748c	ok			E	36pi
+os-a7-50dc	broken			E	counts inconsistent (30+40=70 but total stated as 80)
+os-12-c2b1	ok			E	x=2
+os-a4-0e9a	ok			E	x=3
+os-c8-4605	ok			M	hypotenuse 20
+os-a9-9976	ok			E	-5 and 3
+os-a8-baa8	ok			M	perimeter 36
+os-a8-730e	ok			E	4/5
+os-9-a970	wrong-key	0		E	f(2)=4-6+1=-1; key marked 1
+os-a6-9688	ok			E	78.5
+os-f1-d213	ok			M	x-3=8
+os-c9-de90	ok			E	undefined at 2
+os-e4-568b	ok			E	25pi
+os-b5-e8ed	ok			E	x=3
+os-c8-305f	too-easy		H.linf	E	substitute x=3
+os-c7-c155	too-easy			E	240/8
+os-b8-f8c2	ok		S.trig	E	5-12-13
+os-2-85f1	ok			E	10pi
+os-e7-abb0	ok			E	6sqrt2
+os-a5-68cd	ok			E	x=4
+os-a8-63d8	broken			M	1080/60=18 tickets, not among choices (key 10)
+os-d1-a15b	broken			M	1100*0.95=1045, not among choices (key 950)
+os-b8-d5a0	ok			E	area 6
+os-e4-f6a8	ok			E	100
+os-c1-8e65	ok			E	hypotenuse 10
+os-d7-352f	ok			E	100
+os-c1-8ed9	broken			M	x+y=19/5, not among choices
+os-a9-165b	broken		H.lin2	E	(0,4) and (3,2) both lie on the line
+os-e8-aa05	ok			M	sector 5pi
+os-b8-e812	ok			E	undefined at 1
+os-c1-a69e	too-easy			E	2400/300
+os-a4-d879	ok			E	converse of Pythagorean theorem
+os-1-c923	ok			E	sum 6
+os-4-cbe5	too-easy			E	10^2
+os-b8-f035	too-easy		S.av	E	48/8
+os-d9-4510	broken			M	x=16, not among choices
+os-c8-d8fd	ok		P.nle	M	3 and 7
+os-c4-e482	broken			M	f(1/2)=2/3, not among choices
+os-1-900f	ok			M	one solution x=2
+os-b5-6dfa	ok			E	sum 6
+os-5-6439	ok		S.circ	M	d=3
+os-a8-43f5	ok			E	roots 1,2
+os-c1-83a4	ok			E	31.4
+os-a2-0c08	ok		S.circ	M	d=3
+os-a4-a2ff	broken			M	x=21/5, not among choices
+os-c7-cdcb	too-easy			E	120/15
+os-c4-2520	wrong-key	0		E	f(2)=12-10+2=4; key marked 8
+os-c1-116f	ok			E	y=2
+os-c8-f376	ok			E	radius 5
+os-a6-935d	ok			E	x=3
+os-c8-499e	broken			E	f(-2)=8-6-1=1, not among choices (key -9)
+os-c1-b477	too-easy		S.av	E	one-step rectangle area
+os-c1-ef6e	ok			E	3-4-5 area 6
+os-b10-dacf	broken			M	x+y=16/5, not among choices
+os-c2-9fa1	too-easy			E	40/100
+os-c4-2d66	too-easy		S.av	E	one-step rectangle area
+os-d3-47fb	broken			H	x1^2+x2^2=9/4-1=5/4, not among choices
+os-a4-1a4c	too-easy			E	x+3=7
+os-d4-ac56	broken			M	x=30/11, not among choices
+os-e3-d982	too-easy			E	40/100
+os-c3-5c94	ok			E	30% of 200
+os-a4-f273	ok			E	31.4
+os-c2-a855	ok			E	asymptote x=2
+os-f4-fb47	ok			E	undefined at 2
+os-a7-f927	ok			E	36pi
+os-12-bb7f	broken		S.circ	M	d=sqrt(36-16)=2sqrt5, not among choices (key 2)
+os-c6-c1a4	ok			E	60/200
+os-a7-b034	ok			E	25pi
+os-c4-2535	too-easy		S.av	E	one-step rectangle area
+os-d4-a952	wrong-key	2		E	f(-2)=8+6+5=19; key marked 29
+os-a7-87d5	ok		Q.pct	E	30% of 120
+os-69-f6a6	ok			M	cos = 5/13
+os-e4-08d6	broken			E	8 and sqrt64 are both choices (equal)
+os-c7-c456	too-easy		S.av	E	one-step rectangle area
+os-c7-f975	too-easy			E	40/100
+os-c9-a051	ok			E	25pi
+os-c8-ceeb	ok			E	2^4=16
+os-c1-2982	ok			E	x=3
+os-c5-270e	ok			E	undefined at 2
+os-a3-abfc	broken			M	x=3 and x=-3 are both choices
+os-8-8bb0	wrong-key	0	Q.prob	E	union 90, neither 10; key marked 30
+os-a8-4a93	ok		Q.rat	M	x/z = 6
+os-b6-a866	wrong-key	2		M	x+2 at x=5 is 7; key marked 6
+os-a7-7e7e	ok			E	x=4
+os-10-1cea	ok			E	f(2)=4
+os-a9-7f19	broken			E	counts 60+40+20=120 exceed the 100 surveyed
+os-c1-f59b	ok			E	x=4
+os-1-eeb1	ok		Q.prob	E	60-10=50
+os-c3-74c6	broken			M	x+y=6.4, not among choices
+os-c8-60b8	broken		S.trig	M	angle A right so BC=8 is the hypotenuse, AB=2sqrt7; not among choices (and 10, sqrt100 duplicate)
+os-b8-b2e4	broken			E	counts 120+80+50=250 exceed 200 surveyed
+os-a1-3238	broken			M	x+y=19/5, not among choices
+os-5-5fb2	too-easy			E	5^2
+os-a1-9f9a	ok			E	25pi
+os-f7-7502	too-easy			E	100-60
+os-c6-2356	ok		P.nlf	E	x-intercepts -1 and 3
+os-c1-b2a8	ok			E	x=-8
+os-10-f7d5	too-easy			E	30/100
+os-d7-a86f	too-easy			E	x-2=5
+os-c5-234e	broken			M	key 7 correct but explanation factors as 2(x-6)(x-2) and gets 8
+os-a9-24f7	broken			M	x=23/5, not among choices
+os-a1-61e7	ok			M	discriminant zero, k=1
+os-c1-ba9e	broken			M	x=27/7, not among choices
+os-55-302c	ok			E	10pi
+os-a8-db53	ok			E	25pi
+os-c9-c83e	ok			E	10pi
+os-a7-6a77	ok			E	13
+os-4444222-4e24	ok			E	c=f(0)=9
+os-a1-ac17	ok			E	1/5
+os-7777777-747c	wrong-key	2	H.linf	E	y-intercept 4; key marked -4
+os-c1-cafb	broken			M	x=17/7, y=5/7, x-y=12/7; not among choices (key -1)
+os-b9-f8f3	ok			E	10pi
+os-a7-039c	broken			E	f(-2)=20+6+2=28, not among choices
+os-a10-8864	ok		S.circ	M	d=3
+os-26-8a17	ok			E	150*1.2=180
+os-a8-9bb0	wrong-key	0	H.sys	E	x=5, y=-1/2; key marked (5,1)
+os-c8-fb4e	broken			M	3/8 of 120 = 45, not among choices
+os-c1-1d5a	broken			M	x=38/3, not among choices
+os-a3-5cd4	broken			M	x=8/3, not among choices
+os-c2-dc69	ok			E	25pi
+os-c3-8609	too-easy			E	trivial impossibility
+os-a2-dbc1	ok			E	sum 4
+os-c9-36fb	ok			E	f(2)=7
+os-c2-9a29	ok			E	x=5
+os-c1-776e	ok			E	x=6
+os-c4-161d	ok			E	36pi
+os-b8-3c18	too-easy			E	1200/6
+os-c5-6794	ok			M	60-40=20
+os-b1-c5d3	ok			E	x=4
+os-d12-37c4	wrong-key	0		E	f(-2)=3/(-1)=-3; key marked 3
+os-12-18d8	ok			E	x^2+6x+9
+os-c9-9bf0	ok		P.eqx	E	3^2=9
+os-c1-f7a8	ok			M	54sqrt3
+os-11-ecee	broken			E	f(2)=8+6-5=9, not among choices
+os-a1-6a9a	broken			M	120+50=170, not among choices
+os-11-4924	ok			E	x=3
+os-a8-527a	broken			E	choices A and C are both equivalent to the given equation (x=2)
+os-c1-1ef5	needs-figure			M	refers to 'the figure above' with angles 1 and 2; no figure
+os-a3-0b6f	ok			E	log2 8 = 3
+os-c5-bf67	ok			E	31.4
+os-3-5c48	ok			E	31.4
+os-c8-99aa	ok			M	r=4, 16pi
+os-c1-0933	wrong-key	0		M	64-8c=0 gives c=8; key marked 16 (explanation says 8)
+os-c3-6017	ok			E	x=3
+os-f8-7cd0	ok		S.circ	M	d=3
+os-b9-3e88	wrong-key	2		E	f(1/2)=4/5; key marked 1/5
+os-c5-e84f	broken			M	600/9=66.7, not among choices (key 68)
+os-c1-eea6	broken			M	x=14/3, larger 16/3, not among choices
+os-b8-cfbb	wrong-key	0		E	solutions -5 and 3; key marked 5 and -3
+os-a4-6059	ok			E	roots 1,2 sum 3
+os-a9-69fe	ok		S.circ	E	radius 2
+os-a3-804b	ok			M	no solution
+os-15-7d47	wrong-key	2		E	f(4)=17; key marked 21
+os-c7-94b9	ok			E	78.5
+os-c1-da61	wrong-key	1		E	f(-2)=4-4-3=-3; key marked -7
+os-8-9b5e	broken			E	f(1/4)=4+4=8, not among choices (key 17)
+os-b8-a9ed	too-easy		S.av	E	100/5
+os-a3-3ca6	ok			E	8sqrt2
+os-c2-36b7	ok			E	10pi
+os-f7-d9ea	broken			M	x=37/7, not among choices
+os-c3-5c21	ok			E	36pi
+os-a2-c3e8	broken			H	x^2-2x-11=0 gives x=1+2sqrt3; 6 is not a solution
+os-b8-c49f	wrong-key	2		M	r=10, 60 deg: 100pi/6=50pi/3; key marked 100pi/3
+os-c7-7054	ok			E	x=3
+os-a8-bcb8	too-easy			E	60/100
+os-d2-7298	ok			E	undefined at 3
+os-c2-5d53	too-easy		S.av	E	one-step rectangle area
+os-c6-d7df	ok			E	circle equation
+os-c9-14c5	ok		S.circ	E	radius 5
+os-b8-91dd	ok			E	100-90=10
+os-b8-2692	too-easy		H.linf	E	substitute y=4
+os-a5-2670	too-easy		H.linf	E	substitute x=5
+os-c2-88cc	ok		S.trig	E	3-4-5, AC=4
+os-c8-6514	wrong-key	1		E	(x^2+3)^2=x^4+6x^2+9; key marked x^4+12x^2+9
+os-a4-9284	ok		S.circ	M	d=3
+os-c2-2e8b	too-easy		H.linf	E	substitute y=2
+os-a9-4a56	wrong-key	0		M	side 8sqrt2 = diameter, r=4sqrt2, area 32pi; key marked 64pi
+os-9-fd82	ok			E	0.85*20=17
+os-a9-9899	ok			E	x=4
+os-b5-72a9	ok		P.nlf	E	undefined at 1
+os-a9-6c66	ok			E	2-6-5=-9
+os-a5-63b8	broken			H	stem lost its expression; explanation gives b=1, not among choices
+os-b2-ebf3	broken			M	sector 5pi, not among choices (key 10pi)
+os-5-9737	broken			M	11750/150=78.33, not among choices (key 80)
+os-a5-948c	ok		P.nle	E	multiply by (x-3)
+os-a9-6439	broken			M	45d=125 gives d not an integer
+os-b9-1b6f	ok			E	7
+os-a9-969b	ok			E	isosceles right, 45
+os-6-a193	ok			E	sum -5
+os-a7-6a40	broken			E	f(2)=8+6-1=13, not among choices (key 19)
+os-d5-7ff7	ok			E	100
+os-c6-38d3	ok		S.circ	E	10pi
+os-c9-4739	ok			E	30
+os-a1-f384	broken			E	2.25+6.25=8.50, not among choices
+os-1-a479	too-easy			E	60/100
+os-d6-84ed	ok			M	x/z=6
+os-1-fae8	ok		S.circ	M	d=3
+os-a8-b51b	ok		Q.prob	E	50-20=30
+os-c3-422f	ok			E	78.5
+os-8-50d5	wrong-key	0		E	y=x/3-4; key marked -x/3-4
+os-a7-b52c	broken			M	expression is 3x/(x+2): no constant a works
+os-8-2a7f	ok			M	denominator zero at -5, 2
+os-c9-716c	ok			E	undefined at 2
+os-a7-89be	ok		Q.rat	E	4.50+4.50=9
+os-a10-4993	broken			E	f(-2)=12+4+1=17, not among choices (key 21)
+os-e5-81e1	broken			M	x+y=18/5, not among choices
+os-a9-14d3	broken			E	f(-2)=8+10+3=21, not among choices (key 19)
+os-b8-4d42	ok			E	78.5
+os-a5-c410	ok			E	45-5=40
+os-17-1e6f	broken			E	choice A wraps prose in TeX $..$ (renders as garbled math)
+os-b5-7920	ok		Q.rat	E	9.00
+os-c3-2db2	broken			M	equation has no solution; key 5 (5 gives 2/7)
+os-c5-4c13	ok			E	30/100
+os-b8-d5ae	ok		Q.rat	E	3:2
+os-c6-ed2d	ok			E	25pi
+os-c8-a29c	broken			E	raw [asy] figure code in stem
+os-c11-e92e	ok			E	x=3
+os-a3-7cc2	broken			M	roots 5,-3: choices A and D are both correct
+os-c7-18db	ok			M	100pi/3
+os-c2-ded4	too-easy		S.av	E	one-step rectangle area
+os-a9-7f91	ok			E	10pi
+os-c7-829c	too-easy			E	x+5=10
+os-a8-ad6d	wrong-key	2		E	f(-2)=17; key marked 23
+os-a12-ff2f	ok			M	x=6 (x=-2 excluded)
+os-8-9f07	ok		Q.rat	E	3:5 -> 200
+os-a8-a2eb	too-easy			E	x+5=12
+os-c1-8923	too-easy			E	6x10 perimeter
+os-a4-1229	ok		Q.prob	E	40-20=20
+os-a2-9942	too-easy		S.av	E	one-step rectangle area
+os-c1-706f	too-easy			E	sqrt16
+os-b8-63dd	ok			E	25pi
+os-27-cae2	wrong-key	3		M	x^8y^4, a+b=12; key marked 8
+os-9-5e52	ok			E	8+8+3=19
+os-4-35fa	broken			E	6.25+2.25=8.50, not among choices
+os-d9-fa13	broken			E	8 and sqrt64 are both choices (equal)
+os-24-a3b7	ok			E	78.5
+os-b9-0262	too-easy		S.av	E	one-step rectangle area
+os-a3-e91c	ok		P.nle	E	multiply by (x+1)
+os-d5-0481	ok			E	x=3
+os-c9-5da3	broken			E	f(-2)=8-6-5=-3, not among choices (key -9)
+os-a8-40b3	ok		Q.prob	E	60-20=40
+os-b21-0587	ok			E	undefined at 2
+os-c3-c061	too-easy			E	1200/10
+os-a5-0af3	ok			M	x/z=6
+os-15-34ee	too-easy			E	1500/5
+os-29-85a1	ok			E	100
+os-c1-cbd4	too-easy		S.av	E	one-step rectangle area
+os-c1-bbf6	ok			E	y=1
+os-a9-fca3	ok			M	(1500-20)/20=74
+os-c9-7781	ok			E	sqrt x=8, x=64
+os-c9-ed42	ok			E	36pi
+os-d3-58f6	ok			E	x=+-4
+os-a9-6162	wrong-key	2		E	f(-5)=25-15-10=0; key marked 10
+os-12-9d52	broken			H	stem says radius OA is a diameter; explanation contradicts key
+os-a1-0ce3	ok			E	78.5
+os-15-7707	ok			E	x=4
+os-c4-b309	ok		Q.prob	E	union 90, neither 10
+os-d7-1c54	broken		H.lin1	E	40d=220 gives d=5.5, not among choices
+os-c6-a224	too-easy			E	120/200

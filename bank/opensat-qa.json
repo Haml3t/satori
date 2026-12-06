@@ -1,0 +1,2896 @@
+{
+ "os-a8-bcab": {
+  "qa": "ok",
+  "note": "domain: denominator zero at x=1",
+  "diff": "E"
+ },
+ "os-c4-5575": {
+  "qa": "too-easy",
+  "note": "one-step rectangle area; mis-tagged trig",
+  "skill": "S.av",
+  "diff": "E"
+ },
+ "os-c4-a27a": {
+  "qa": "ok",
+  "note": "f(sqrt3)=1/4",
+  "auto": "auto s_func_eval: f(\\sqrt{3}) = 0.25",
+  "diff": "E"
+ },
+ "os-c9-4971": {
+  "qa": "broken",
+  "note": "radius and a point on the circle are given, but the key treats the point as the center",
+  "skill": "S.circ",
+  "diff": "M"
+ },
+ "os-c1-9fcd": {
+  "qa": "ok",
+  "note": "chord distance sqrt(25-16)=3",
+  "skill": "S.circ",
+  "diff": "M"
+ },
+ "os-c1-e759": {
+  "qa": "ok",
+  "note": "binomial product",
+  "skill": "P.eqx",
+  "diff": "E"
+ },
+ "os-a1-e825": {
+  "qa": "broken",
+  "note": "roots 4 and -2 are both choices",
+  "auto": "roots -2, 4: more than one choice is a solution"
+ },
+ "os-b12-51f2": {
+  "qa": "ok",
+  "note": "x=3",
+  "auto": "auto s_system: system: x=3, y=0.5, x=3"
+ },
+ "os-c8-dd82": {
+  "qa": "ok",
+  "note": "undefined at x=2",
+  "skill": "P.nlf",
+  "diff": "E"
+ },
+ "os-a9-af44": {
+  "qa": "ok",
+  "note": "vertex (3,-4)",
+  "diff": "M"
+ },
+ "os-c2-7a73": {
+  "qa": "ok",
+  "note": "x=3",
+  "auto": "auto s_system: system: x=3, y=2, x=3",
+  "diff": "E"
+ },
+ "os-f8-07d9": {
+  "qa": "ok",
+  "note": "roots 7,-2 sum 5",
+  "auto": "auto s_quadratic: sum of roots = 5",
+  "diff": "E"
+ },
+ "os-c9-8ed5": {
+  "qa": "ok",
+  "note": "2(3.14)(5)=31.4",
+  "auto": "auto s_circle: circumference with r=5 = 31.4",
+  "diff": "E"
+ },
+ "os-a3-a5c9": {
+  "qa": "ok",
+  "note": "circle equation from center/radius",
+  "skill": "S.circ",
+  "diff": "E"
+ },
+ "os-c1-4e0f": {
+  "qa": "ok",
+  "note": "x=4",
+  "auto": "auto s_linear1: linear: x = 4"
+ },
+ "os-c3-0675": {
+  "qa": "wrong-key",
+  "note": "f(3)=1, f(1)=-1; explanation says -1 but key marked 1",
+  "fixedAnswer": 0,
+  "diff": "M"
+ },
+ "os-c5-9484": {
+  "qa": "broken",
+  "note": "f(-2)=8-6-5=-3, not among choices (key -11)",
+  "auto": "f(-2) = -3: no choice matches (s_func_eval)",
+  "diff": "E"
+ },
+ "os-f7-98e8": {
+  "qa": "too-easy",
+  "note": "3x6 one-step arithmetic",
+  "diff": "E"
+ },
+ "os-c4-37d4": {
+  "qa": "ok",
+  "note": "undefined at x=2",
+  "diff": "E"
+ },
+ "os-c5-6b49": {
+  "qa": "ok",
+  "note": "vertical asymptote x=2",
+  "diff": "E"
+ },
+ "os-c7-2992": {
+  "qa": "broken",
+  "note": "4x=18 gives x=4.5, not among choices (key 4)",
+  "auto": "system: x=4.5, y=1.75, x=4.5: no choice matches (s_system)"
+ },
+ "os-a5-5573": {
+  "qa": "ok",
+  "note": "square both sides: 9-2=7",
+  "diff": "M"
+ },
+ "os-5-74f7": {
+  "qa": "ok",
+  "note": "undefined at x=2",
+  "diff": "E"
+ },
+ "os-c3-ba93": {
+  "qa": "broken",
+  "note": "stem lost its variables (\"buys pounds of apples\")",
+  "skill": "H.lin2",
+  "diff": "E"
+ },
+ "os-c4-b729": {
+  "qa": "wrong-key",
+  "note": "r=6, half-chord 3: d=sqrt(36-9)=3sqrt3; key marked 3",
+  "fixedAnswer": 1,
+  "skill": "S.circ",
+  "diff": "M"
+ },
+ "os-c2-c9c8": {
+  "qa": "ok",
+  "note": "d=3",
+  "skill": "S.circ",
+  "diff": "M"
+ },
+ "os-22-d9c8": {
+  "qa": "ok",
+  "note": "5-12-13",
+  "diff": "E"
+ },
+ "os-c4-b94c": {
+  "qa": "ok",
+  "note": "10pi",
+  "auto": "auto s_circle: circumference with r=5 = 31.4159",
+  "diff": "E"
+ },
+ "os-a4-f343": {
+  "qa": "ok",
+  "note": "x=4",
+  "auto": "auto s_system: system: x=4, y=-1, x=4",
+  "diff": "E"
+ },
+ "os-a8-1bcc": {
+  "qa": "ok",
+  "note": "sqrt x=6, x=36",
+  "diff": "E"
+ },
+ "os-c8-f415": {
+  "qa": "ok",
+  "note": "sum of roots 2",
+  "auto": "auto s_quadratic: sum of roots = 2",
+  "diff": "E"
+ },
+ "os-c5-33e1": {
+  "qa": "ok",
+  "note": "r=4, 16pi",
+  "explNote": "explanation ends with 8, which is not among the choices",
+  "diff": "M"
+ },
+ "os-c7-4a80": {
+  "qa": "too-easy",
+  "note": "one-step rectangle area; mis-tagged trig",
+  "skill": "S.av",
+  "diff": "E"
+ },
+ "os-c8-e233": {
+  "qa": "wrong-key",
+  "note": "union 150, neither 50; key marked 30",
+  "fixedAnswer": 1,
+  "auto": "auto s_venn: neither = 200-(120+80-50) = 50; keyed A",
+  "skill": "Q.prob",
+  "diff": "E"
+ },
+ "os-a3-b452": {
+  "qa": "ok",
+  "note": "3:2 -> 30",
+  "diff": "E"
+ },
+ "os-c8-e330": {
+  "qa": "ok",
+  "note": "r=6, 36pi",
+  "explNote": "explanation ends with 6, which is not among the choices",
+  "diff": "E"
+ },
+ "os-c8-6c7c": {
+  "qa": "ok",
+  "note": "r=5, 25pi",
+  "diff": "E"
+ },
+ "os-21-e168": {
+  "qa": "ok",
+  "note": "only pop 60-20=40",
+  "auto": "auto s_venn: only pop = 40",
+  "skill": "Q.prob",
+  "diff": "E"
+ },
+ "os-b4-57d7": {
+  "qa": "wrong-key",
+  "note": "3.75+3.75=7.50; key marked 8.75 (explanation adds wrong too)",
+  "fixedAnswer": 1,
+  "skill": "Q.rat",
+  "diff": "E"
+ },
+ "os-23-0291": {
+  "qa": "wrong-key",
+  "note": "roots -3,1 sum -2; key marked -1",
+  "fixedAnswer": 0
+ },
+ "os-c4-13dc": {
+  "qa": "ok",
+  "note": "undefined at x=2",
+  "diff": "E"
+ },
+ "os-a1-55f0": {
+  "qa": "broken",
+  "note": "5x=23, x=23/5 not among choices",
+  "auto": "system: x=4.6, y=2.6, x=4.6: no choice matches (s_system)"
+ },
+ "os-a5-e6dd": {
+  "qa": "ok",
+  "note": "C=60d+100",
+  "skill": "H.linf",
+  "diff": "E"
+ },
+ "os-d4-b7a6": {
+  "qa": "ok",
+  "note": "undefined at x=2",
+  "diff": "E"
+ },
+ "os-9-8bd2": {
+  "qa": "ok",
+  "note": "undefined at x=2",
+  "diff": "E"
+ },
+ "os-c1-68ae": {
+  "qa": "wrong-key",
+  "note": "only apples 60-20=40; key marked 20",
+  "fixedAnswer": 1,
+  "auto": "auto s_venn: only apples = 40; keyed A",
+  "skill": "Q.prob",
+  "diff": "E"
+ },
+ "os-c8-85d9": {
+  "qa": "ok",
+  "note": "circle equation",
+  "skill": "S.circ",
+  "diff": "E"
+ },
+ "os-c5-48f3": {
+  "qa": "ok",
+  "note": "(x+1)^3=0",
+  "diff": "M"
+ },
+ "os-842454c-2a9c": {
+  "qa": "ok",
+  "note": "25pi",
+  "auto": "auto s_circle: area with r=5 = 78.5398",
+  "diff": "E"
+ },
+ "os-a9-caae": {
+  "qa": "ok",
+  "note": "30-60-90",
+  "diff": "E"
+ },
+ "os-c1-be23": {
+  "qa": "ok",
+  "note": "30-60-90",
+  "diff": "E"
+ },
+ "os-d6-65c6": {
+  "qa": "wrong-key",
+  "note": "f(2)=4+6-10=0; key marked 12",
+  "fixedAnswer": 1,
+  "auto": "auto s_func_eval: f(2) = 0; keyed D",
+  "diff": "E"
+ },
+ "os-a9-bbe3": {
+  "qa": "ok",
+  "note": "6+3=9",
+  "skill": "Q.rat",
+  "diff": "E"
+ },
+ "os-c9-a22b": {
+  "qa": "ok",
+  "note": "5-12-13",
+  "diff": "E"
+ },
+ "os-a5-f9f7": {
+  "qa": "ok",
+  "note": "30-60-90"
+ },
+ "os-c8-335b": {
+  "qa": "wrong-key",
+  "note": "union 140, neither 60; key marked 40",
+  "fixedAnswer": 2,
+  "auto": "auto s_venn: neither = 200-(120+80-60) = 60; keyed B",
+  "skill": "Q.prob",
+  "diff": "E"
+ },
+ "os-c3-506c": {
+  "qa": "too-easy",
+  "note": "one-step subtraction 3.50-0.75",
+  "diff": "E"
+ },
+ "os-c3-59e7": {
+  "qa": "wrong-key",
+  "note": "other leg 12, area 30; key marked 15",
+  "fixedAnswer": 0,
+  "diff": "M"
+ },
+ "os-c4-4c7b": {
+  "qa": "wrong-key",
+  "note": "union 85, neither 15; key marked 25",
+  "fixedAnswer": 1,
+  "auto": "auto s_venn: neither = 100-(60+40-15) = 15; keyed C",
+  "skill": "Q.prob",
+  "diff": "E"
+ },
+ "os-b5-755b": {
+  "qa": "ok",
+  "note": "30-60-90",
+  "diff": "E"
+ },
+ "os-5-037c": {
+  "qa": "broken",
+  "note": "5x=12, x=12/5 not among choices",
+  "auto": "system: x=2.4, y=1.4, x=2.4: no choice matches (s_system)"
+ },
+ "os-a2-139d": {
+  "qa": "ok",
+  "note": "x=3",
+  "auto": "auto s_system: system: x=3, y=-0.5, x=3",
+  "diff": "E"
+ },
+ "os-c9-1c93": {
+  "qa": "ok",
+  "note": "60% of 300 = 180",
+  "skill": "Q.inf",
+  "diff": "E"
+ },
+ "os-c2-0e5d": {
+  "qa": "wrong-key",
+  "note": "right triangle legs 1,1: area 1/2; key marked 1/4",
+  "fixedAnswer": 1,
+  "diff": "E"
+ },
+ "os-a5-e48a": {
+  "qa": "ok",
+  "note": "80-50=30",
+  "auto": "auto s_venn: only oranges = 30",
+  "skill": "Q.prob",
+  "diff": "E"
+ },
+ "os-c9-fcfa": {
+  "qa": "ok",
+  "note": "60-20=40",
+  "auto": "auto s_venn: only basketball = 40",
+  "skill": "Q.prob",
+  "diff": "E"
+ },
+ "os-a1-f89d": {
+  "qa": "ok",
+  "note": "16/8=2",
+  "diff": "E"
+ },
+ "os-a7-e397": {
+  "qa": "ok",
+  "note": "25pi",
+  "diff": "E"
+ },
+ "os-a9-4791": {
+  "qa": "ok",
+  "note": "hexagon side = radius, perimeter 36",
+  "diff": "M"
+ },
+ "os-9-ad18": {
+  "qa": "ok",
+  "note": "distance 5",
+  "diff": "E"
+ },
+ "os-11-32c9": {
+  "qa": "ok",
+  "note": "31.4",
+  "auto": "auto s_circle: circumference with r=5 = 31.4"
+ },
+ "os-8-7574": {
+  "qa": "too-easy",
+  "note": "3x24 one step",
+  "diff": "E"
+ },
+ "os-3-1ce8": {
+  "qa": "ok",
+  "note": "sqrt4=2",
+  "auto": "auto s_func_eval: f(\\sqrt{3}) = 2",
+  "diff": "E"
+ },
+ "os-d7-677c": {
+  "qa": "ok",
+  "note": "25pi",
+  "auto": "auto s_circle: area with r=5 = 78.5398",
+  "diff": "E"
+ },
+ "os-c10-0bc6": {
+  "qa": "broken",
+  "note": "11y=20, y=20/11 not among choices",
+  "auto": "system: x=3.45455, y=1.81818, y=1.81818: no choice matches (s_system)"
+ },
+ "os-a8-cada": {
+  "qa": "ok",
+  "note": "60%",
+  "diff": "E"
+ },
+ "os-c4-1507": {
+  "qa": "too-easy",
+  "note": "5^2"
+ },
+ "os-a7-21ba": {
+  "qa": "ok",
+  "note": "25pi",
+  "diff": "E"
+ },
+ "os-a3-bf1a": {
+  "qa": "ok",
+  "note": "x=36",
+  "diff": "E"
+ },
+ "os-c2-7fb4": {
+  "qa": "ok",
+  "note": "f(4)=46",
+  "auto": "auto s_func_eval: f(4) = 46",
+  "skill": "P.nlf",
+  "diff": "E"
+ },
+ "os-d4-7ff1": {
+  "qa": "ok",
+  "note": "100-80=20",
+  "auto": "auto s_venn: neither = 100-(60+40-20) = 20",
+  "skill": "Q.prob",
+  "diff": "E"
+ },
+ "os-a1-ca0c": {
+  "qa": "ok",
+  "note": "x=-3",
+  "auto": "auto s_quadratic: roots -3",
+  "diff": "E"
+ },
+ "os-a1-525e": {
+  "qa": "ok",
+  "note": "60-10=50",
+  "auto": "auto s_venn: only apples = 50",
+  "skill": "Q.prob",
+  "diff": "E"
+ },
+ "os-c2-9d7b": {
+  "qa": "too-easy",
+  "note": "150/300=50%",
+  "diff": "E"
+ },
+ "os-d8-3409": {
+  "qa": "ok",
+  "note": "removable discontinuity at 2",
+  "skill": "P.nlf",
+  "diff": "M"
+ },
+ "os-c4-2f2a": {
+  "qa": "ok",
+  "note": "undefined at x=2",
+  "diff": "E"
+ },
+ "os-a1-4092": {
+  "qa": "ok",
+  "note": "undefined at x=2",
+  "diff": "E"
+ },
+ "os-b4-e1c0": {
+  "qa": "broken",
+  "note": "f(-2)=(8-10-3)/1=-5, not among choices",
+  "auto": "f(-2) = -5: no choice matches (s_func_eval)",
+  "diff": "M"
+ },
+ "os-c8-6343": {
+  "qa": "broken",
+  "note": "f^-1(5)=16, not among choices",
+  "diff": "M"
+ },
+ "os-a2-a45c": {
+  "qa": "broken",
+  "note": "x+y=22/5 not among choices",
+  "auto": "system: x=3.2, y=1.2, x+y=4.4: no choice matches (s_system)"
+ },
+ "os-c4-24ba": {
+  "qa": "broken",
+  "note": "f(-2)=8+6+1=15, not among choices",
+  "auto": "f(-2) = 15: no choice matches (s_func_eval)",
+  "diff": "E"
+ },
+ "os-a7-95b9": {
+  "qa": "too-easy",
+  "note": "72/12 one step",
+  "skill": "S.av",
+  "diff": "E"
+ },
+ "os-4-da48": {
+  "qa": "ok",
+  "note": "x=2",
+  "auto": "auto s_linear1: linear: x = 2"
+ },
+ "os-a8-4584": {
+  "qa": "ok",
+  "note": "side 10, area 100",
+  "diff": "E"
+ },
+ "os-a1-7596": {
+  "qa": "too-easy",
+  "note": "one-step rectangle area",
+  "skill": "S.av",
+  "diff": "E"
+ },
+ "os-a7-ed86": {
+  "qa": "ok",
+  "note": "discriminant 40",
+  "auto": "auto s_quadratic: discriminant = 40",
+  "diff": "E"
+ },
+ "os-a9-6995": {
+  "qa": "ok",
+  "note": "10pi",
+  "auto": "auto s_circle: circumference with r=5 = 31.4159",
+  "explNote": "explanation ends with 5, which is not among the choices",
+  "diff": "E"
+ },
+ "os-24-7ca5": {
+  "qa": "wrong-key",
+  "note": "union 160, neither 40; key marked 20",
+  "fixedAnswer": 1,
+  "auto": "auto s_venn: neither = 200-(120+100-60) = 40; keyed A",
+  "skill": "Q.prob",
+  "diff": "E"
+ },
+ "os-c2-f944": {
+  "qa": "ok",
+  "note": "x=3",
+  "auto": "auto s_system: system: x=3, y=-0.5, x=3",
+  "diff": "E"
+ },
+ "os-c1-6ff3": {
+  "qa": "ok",
+  "note": "perimeter 36",
+  "diff": "M"
+ },
+ "os-a1-2e48": {
+  "qa": "ok",
+  "note": "31.4",
+  "auto": "auto s_circle: circumference with r=5 = 31.4",
+  "diff": "E"
+ },
+ "os-a8-13a5": {
+  "qa": "wrong-key",
+  "note": "f(2)=12-4+1=9; key marked 13",
+  "fixedAnswer": 0,
+  "auto": "auto s_func_eval: f(2) = 9; keyed C",
+  "diff": "E"
+ },
+ "os-b8-f482": {
+  "qa": "too-easy",
+  "note": "one-step rectangle area",
+  "skill": "S.av",
+  "diff": "E"
+ },
+ "os-c2-655f": {
+  "qa": "ok",
+  "note": "10sqrt2",
+  "skill": "S.lat",
+  "diff": "E"
+ },
+ "os-11-5c53": {
+  "qa": "ok",
+  "note": "triangle inequality"
+ },
+ "os-a8-f0b3": {
+  "qa": "broken",
+  "note": "roots 1+-sqrt10, none of the choices",
+  "auto": "roots -2.16228, 4.16228: no choice matches (s_quadratic)"
+ },
+ "os-c3-0d70": {
+  "qa": "too-easy",
+  "note": "1200/6",
+  "diff": "E"
+ },
+ "os-a7-0ac8": {
+  "qa": "ok",
+  "note": "10pi",
+  "auto": "auto s_circle: circumference with r=5 = 31.4159",
+  "diff": "E"
+ },
+ "os-d7-5938": {
+  "qa": "ok",
+  "note": "x=-1",
+  "auto": "auto s_quadratic: roots -1",
+  "diff": "E"
+ },
+ "os-a1-a8c9": {
+  "qa": "ok",
+  "note": "25pi",
+  "diff": "E"
+ },
+ "os-c3-c64b": {
+  "qa": "ok",
+  "note": "30+125=155",
+  "diff": "E"
+ },
+ "os-b23-f492": {
+  "qa": "ok",
+  "note": "x=+-3",
+  "auto": "auto s_quadratic: roots -3, 3 (set choice)"
+ },
+ "os-b8-4d00": {
+  "qa": "wrong-key",
+  "note": "diagonal 8sqrt2, r=4sqrt2, area 32pi; key marked 64pi",
+  "fixedAnswer": 1,
+  "diff": "M"
+ },
+ "os-6-6479": {
+  "qa": "ok",
+  "note": "f(-2)=17",
+  "auto": "auto s_func_eval: f(-2) = 17",
+  "diff": "E"
+ },
+ "os-b8-455b": {
+  "qa": "ok",
+  "note": "slope -1",
+  "skill": "H.linf",
+  "diff": "E"
+ },
+ "os-a1-a938": {
+  "qa": "too-easy",
+  "note": "one-step rectangle area",
+  "skill": "S.av",
+  "diff": "E"
+ },
+ "os-c5-86d2": {
+  "qa": "ok",
+  "note": "x=4",
+  "auto": "auto s_linear1: linear: x = 4"
+ },
+ "os-3-d771": {
+  "qa": "broken",
+  "note": "(3,2), (6,0) and (0,4) all lie on the line",
+  "skill": "H.lin2",
+  "diff": "E"
+ },
+ "os-b8-0182": {
+  "qa": "ok",
+  "note": "equilateral area 4sqrt3",
+  "diff": "M"
+ },
+ "os-d3-f84d": {
+  "qa": "ok",
+  "note": "x+2 at 3 = 5",
+  "auto": "auto s_func_eval: f(3) = 5",
+  "diff": "E"
+ },
+ "os-a4-510a": {
+  "qa": "ok",
+  "note": "radius 4",
+  "diff": "E"
+ },
+ "os-c3-1180": {
+  "qa": "ok",
+  "note": "d=3",
+  "skill": "S.circ",
+  "diff": "M"
+ },
+ "os-42-6b53": {
+  "qa": "broken",
+  "note": "AC diameter so angle ABC=90; 90 not among choices"
+ },
+ "os-a2-5b7b": {
+  "qa": "ok",
+  "note": "(x+4)/(x+1)",
+  "diff": "M"
+ },
+ "os-c3-043b": {
+  "qa": "ok",
+  "note": "sin A=5/13 (says 'figure above' but all data is in the text)",
+  "auto": "references a figure that is not present",
+  "explNote": "explanation ends with 13, which is not among the choices",
+  "diff": "E"
+ },
+ "os-c7-7bfc": {
+  "qa": "broken",
+  "note": "roots 5 and -3 are both choices",
+  "auto": "roots -3, 5: more than one choice is a solution"
+ },
+ "os-8-c15c": {
+  "qa": "ok",
+  "note": "50+40=90",
+  "diff": "E"
+ },
+ "os-a1-a5ad": {
+  "qa": "ok",
+  "note": "40",
+  "auto": "auto s_venn: only pizza = 40",
+  "skill": "Q.prob",
+  "diff": "E"
+ },
+ "os-d9-b318": {
+  "qa": "wrong-key",
+  "note": "4x=16, x=4; key marked 6",
+  "fixedAnswer": 1,
+  "auto": "auto s_system: system: x=4, y=-0, x=4; keyed C",
+  "diff": "E"
+ },
+ "os-c9-4d79": {
+  "qa": "ok",
+  "note": "25pi",
+  "auto": "auto s_circle: area with r=5 = 78.5398",
+  "skill": "S.circ",
+  "diff": "E"
+ },
+ "os-a5-f669": {
+  "qa": "wrong-key",
+  "note": "union 70, neither 30; key marked 10",
+  "fixedAnswer": 2,
+  "auto": "auto s_venn: neither = 100-(40+50-20) = 30; keyed A",
+  "skill": "Q.prob",
+  "diff": "E"
+ },
+ "os-c8-6474": {
+  "qa": "broken",
+  "note": "radius sqrt18=3sqrt2, not among choices (key 5)",
+  "diff": "M"
+ },
+ "os-d1-6900": {
+  "qa": "ok",
+  "note": "x=3",
+  "auto": "auto s_system: system: x=3, y=2, x=3",
+  "diff": "E"
+ },
+ "os-12-2073": {
+  "qa": "ok",
+  "note": "31.4",
+  "auto": "auto s_circle: circumference with r=5 = 31.4",
+  "diff": "E"
+ },
+ "os-d2-0653": {
+  "qa": "ok",
+  "note": "side 10, area 100",
+  "diff": "E"
+ },
+ "os-a4-9945": {
+  "qa": "too-easy",
+  "note": "x+3=7",
+  "auto": "auto s_linear1: linear: x = 4"
+ },
+ "os-a9-3903": {
+  "qa": "ok",
+  "note": "40% of 150 = 60",
+  "diff": "E"
+ },
+ "os-d5-07de": {
+  "qa": "broken",
+  "note": "(2,8), (7,3) and (2,-2) all lie on the circle",
+  "diff": "M"
+ },
+ "os-c6-6457": {
+  "qa": "ok",
+  "note": "sum 5",
+  "auto": "auto s_quadratic: sum of roots = 5",
+  "diff": "E"
+ },
+ "os-c1-67cf": {
+  "qa": "ok",
+  "note": "f(5)=7",
+  "auto": "auto s_func_eval: f(5) = 7",
+  "diff": "E"
+ },
+ "os-a5-2d42": {
+  "qa": "broken",
+  "note": "diameter sqrt20, radius sqrt5 not among choices",
+  "diff": "M"
+ },
+ "os-2-cde3": {
+  "qa": "too-easy",
+  "note": "one-step rectangle area",
+  "skill": "S.av",
+  "diff": "E"
+ },
+ "os-c1-2d95": {
+  "qa": "broken",
+  "note": "f(f(3))=-1 not among choices",
+  "diff": "M"
+ },
+ "os-b6-4d53": {
+  "qa": "ok",
+  "note": "undefined at 2",
+  "diff": "E"
+ },
+ "os-c1-5319": {
+  "qa": "ok",
+  "note": "20% of 15 = 3",
+  "diff": "E"
+ },
+ "os-2-1231": {
+  "qa": "ok",
+  "note": "union 80, neither 20",
+  "auto": "auto s_venn: neither = 100-(60+40-20) = 20",
+  "explNote": "explanation ends with 80, which is not among the choices",
+  "skill": "Q.prob",
+  "diff": "E"
+ },
+ "os-a3-6175": {
+  "qa": "ok",
+  "note": "system word problem, 60",
+  "skill": "H.sys"
+ },
+ "os-47-2102": {
+  "qa": "ok",
+  "note": "circle equation",
+  "diff": "E"
+ },
+ "os-22-b7c8": {
+  "qa": "ok",
+  "note": "c=f(0)=1",
+  "diff": "M"
+ },
+ "os-a3-804a": {
+  "qa": "ok",
+  "note": "f(-2)=-6",
+  "auto": "auto s_func_eval: f(-2) = -6",
+  "diff": "E"
+ },
+ "os-99-1789": {
+  "qa": "ok",
+  "note": "undefined at 2",
+  "diff": "E"
+ },
+ "os-c1-9cca": {
+  "qa": "ok",
+  "note": "30-60-90",
+  "diff": "E"
+ },
+ "os-c2-0487": {
+  "qa": "broken",
+  "note": "x+y=sqrt41 so x^2-y^2=3sqrt41, not 30; no correct choice"
+ },
+ "os-c1-5e37": {
+  "qa": "ok",
+  "note": "40d+20",
+  "skill": "H.linf",
+  "diff": "E"
+ },
+ "os-d5-8091": {
+  "qa": "broken",
+  "note": "all four points lie on the circle"
+ },
+ "os-c5-d996": {
+  "qa": "ok",
+  "note": "f(-2)=7",
+  "auto": "auto s_func_eval: f(-2) = 7",
+  "diff": "E"
+ },
+ "os-c5-574a": {
+  "qa": "ok",
+  "note": "x=+-2",
+  "auto": "auto s_quadratic: roots -2, 2 (set choice)"
+ },
+ "os-c1-1003": {
+  "qa": "ok",
+  "note": "union 85, neither 15",
+  "auto": "auto s_venn: neither = 100-(60+45-20) = 15",
+  "explNote": "explanation ends with 85, which is not among the choices",
+  "skill": "Q.prob",
+  "diff": "E"
+ },
+ "os-a7-58de": {
+  "qa": "ok",
+  "note": "x=-1",
+  "auto": "auto s_quadratic: roots -1",
+  "diff": "E"
+ },
+ "os-c7-d467": {
+  "qa": "broken",
+  "note": "f(1/2)=3/4, not among choices (key 1/4)",
+  "auto": "f(\\frac{1}{2}) = 0.75: no choice matches (s_func_eval)",
+  "diff": "M"
+ },
+ "os-15-06cd": {
+  "qa": "ok",
+  "note": "x=2",
+  "auto": "auto s_linear1: linear: x = 2"
+ },
+ "os-c7-bd07": {
+  "qa": "ok",
+  "note": "x=6",
+  "auto": "auto s_linear1: linear: x = 6"
+ },
+ "os-c1-54b7": {
+  "qa": "ok",
+  "note": "4/5",
+  "auto": "auto s_func_eval: f(\\frac{1}{2}) = 0.8",
+  "diff": "E"
+ },
+ "os-c3-aa4a": {
+  "qa": "ok",
+  "note": "40",
+  "auto": "auto s_venn: only basketball = 40",
+  "skill": "Q.prob",
+  "diff": "E"
+ },
+ "os-a6-cf4a": {
+  "qa": "broken",
+  "note": "f(g(2))=f(5)=sqrt2, not among choices (key 2)"
+ },
+ "os-c3-14cb": {
+  "qa": "ok",
+  "note": "d=3",
+  "skill": "S.circ",
+  "diff": "M"
+ },
+ "os-c9-7e55": {
+  "qa": "broken",
+  "note": "7x=24, x=24/7 not among choices",
+  "auto": "system: x=3.42857, y=0.142857, x=3.42857: no choice matches (s_system)"
+ },
+ "os-12-32ea": {
+  "qa": "ok",
+  "note": "10pi",
+  "auto": "auto s_circle: circumference with r=5 = 31.4159",
+  "diff": "E"
+ },
+ "os-13-016d": {
+  "qa": "broken",
+  "note": "key 3 is right but explanation derives 11/4",
+  "auto": "auto s_system: system: x=3, y=1, x=3"
+ },
+ "os-c1-4210": {
+  "qa": "ok",
+  "note": "d=3",
+  "skill": "S.circ",
+  "diff": "M"
+ },
+ "os-a1-0064": {
+  "qa": "too-easy",
+  "note": "480/6",
+  "diff": "E"
+ },
+ "os-a5-34fd": {
+  "qa": "ok",
+  "note": "10pi",
+  "auto": "auto s_circle: circumference with r=5 = 31.4159",
+  "explNote": "explanation ends with 5, which is not among the choices"
+ },
+ "os-2-65ff": {
+  "qa": "ok",
+  "note": "1200/n",
+  "diff": "E"
+ },
+ "os-c1-fab3": {
+  "qa": "ok",
+  "note": "45+0.20m",
+  "skill": "H.linf",
+  "diff": "E"
+ },
+ "os-c2-def8": {
+  "qa": "broken",
+  "note": "f(-2)=8-6-1=1, not among choices (key -9)",
+  "auto": "f(-2) = 1: no choice matches (s_func_eval)",
+  "diff": "E"
+ },
+ "os-c2-176e": {
+  "qa": "ok",
+  "note": "10pi",
+  "auto": "auto s_circle: circumference with r=5 = 31.4159",
+  "diff": "E"
+ },
+ "os-1-9ef5": {
+  "qa": "ok",
+  "note": "x+y=5",
+  "auto": "auto s_system: system: x=3, y=2, x+y=5",
+  "diff": "E"
+ },
+ "os-2-7ada": {
+  "qa": "too-easy",
+  "note": "6x6 perimeter",
+  "diff": "E"
+ },
+ "os-c8-39fc": {
+  "qa": "ok",
+  "note": "x^2+y^2=25",
+  "diff": "E"
+ },
+ "os-a9-4173": {
+  "qa": "ok",
+  "note": "undefined at 1",
+  "diff": "E"
+ },
+ "os-b10-3621": {
+  "qa": "ok",
+  "note": "k=-2",
+  "skill": "P.eqx",
+  "diff": "E"
+ },
+ "os-6-af65": {
+  "qa": "wrong-key",
+  "note": "area = pi s^2/2 (choice B); key and explanation say pi s^2",
+  "diff": "M"
+ },
+ "os-a3-3c9d": {
+  "qa": "broken",
+  "note": "roots 3 and -7 are both choices",
+  "auto": "roots -7, 3: more than one choice is a solution",
+  "skill": "P.nle"
+ },
+ "os-b8-969b": {
+  "qa": "too-easy",
+  "note": "150/6",
+  "diff": "E"
+ },
+ "os-c8-d0e9": {
+  "qa": "broken",
+  "note": "radius 3sqrt2, not among choices",
+  "diff": "M"
+ },
+ "os-a12-246e": {
+  "qa": "broken",
+  "note": "expression = 2x-2, not among choices"
+ },
+ "os-a8-e6fe": {
+  "qa": "ok",
+  "note": "32/0.8=40"
+ },
+ "os-a1-ad41": {
+  "qa": "ok",
+  "note": "1/4",
+  "auto": "auto s_func_eval: f(\\sqrt{3}) = 0.25",
+  "diff": "E"
+ },
+ "os-6-11f4": {
+  "qa": "ok",
+  "note": "x^2+4x+4"
+ },
+ "os-c1-be89": {
+  "qa": "ok",
+  "note": "x=-10",
+  "auto": "auto s_linear1: linear: x = -10",
+  "diff": "E"
+ },
+ "os-c9-336d": {
+  "qa": "broken",
+  "note": "roots 3 and -5 are both choices",
+  "skill": "P.nle",
+  "diff": "E"
+ },
+ "os-c9-5a4f": {
+  "qa": "ok",
+  "note": "x=5",
+  "auto": "auto s_linear1: linear: x = 5",
+  "diff": "E"
+ },
+ "os-b6-dcbd": {
+  "qa": "broken",
+  "note": "radius 3sqrt2, not among choices",
+  "diff": "M"
+ },
+ "os-1-5ef2": {
+  "qa": "ok",
+  "note": "sum 2",
+  "auto": "auto s_quadratic: sum of roots = 2",
+  "diff": "E"
+ },
+ "os-34-354c": {
+  "qa": "broken",
+  "note": "f(3)=-5, not among choices",
+  "auto": "f(3) = -5: no choice matches (s_func_eval)",
+  "skill": "P.nlf",
+  "diff": "E"
+ },
+ "os-a9-fe29": {
+  "qa": "ok",
+  "note": "5/20",
+  "diff": "E"
+ },
+ "os-c5-0f80": {
+  "qa": "ok",
+  "note": "15",
+  "auto": "auto s_func_eval: f(-2) = 15",
+  "diff": "E"
+ },
+ "os-c1-e083": {
+  "qa": "too-easy",
+  "note": "stem states radius 5 then asks for r",
+  "skill": "S.circ",
+  "diff": "E"
+ },
+ "os-c1-7d41": {
+  "qa": "broken",
+  "note": "union 95, neither 5; not among choices (key 15)",
+  "auto": "neither = 100-(75+60-40) = 5: no choice matches (s_venn)",
+  "skill": "Q.prob",
+  "diff": "E"
+ },
+ "os-a5-4d21": {
+  "qa": "ok",
+  "note": "100",
+  "diff": "E"
+ },
+ "os-a9-4854": {
+  "qa": "ok",
+  "note": "17",
+  "explNote": "explanation ends with 0, which is not among the choices"
+ },
+ "os-c1-4d8a": {
+  "qa": "broken",
+  "note": "inradius sqrt3, area 3pi, not among choices"
+ },
+ "os-c6-bac2": {
+  "qa": "wrong-key",
+  "note": "f(2)=12+10-2=20 (choice B); key and explanation say 28",
+  "fixedAnswer": 1,
+  "auto": "auto s_func_eval: f(2) = 20; keyed C",
+  "diff": "E"
+ },
+ "os-a4-7df1": {
+  "qa": "wrong-key",
+  "note": "simplifies to (x+2)/(x+4) (choice B); key and explanation say (x-2)/(x+4)"
+ },
+ "os-c4-d090": {
+  "qa": "ok",
+  "note": "6+12+24=42, one 12-pack",
+  "diff": "M"
+ },
+ "os-e3-df79": {
+  "qa": "ok",
+  "note": "d=3",
+  "explNote": "explanation ends with 4, which is a different choice than the key",
+  "skill": "S.circ",
+  "diff": "M"
+ },
+ "os-10-7c02": {
+  "qa": "too-easy",
+  "note": "40/100=40%",
+  "diff": "E"
+ },
+ "os-c9-ec02": {
+  "qa": "broken",
+  "note": "f(-2)=8-6-5=-3, not among choices (key 11)",
+  "auto": "f(-2) = -3: no choice matches (s_func_eval)",
+  "diff": "E"
+ },
+ "os-a1-c084": {
+  "qa": "ok",
+  "note": "d=3",
+  "skill": "S.circ",
+  "diff": "M"
+ },
+ "os-c1-c746": {
+  "qa": "ok",
+  "note": "10/25=40%",
+  "diff": "E"
+ },
+ "os-a2-9a1f": {
+  "qa": "ok",
+  "note": "area 6",
+  "diff": "E"
+ },
+ "os-5-71f9": {
+  "qa": "ok",
+  "note": "169",
+  "diff": "E"
+ },
+ "os-a2-632e": {
+  "qa": "ok",
+  "note": "x=3",
+  "auto": "auto s_system: system: x=3, y=2, x=3"
+ },
+ "os-b8-09cb": {
+  "qa": "wrong-key",
+  "note": "only oranges 40-20=20; key marked 10",
+  "fixedAnswer": 1,
+  "auto": "auto s_venn: only oranges = 20; keyed A",
+  "skill": "Q.prob",
+  "diff": "E"
+ },
+ "os-e9-b197": {
+  "qa": "ok",
+  "note": "12pi",
+  "explNote": "explanation ends with 6, which is not among the choices",
+  "diff": "E"
+ },
+ "os-1-02f4": {
+  "qa": "wrong-key",
+  "note": "3.75+3.75=7.50; key marked 9.25",
+  "fixedAnswer": 1,
+  "skill": "Q.rat",
+  "diff": "E"
+ },
+ "os-c2-48ca": {
+  "qa": "ok",
+  "note": "sum 6",
+  "auto": "auto s_quadratic: sum of roots = 6",
+  "diff": "E"
+ },
+ "os-c1-cb80": {
+  "qa": "ok",
+  "note": "d=3",
+  "skill": "S.circ",
+  "diff": "M"
+ },
+ "os-d4-b892": {
+  "qa": "ok",
+  "note": "circle equation",
+  "diff": "E"
+ },
+ "os-b8-2c64": {
+  "qa": "ok",
+  "note": "x=4",
+  "auto": "auto s_system: system: x=4, y=0, x=4",
+  "diff": "E"
+ },
+ "os-c8-0bb3": {
+  "qa": "broken",
+  "note": "stem states the answer (and says 'or' for 'and')",
+  "diff": "M"
+ },
+ "os-a1-cbf8": {
+  "qa": "ok",
+  "note": "36pi",
+  "auto": "auto s_circle: area with r=6 = 113.097",
+  "explNote": "explanation ends with 6, which is not among the choices",
+  "diff": "E"
+ },
+ "os-2-04c7": {
+  "qa": "ok",
+  "note": "sum -6",
+  "auto": "auto s_quadratic: sum of roots = -6",
+  "diff": "E"
+ },
+ "os-8-6f2d": {
+  "qa": "too-easy",
+  "note": "24/6",
+  "skill": "S.av",
+  "diff": "E"
+ },
+ "os-d6-976f": {
+  "qa": "ok",
+  "note": "h=6",
+  "diff": "E"
+ },
+ "os-c4-d9bb": {
+  "qa": "broken",
+  "note": "x=5/2, not among choices"
+ },
+ "os-a7-49d1": {
+  "qa": "ok",
+  "note": "undefined",
+  "diff": "E"
+ },
+ "os-c5-050e": {
+  "qa": "broken",
+  "note": "(x+2)(x-1)=9 has no integer root; 4 gives 18"
+ },
+ "os-c8-89bd": {
+  "qa": "ok",
+  "note": "d=3",
+  "skill": "S.circ",
+  "diff": "M"
+ },
+ "os-c1-06de": {
+  "qa": "ok",
+  "note": "50",
+  "auto": "auto s_venn: only apples = 50",
+  "skill": "Q.prob",
+  "diff": "E"
+ },
+ "os-c2-affa": {
+  "qa": "ok",
+  "note": "25pi",
+  "skill": "S.circ",
+  "diff": "E"
+ },
+ "os-5-a2c1": {
+  "qa": "too-easy",
+  "note": "2400/6",
+  "diff": "E"
+ },
+ "os-2-f375": {
+  "qa": "too-easy",
+  "note": "substitute x=3",
+  "auto": "auto s_system: system: x=3, y=7, y=7",
+  "skill": "H.linf"
+ },
+ "os-a8-cb09": {
+  "qa": "ok",
+  "note": "10pi",
+  "auto": "auto s_circle: circumference with r=5 = 31.4159"
+ },
+ "os-c1-028d": {
+  "qa": "ok",
+  "note": "only oranges 20",
+  "auto": "auto s_venn: only oranges = 20",
+  "skill": "Q.prob",
+  "diff": "E"
+ },
+ "os-c9-760e": {
+  "qa": "ok",
+  "note": "center (3,-2)",
+  "skill": "S.circ",
+  "diff": "E"
+ },
+ "os-c1-f3c8": {
+  "qa": "wrong-key",
+  "note": "product of roots 3/2 gives other root 1 (choice C); key -1, explanation confused",
+  "diff": "M"
+ },
+ "os-2-584e": {
+  "qa": "too-easy",
+  "note": "x+3=7",
+  "auto": "auto s_linear1: linear: x = 4"
+ },
+ "os-12-f336": {
+  "qa": "ok",
+  "note": "90",
+  "explNote": "explanation ends with 30, which is a different choice than the key",
+  "diff": "E"
+ },
+ "os-c1-3d44": {
+  "qa": "too-easy",
+  "note": "100/20",
+  "diff": "E"
+ },
+ "os-1-46c3": {
+  "qa": "ok",
+  "note": "20pi",
+  "diff": "E"
+ },
+ "os-c8-d679": {
+  "qa": "ok",
+  "note": "f(2)=0",
+  "auto": "auto s_func_eval: f(2) = 0",
+  "diff": "E"
+ },
+ "os-d3-0ba3": {
+  "qa": "too-easy",
+  "note": "45/100",
+  "diff": "E"
+ },
+ "os-a8-b00a": {
+  "qa": "ok",
+  "note": "area 6 (explanation wrongly calls it a right triangle)",
+  "diff": "E"
+ },
+ "os-14-6095": {
+  "qa": "broken",
+  "note": "angle is 360/pi = 114.6 deg, not among choices"
+ },
+ "os-a1-edbc": {
+  "qa": "ok",
+  "note": "5",
+  "auto": "auto s_func_eval: f(3) = 5",
+  "diff": "E"
+ },
+ "os-c1-ae3a": {
+  "qa": "ok",
+  "note": "25pi/6",
+  "diff": "M"
+ },
+ "os-a8-23fb": {
+  "qa": "ok",
+  "note": "x=4",
+  "auto": "auto s_system: system: x=4, y=1.5, x=4",
+  "diff": "E"
+ },
+ "os-a4-3464": {
+  "qa": "broken",
+  "note": "x^2+3x-14=0 has irrational roots; 1 is not a root",
+  "diff": "M"
+ },
+ "os-27-4d6d": {
+  "qa": "ok",
+  "note": "y-intercept 3",
+  "diff": "E"
+ },
+ "os-a3-db30": {
+  "qa": "wrong-key",
+  "note": "fifth number 60-48=12; key marked 16",
+  "fixedAnswer": 2,
+  "auto": "auto s_mean: fifth number; keyed D",
+  "diff": "E"
+ },
+ "os-a2-70a5": {
+  "qa": "ok",
+  "note": "3/10"
+ },
+ "os-c1-a075": {
+  "qa": "wrong-key",
+  "note": "3.75+1.50=5.25; key marked 6.25",
+  "fixedAnswer": 1,
+  "skill": "Q.rat",
+  "diff": "E"
+ },
+ "os-d8-8e7b": {
+  "qa": "ok",
+  "note": "25pi",
+  "auto": "auto s_circle: area with r=5 = 78.5398",
+  "explNote": "explanation ends with 5, which is not among the choices",
+  "diff": "E"
+ },
+ "os-c1-6db5": {
+  "qa": "ok",
+  "note": "35d+20",
+  "skill": "H.linf",
+  "diff": "E"
+ },
+ "os-c2-9880": {
+  "qa": "wrong-key",
+  "note": "only apples 40; key marked 20",
+  "fixedAnswer": 1,
+  "auto": "auto s_venn: only apples = 40; keyed A",
+  "skill": "Q.prob",
+  "diff": "E"
+ },
+ "os-c4-a199": {
+  "qa": "ok",
+  "note": "21",
+  "auto": "auto s_func_eval: f(-2) = 21",
+  "diff": "E"
+ },
+ "os-c1-e4ca": {
+  "qa": "ok",
+  "note": "shorter leg 5",
+  "diff": "E"
+ },
+ "os-a8-70ca": {
+  "qa": "broken",
+  "note": "x=27/7, not among choices",
+  "auto": "system: x=3.85714, y=-1.42857, x=3.85714: no choice matches (s_system)"
+ },
+ "os-b2-280a": {
+  "qa": "wrong-key",
+  "note": "only apples 40; key marked 20",
+  "fixedAnswer": 1,
+  "auto": "auto s_venn: only apples = 40; keyed A",
+  "skill": "Q.prob",
+  "diff": "E"
+ },
+ "os-e7-93c1": {
+  "qa": "broken",
+  "note": "a=3 and a=-4 are both choices",
+  "diff": "M"
+ },
+ "os-a4-23ac": {
+  "qa": "too-easy",
+  "note": "60% of 100",
+  "diff": "E"
+ },
+ "os-c6-24cd": {
+  "qa": "too-easy",
+  "note": "one-step rectangle area",
+  "skill": "S.av",
+  "diff": "E"
+ },
+ "os-c4-748c": {
+  "qa": "ok",
+  "note": "36pi"
+ },
+ "os-a7-50dc": {
+  "qa": "broken",
+  "note": "counts inconsistent (30+40=70 but total stated as 80)",
+  "diff": "E"
+ },
+ "os-12-c2b1": {
+  "qa": "ok",
+  "note": "x=2",
+  "auto": "auto s_quadratic: roots 2"
+ },
+ "os-a4-0e9a": {
+  "qa": "ok",
+  "note": "x=3",
+  "auto": "auto s_quadratic: roots 3"
+ },
+ "os-c8-4605": {
+  "qa": "ok",
+  "note": "hypotenuse 20",
+  "diff": "M"
+ },
+ "os-a9-9976": {
+  "qa": "ok",
+  "note": "-5 and 3",
+  "auto": "auto s_quadratic: roots -5, 3 (set choice)",
+  "diff": "E"
+ },
+ "os-a8-baa8": {
+  "qa": "ok",
+  "note": "perimeter 36",
+  "diff": "M"
+ },
+ "os-a8-730e": {
+  "qa": "ok",
+  "note": "4/5",
+  "auto": "auto s_func_eval: f(\\frac{1}{2}) = 0.8",
+  "diff": "E"
+ },
+ "os-9-a970": {
+  "qa": "wrong-key",
+  "note": "f(2)=4-6+1=-1; key marked 1",
+  "fixedAnswer": 0,
+  "auto": "auto s_func_eval: f(2) = -1; keyed B",
+  "diff": "E"
+ },
+ "os-a6-9688": {
+  "qa": "ok",
+  "note": "78.5",
+  "auto": "auto s_circle: area with r=5 = 78.5",
+  "diff": "E"
+ },
+ "os-f1-d213": {
+  "qa": "ok",
+  "note": "x-3=8",
+  "auto": "auto s_linear1: linear: x = 11",
+  "diff": "M"
+ },
+ "os-c9-de90": {
+  "qa": "ok",
+  "note": "undefined at 2",
+  "diff": "E"
+ },
+ "os-e4-568b": {
+  "qa": "ok",
+  "note": "25pi",
+  "diff": "E"
+ },
+ "os-b5-e8ed": {
+  "qa": "ok",
+  "note": "x=3",
+  "auto": "auto s_system: system: x=3, y=2, x=3",
+  "diff": "E"
+ },
+ "os-c8-305f": {
+  "qa": "too-easy",
+  "note": "substitute x=3",
+  "auto": "auto s_system: system: x=3, y=5, y=5",
+  "skill": "H.linf",
+  "diff": "E"
+ },
+ "os-c7-c155": {
+  "qa": "too-easy",
+  "note": "240/8"
+ },
+ "os-b8-f8c2": {
+  "qa": "ok",
+  "note": "5-12-13",
+  "skill": "S.trig",
+  "diff": "E"
+ },
+ "os-2-85f1": {
+  "qa": "ok",
+  "note": "10pi",
+  "auto": "auto s_circle: circumference with r=5 = 31.4159",
+  "explNote": "explanation ends with 5, which is not among the choices",
+  "diff": "E"
+ },
+ "os-e7-abb0": {
+  "qa": "ok",
+  "note": "6sqrt2",
+  "diff": "E"
+ },
+ "os-a5-68cd": {
+  "qa": "ok",
+  "note": "x=4",
+  "auto": "auto s_system: system: x=4, y=0, x=4",
+  "diff": "E"
+ },
+ "os-a8-63d8": {
+  "qa": "broken",
+  "note": "1080/60=18 tickets, not among choices (key 10)",
+  "diff": "M"
+ },
+ "os-d1-a15b": {
+  "qa": "broken",
+  "note": "1100*0.95=1045, not among choices (key 950)",
+  "diff": "M"
+ },
+ "os-b8-d5a0": {
+  "qa": "ok",
+  "note": "area 6",
+  "diff": "E"
+ },
+ "os-e4-f6a8": {
+  "qa": "ok",
+  "note": "100",
+  "diff": "E"
+ },
+ "os-c1-8e65": {
+  "qa": "ok",
+  "note": "hypotenuse 10",
+  "diff": "E"
+ },
+ "os-d7-352f": {
+  "qa": "ok",
+  "note": "100",
+  "diff": "E"
+ },
+ "os-c1-8ed9": {
+  "qa": "broken",
+  "note": "x+y=19/5, not among choices"
+ },
+ "os-a9-165b": {
+  "qa": "broken",
+  "note": "(0,4) and (3,2) both lie on the line",
+  "skill": "H.lin2",
+  "diff": "E"
+ },
+ "os-e8-aa05": {
+  "qa": "ok",
+  "note": "sector 5pi",
+  "diff": "M"
+ },
+ "os-b8-e812": {
+  "qa": "ok",
+  "note": "undefined at 1",
+  "diff": "E"
+ },
+ "os-c1-a69e": {
+  "qa": "too-easy",
+  "note": "2400/300",
+  "diff": "E"
+ },
+ "os-a4-d879": {
+  "qa": "ok",
+  "note": "converse of Pythagorean theorem",
+  "diff": "E"
+ },
+ "os-1-c923": {
+  "qa": "ok",
+  "note": "sum 6",
+  "auto": "auto s_quadratic: sum of roots = 6",
+  "diff": "E"
+ },
+ "os-4-cbe5": {
+  "qa": "too-easy",
+  "note": "10^2"
+ },
+ "os-b8-f035": {
+  "qa": "too-easy",
+  "note": "48/8",
+  "skill": "S.av",
+  "diff": "E"
+ },
+ "os-d9-4510": {
+  "qa": "broken",
+  "note": "x=16, not among choices",
+  "diff": "M"
+ },
+ "os-c8-d8fd": {
+  "qa": "ok",
+  "note": "3 and 7",
+  "skill": "P.nle",
+  "diff": "M"
+ },
+ "os-c4-e482": {
+  "qa": "broken",
+  "note": "f(1/2)=2/3, not among choices",
+  "auto": "f(\\frac{1}{2}) = 0.666667: no choice matches (s_func_eval)",
+  "diff": "M"
+ },
+ "os-1-900f": {
+  "qa": "ok",
+  "note": "one solution x=2",
+  "diff": "M"
+ },
+ "os-b5-6dfa": {
+  "qa": "ok",
+  "note": "sum 6",
+  "auto": "auto s_quadratic: sum of roots = 6",
+  "diff": "E"
+ },
+ "os-5-6439": {
+  "qa": "ok",
+  "note": "d=3",
+  "skill": "S.circ",
+  "diff": "M"
+ },
+ "os-a8-43f5": {
+  "qa": "ok",
+  "note": "roots 1,2",
+  "diff": "E"
+ },
+ "os-c1-83a4": {
+  "qa": "ok",
+  "note": "31.4",
+  "auto": "auto s_circle: circumference with r=5 = 31.4"
+ },
+ "os-a2-0c08": {
+  "qa": "ok",
+  "note": "d=3",
+  "skill": "S.circ",
+  "diff": "M"
+ },
+ "os-a4-a2ff": {
+  "qa": "broken",
+  "note": "x=21/5, not among choices",
+  "auto": "system: x=4.2, y=2.2, x=4.2: no choice matches (s_system)"
+ },
+ "os-c7-cdcb": {
+  "qa": "too-easy",
+  "note": "120/15",
+  "diff": "E"
+ },
+ "os-c4-2520": {
+  "qa": "wrong-key",
+  "note": "f(2)=12-10+2=4; key marked 8",
+  "fixedAnswer": 0,
+  "auto": "auto s_func_eval: f(2) = 4; keyed C",
+  "diff": "E"
+ },
+ "os-c1-116f": {
+  "qa": "ok",
+  "note": "y=2",
+  "auto": "auto s_system: system: x=4, y=2, y=2"
+ },
+ "os-c8-f376": {
+  "qa": "ok",
+  "note": "radius 5",
+  "diff": "E"
+ },
+ "os-a6-935d": {
+  "qa": "ok",
+  "note": "x=3",
+  "auto": "auto s_system: system: x=3, y=2, x=3",
+  "diff": "E"
+ },
+ "os-c8-499e": {
+  "qa": "broken",
+  "note": "f(-2)=8-6-1=1, not among choices (key -9)",
+  "auto": "f(-2) = 1: no choice matches (s_func_eval)",
+  "diff": "E"
+ },
+ "os-c1-b477": {
+  "qa": "too-easy",
+  "note": "one-step rectangle area",
+  "skill": "S.av"
+ },
+ "os-c1-ef6e": {
+  "qa": "ok",
+  "note": "3-4-5 area 6"
+ },
+ "os-b10-dacf": {
+  "qa": "broken",
+  "note": "x+y=16/5, not among choices"
+ },
+ "os-c2-9fa1": {
+  "qa": "too-easy",
+  "note": "40/100"
+ },
+ "os-c4-2d66": {
+  "qa": "too-easy",
+  "note": "one-step rectangle area",
+  "skill": "S.av",
+  "diff": "E"
+ },
+ "os-d3-47fb": {
+  "qa": "broken",
+  "note": "x1^2+x2^2=9/4-1=5/4, not among choices"
+ },
+ "os-a4-1a4c": {
+  "qa": "too-easy",
+  "note": "x+3=7",
+  "auto": "auto s_linear1: linear: x = 4"
+ },
+ "os-d4-ac56": {
+  "qa": "broken",
+  "note": "x=30/11, not among choices",
+  "auto": "system: x=2.72727, y=0.454545, x=2.72727: no choice matches (s_system)"
+ },
+ "os-e3-d982": {
+  "qa": "too-easy",
+  "note": "40/100",
+  "diff": "E"
+ },
+ "os-c3-5c94": {
+  "qa": "ok",
+  "note": "30% of 200",
+  "diff": "E"
+ },
+ "os-a4-f273": {
+  "qa": "ok",
+  "note": "31.4",
+  "auto": "auto s_circle: circumference with r=5 = 31.4",
+  "explNote": "explanation ends with 31, which is not among the choices",
+  "diff": "E"
+ },
+ "os-c2-a855": {
+  "qa": "ok",
+  "note": "asymptote x=2",
+  "diff": "E"
+ },
+ "os-f4-fb47": {
+  "qa": "ok",
+  "note": "undefined at 2",
+  "diff": "E"
+ },
+ "os-a7-f927": {
+  "qa": "ok",
+  "note": "36pi",
+  "auto": "auto s_circle: area with r=6 = 113.097",
+  "explNote": "explanation ends with 6, which is not among the choices",
+  "diff": "E"
+ },
+ "os-12-bb7f": {
+  "qa": "broken",
+  "note": "d=sqrt(36-16)=2sqrt5, not among choices (key 2)",
+  "skill": "S.circ",
+  "diff": "M"
+ },
+ "os-c6-c1a4": {
+  "qa": "ok",
+  "note": "60/200",
+  "diff": "E"
+ },
+ "os-a7-b034": {
+  "qa": "ok",
+  "note": "25pi",
+  "auto": "auto s_circle: area with r=5 = 78.5398",
+  "diff": "E"
+ },
+ "os-c4-2535": {
+  "qa": "too-easy",
+  "note": "one-step rectangle area",
+  "skill": "S.av",
+  "diff": "E"
+ },
+ "os-d4-a952": {
+  "qa": "wrong-key",
+  "note": "f(-2)=8+6+5=19; key marked 29",
+  "fixedAnswer": 2,
+  "auto": "auto s_func_eval: f(–2) = 19; keyed D",
+  "diff": "E"
+ },
+ "os-a7-87d5": {
+  "qa": "ok",
+  "note": "30% of 120",
+  "skill": "Q.pct",
+  "diff": "E"
+ },
+ "os-69-f6a6": {
+  "qa": "ok",
+  "note": "cos = 5/13"
+ },
+ "os-e4-08d6": {
+  "qa": "broken",
+  "note": "8 and sqrt64 are both choices (equal)",
+  "auto": "two choices are numerically equal",
+  "diff": "E"
+ },
+ "os-c7-c456": {
+  "qa": "too-easy",
+  "note": "one-step rectangle area",
+  "skill": "S.av",
+  "diff": "E"
+ },
+ "os-c7-f975": {
+  "qa": "too-easy",
+  "note": "40/100",
+  "diff": "E"
+ },
+ "os-c9-a051": {
+  "qa": "ok",
+  "note": "25pi",
+  "auto": "auto s_circle: area with r=5 = 78.5398",
+  "diff": "E"
+ },
+ "os-c8-ceeb": {
+  "qa": "ok",
+  "note": "2^4=16"
+ },
+ "os-c1-2982": {
+  "qa": "ok",
+  "note": "x=3",
+  "auto": "auto s_linear1: linear: x = 3",
+  "diff": "E"
+ },
+ "os-c5-270e": {
+  "qa": "ok",
+  "note": "undefined at 2",
+  "diff": "E"
+ },
+ "os-a3-abfc": {
+  "qa": "broken",
+  "note": "x=3 and x=-3 are both choices",
+  "diff": "M"
+ },
+ "os-8-8bb0": {
+  "qa": "wrong-key",
+  "note": "union 90, neither 10; key marked 30",
+  "fixedAnswer": 0,
+  "auto": "auto s_venn: neither = 100-(60+50-20) = 10; keyed C",
+  "skill": "Q.prob",
+  "diff": "E"
+ },
+ "os-a8-4a93": {
+  "qa": "ok",
+  "note": "x/z = 6",
+  "skill": "Q.rat",
+  "diff": "M"
+ },
+ "os-b6-a866": {
+  "qa": "wrong-key",
+  "note": "x+2 at x=5 is 7; key marked 6",
+  "fixedAnswer": 2,
+  "diff": "M"
+ },
+ "os-a7-7e7e": {
+  "qa": "ok",
+  "note": "x=4",
+  "auto": "auto s_linear1: linear: x = 4"
+ },
+ "os-10-1cea": {
+  "qa": "ok",
+  "note": "f(2)=4",
+  "auto": "auto s_func_eval: f(2) = 4",
+  "diff": "E"
+ },
+ "os-a9-7f19": {
+  "qa": "broken",
+  "note": "counts 60+40+20=120 exceed the 100 surveyed",
+  "diff": "E"
+ },
+ "os-c1-f59b": {
+  "qa": "ok",
+  "note": "x=4",
+  "auto": "auto s_system: system: x=4, y=1, x=4",
+  "diff": "E"
+ },
+ "os-1-eeb1": {
+  "qa": "ok",
+  "note": "60-10=50",
+  "auto": "auto s_venn: only at = 50",
+  "skill": "Q.prob",
+  "diff": "E"
+ },
+ "os-c3-74c6": {
+  "qa": "broken",
+  "note": "x+y=6.4, not among choices",
+  "auto": "system: x=4.2, y=2.2, x+y=6.4: no choice matches (s_system)"
+ },
+ "os-c8-60b8": {
+  "qa": "broken",
+  "note": "angle A right so BC=8 is the hypotenuse, AB=2sqrt7; not among choices (and 10, sqrt100 duplicate)",
+  "auto": "two choices are numerically equal",
+  "skill": "S.trig",
+  "diff": "M"
+ },
+ "os-b8-b2e4": {
+  "qa": "broken",
+  "note": "counts 120+80+50=250 exceed 200 surveyed",
+  "diff": "E"
+ },
+ "os-a1-3238": {
+  "qa": "broken",
+  "note": "x+y=19/5, not among choices",
+  "auto": "system: x=2.4, y=1.4, x+y=3.8: no choice matches (s_system)"
+ },
+ "os-5-5fb2": {
+  "qa": "too-easy",
+  "note": "5^2"
+ },
+ "os-a1-9f9a": {
+  "qa": "ok",
+  "note": "25pi",
+  "diff": "E"
+ },
+ "os-f7-7502": {
+  "qa": "too-easy",
+  "note": "100-60",
+  "diff": "E"
+ },
+ "os-c6-2356": {
+  "qa": "ok",
+  "note": "x-intercepts -1 and 3",
+  "skill": "P.nlf",
+  "diff": "E"
+ },
+ "os-c1-b2a8": {
+  "qa": "ok",
+  "note": "x=-8",
+  "auto": "auto s_linear1: linear: x = -8",
+  "diff": "E"
+ },
+ "os-10-f7d5": {
+  "qa": "too-easy",
+  "note": "30/100",
+  "diff": "E"
+ },
+ "os-d7-a86f": {
+  "qa": "too-easy",
+  "note": "x-2=5",
+  "auto": "auto s_linear1: linear: x = 7"
+ },
+ "os-c5-234e": {
+  "qa": "broken",
+  "note": "key 7 correct but explanation factors as 2(x-6)(x-2) and gets 8",
+  "diff": "M"
+ },
+ "os-a9-24f7": {
+  "qa": "broken",
+  "note": "x=23/5, not among choices",
+  "auto": "system: x=4.6, y=2.6, x=4.6: no choice matches (s_system)"
+ },
+ "os-a1-61e7": {
+  "qa": "ok",
+  "note": "discriminant zero, k=1",
+  "diff": "M"
+ },
+ "os-c1-ba9e": {
+  "qa": "broken",
+  "note": "x=27/7, not among choices",
+  "auto": "system: x=3.85714, y=1.42857, x=3.85714: no choice matches (s_system)"
+ },
+ "os-55-302c": {
+  "qa": "ok",
+  "note": "10pi",
+  "auto": "auto s_circle: circumference with r=5 = 31.4159",
+  "diff": "E"
+ },
+ "os-a8-db53": {
+  "qa": "ok",
+  "note": "25pi",
+  "diff": "E"
+ },
+ "os-c9-c83e": {
+  "qa": "ok",
+  "note": "10pi",
+  "auto": "auto s_circle: circumference with r=5 = 31.4159",
+  "diff": "E"
+ },
+ "os-a7-6a77": {
+  "qa": "ok",
+  "note": "13",
+  "diff": "E"
+ },
+ "os-4444222-4e24": {
+  "qa": "ok",
+  "note": "c=f(0)=9",
+  "diff": "E"
+ },
+ "os-a1-ac17": {
+  "qa": "ok",
+  "note": "1/5",
+  "auto": "auto s_func_eval: f(3) = 0.2",
+  "diff": "E"
+ },
+ "os-7777777-747c": {
+  "qa": "wrong-key",
+  "note": "y-intercept 4; key marked -4",
+  "fixedAnswer": 2,
+  "diff": "E"
+ },
+ "os-c1-cafb": {
+  "qa": "broken",
+  "note": "x=17/7, y=5/7, x-y=12/7; not among choices (key -1)",
+  "auto": "system: x=2.42857, y=0.714286, x-y=1.71429: no choice matches (s_system)",
+  "diff": "M"
+ },
+ "os-b9-f8f3": {
+  "qa": "ok",
+  "note": "10pi",
+  "auto": "auto s_circle: circumference with r=5 = 31.4159",
+  "diff": "E"
+ },
+ "os-a7-039c": {
+  "qa": "broken",
+  "note": "f(-2)=20+6+2=28, not among choices",
+  "auto": "f(-2) = 28: no choice matches (s_func_eval)",
+  "diff": "E"
+ },
+ "os-a10-8864": {
+  "qa": "ok",
+  "note": "d=3",
+  "skill": "S.circ",
+  "diff": "M"
+ },
+ "os-26-8a17": {
+  "qa": "ok",
+  "note": "150*1.2=180",
+  "explNote": "explanation ends with 30, which is not among the choices",
+  "diff": "E"
+ },
+ "os-a8-9bb0": {
+  "qa": "wrong-key",
+  "note": "x=5, y=-1/2; key marked (5,1)",
+  "fixedAnswer": 0,
+  "skill": "H.sys",
+  "diff": "E"
+ },
+ "os-c8-fb4e": {
+  "qa": "broken",
+  "note": "3/8 of 120 = 45, not among choices",
+  "diff": "M"
+ },
+ "os-c1-1d5a": {
+  "qa": "broken",
+  "note": "x=38/3, not among choices"
+ },
+ "os-a3-5cd4": {
+  "qa": "broken",
+  "note": "x=8/3, not among choices"
+ },
+ "os-c2-dc69": {
+  "qa": "ok",
+  "note": "25pi",
+  "auto": "auto s_circle: area with r=5 = 78.5398",
+  "explNote": "explanation ends with 5, which is not among the choices",
+  "diff": "E"
+ },
+ "os-c3-8609": {
+  "qa": "too-easy",
+  "note": "trivial impossibility",
+  "diff": "E"
+ },
+ "os-a2-dbc1": {
+  "qa": "ok",
+  "note": "sum 4",
+  "auto": "auto s_quadratic: sum of roots = 4",
+  "diff": "E"
+ },
+ "os-c9-36fb": {
+  "qa": "ok",
+  "note": "f(2)=7",
+  "auto": "auto s_func_eval: f(2) = 7",
+  "diff": "E"
+ },
+ "os-c2-9a29": {
+  "qa": "ok",
+  "note": "x=5",
+  "auto": "auto s_linear1: linear: x = 5",
+  "diff": "E"
+ },
+ "os-c1-776e": {
+  "qa": "ok",
+  "note": "x=6",
+  "auto": "auto s_linear1: linear: x = 6",
+  "diff": "E"
+ },
+ "os-c4-161d": {
+  "qa": "ok",
+  "note": "36pi",
+  "diff": "E"
+ },
+ "os-b8-3c18": {
+  "qa": "too-easy",
+  "note": "1200/6",
+  "diff": "E"
+ },
+ "os-c5-6794": {
+  "qa": "ok",
+  "note": "60-40=20",
+  "auto": "auto s_mean: removed number"
+ },
+ "os-b1-c5d3": {
+  "qa": "ok",
+  "note": "x=4",
+  "auto": "auto s_system: system: x=4, y=0, x=4",
+  "diff": "E"
+ },
+ "os-d12-37c4": {
+  "qa": "wrong-key",
+  "note": "f(-2)=3/(-1)=-3; key marked 3",
+  "fixedAnswer": 0,
+  "auto": "auto s_func_eval: f(-2) = -3; keyed D",
+  "diff": "E"
+ },
+ "os-12-18d8": {
+  "qa": "ok",
+  "note": "x^2+6x+9"
+ },
+ "os-c9-9bf0": {
+  "qa": "ok",
+  "note": "3^2=9",
+  "skill": "P.eqx"
+ },
+ "os-c1-f7a8": {
+  "qa": "ok",
+  "note": "54sqrt3"
+ },
+ "os-11-ecee": {
+  "qa": "broken",
+  "note": "f(2)=8+6-5=9, not among choices",
+  "auto": "f(2) = 9: no choice matches (s_func_eval)",
+  "diff": "E"
+ },
+ "os-a1-6a9a": {
+  "qa": "broken",
+  "note": "120+50=170, not among choices"
+ },
+ "os-11-4924": {
+  "qa": "ok",
+  "note": "x=3",
+  "auto": "auto s_system: system: x=3, y=1, x=3",
+  "diff": "E"
+ },
+ "os-a8-527a": {
+  "qa": "broken",
+  "note": "choices A and C are both equivalent to the given equation (x=2)",
+  "diff": "E"
+ },
+ "os-c1-1ef5": {
+  "qa": "needs-figure",
+  "note": "refers to 'the figure above' with angles 1 and 2; no figure",
+  "auto": "references a figure that is not present"
+ },
+ "os-a3-0b6f": {
+  "qa": "ok",
+  "note": "log2 8 = 3",
+  "diff": "E"
+ },
+ "os-c5-bf67": {
+  "qa": "ok",
+  "note": "31.4",
+  "auto": "auto s_circle: circumference with r=5 = 31.4",
+  "diff": "E"
+ },
+ "os-3-5c48": {
+  "qa": "ok",
+  "note": "31.4",
+  "auto": "auto s_circle: circumference with r=5 = 31.4",
+  "diff": "E"
+ },
+ "os-c8-99aa": {
+  "qa": "ok",
+  "note": "r=4, 16pi",
+  "explNote": "explanation ends with 4, which is not among the choices",
+  "diff": "M"
+ },
+ "os-c1-0933": {
+  "qa": "wrong-key",
+  "note": "64-8c=0 gives c=8; key marked 16 (explanation says 8)",
+  "fixedAnswer": 0
+ },
+ "os-c3-6017": {
+  "qa": "ok",
+  "note": "x=3",
+  "auto": "auto s_system: system: x=3, y=1, x=3"
+ },
+ "os-f8-7cd0": {
+  "qa": "ok",
+  "note": "d=3",
+  "skill": "S.circ",
+  "diff": "M"
+ },
+ "os-b9-3e88": {
+  "qa": "wrong-key",
+  "note": "f(1/2)=4/5; key marked 1/5",
+  "fixedAnswer": 2,
+  "auto": "auto s_func_eval: f(\\frac{1}{2}) = 0.8; keyed A",
+  "diff": "E"
+ },
+ "os-c5-e84f": {
+  "qa": "broken",
+  "note": "600/9=66.7, not among choices (key 68)"
+ },
+ "os-c1-eea6": {
+  "qa": "broken",
+  "note": "x=14/3, larger 16/3, not among choices"
+ },
+ "os-b8-cfbb": {
+  "qa": "wrong-key",
+  "note": "solutions -5 and 3; key marked 5 and -3",
+  "fixedAnswer": 0,
+  "diff": "E"
+ },
+ "os-a4-6059": {
+  "qa": "ok",
+  "note": "roots 1,2 sum 3",
+  "diff": "E"
+ },
+ "os-a9-69fe": {
+  "qa": "ok",
+  "note": "radius 2",
+  "skill": "S.circ",
+  "diff": "E"
+ },
+ "os-a3-804b": {
+  "qa": "ok",
+  "note": "no solution",
+  "diff": "M"
+ },
+ "os-15-7d47": {
+  "qa": "wrong-key",
+  "note": "f(4)=17; key marked 21",
+  "fixedAnswer": 2,
+  "auto": "auto s_func_eval: f(4) = 17; keyed D",
+  "diff": "E"
+ },
+ "os-c7-94b9": {
+  "qa": "ok",
+  "note": "78.5",
+  "diff": "E"
+ },
+ "os-c1-da61": {
+  "qa": "wrong-key",
+  "note": "f(-2)=4-4-3=-3; key marked -7",
+  "fixedAnswer": 1,
+  "auto": "auto s_func_eval: f(-2) = -3; keyed A",
+  "diff": "E"
+ },
+ "os-8-9b5e": {
+  "qa": "broken",
+  "note": "f(1/4)=4+4=8, not among choices (key 17)",
+  "auto": "f(\\frac{1}{4}) = 8: no choice matches (s_func_eval)",
+  "diff": "E"
+ },
+ "os-b8-a9ed": {
+  "qa": "too-easy",
+  "note": "100/5",
+  "skill": "S.av",
+  "diff": "E"
+ },
+ "os-a3-3ca6": {
+  "qa": "ok",
+  "note": "8sqrt2",
+  "diff": "E"
+ },
+ "os-c2-36b7": {
+  "qa": "ok",
+  "note": "10pi",
+  "auto": "auto s_circle: circumference with r=5 = 31.4159",
+  "diff": "E"
+ },
+ "os-f7-d9ea": {
+  "qa": "broken",
+  "note": "x=37/7, not among choices",
+  "auto": "system: x=5.28571, y=2.14286, x=5.28571: no choice matches (s_system)"
+ },
+ "os-c3-5c21": {
+  "qa": "ok",
+  "note": "36pi",
+  "auto": "auto s_circle: area with r=6 = 113.097",
+  "diff": "E"
+ },
+ "os-a2-c3e8": {
+  "qa": "broken",
+  "note": "x^2-2x-11=0 gives x=1+2sqrt3; 6 is not a solution"
+ },
+ "os-b8-c49f": {
+  "qa": "wrong-key",
+  "note": "r=10, 60 deg: 100pi/6=50pi/3; key marked 100pi/3",
+  "fixedAnswer": 2,
+  "diff": "M"
+ },
+ "os-c7-7054": {
+  "qa": "ok",
+  "note": "x=3",
+  "auto": "auto s_linear1: linear: x = 3"
+ },
+ "os-a8-bcb8": {
+  "qa": "too-easy",
+  "note": "60/100",
+  "diff": "E"
+ },
+ "os-d2-7298": {
+  "qa": "ok",
+  "note": "undefined at 3",
+  "diff": "E"
+ },
+ "os-c2-5d53": {
+  "qa": "too-easy",
+  "note": "one-step rectangle area",
+  "skill": "S.av",
+  "diff": "E"
+ },
+ "os-c6-d7df": {
+  "qa": "ok",
+  "note": "circle equation",
+  "diff": "E"
+ },
+ "os-c9-14c5": {
+  "qa": "ok",
+  "note": "radius 5",
+  "skill": "S.circ",
+  "diff": "E"
+ },
+ "os-b8-91dd": {
+  "qa": "ok",
+  "note": "100-90=10",
+  "diff": "E"
+ },
+ "os-b8-2692": {
+  "qa": "too-easy",
+  "note": "substitute y=4",
+  "auto": "auto s_system: system: x=14, y=4, x=14",
+  "skill": "H.linf"
+ },
+ "os-a5-2670": {
+  "qa": "too-easy",
+  "note": "substitute x=5",
+  "auto": "auto s_system: system: x=5, y=13, y=13",
+  "skill": "H.linf"
+ },
+ "os-c2-88cc": {
+  "qa": "ok",
+  "note": "3-4-5, AC=4",
+  "skill": "S.trig",
+  "diff": "E"
+ },
+ "os-c8-6514": {
+  "qa": "wrong-key",
+  "note": "(x^2+3)^2=x^4+6x^2+9; key marked x^4+12x^2+9",
+  "fixedAnswer": 1,
+  "diff": "E"
+ },
+ "os-a4-9284": {
+  "qa": "ok",
+  "note": "d=3",
+  "skill": "S.circ",
+  "diff": "M"
+ },
+ "os-c2-2e8b": {
+  "qa": "too-easy",
+  "note": "substitute y=2",
+  "auto": "auto s_system: system: x=8, y=2, x=8",
+  "skill": "H.linf",
+  "diff": "E"
+ },
+ "os-a9-4a56": {
+  "qa": "wrong-key",
+  "note": "side 8sqrt2 = diameter, r=4sqrt2, area 32pi; key marked 64pi",
+  "fixedAnswer": 0,
+  "diff": "M"
+ },
+ "os-9-fd82": {
+  "qa": "ok",
+  "note": "0.85*20=17",
+  "diff": "E"
+ },
+ "os-a9-9899": {
+  "qa": "ok",
+  "note": "x=4",
+  "auto": "auto s_linear1: linear: x = 4",
+  "diff": "E"
+ },
+ "os-b5-72a9": {
+  "qa": "ok",
+  "note": "undefined at 1",
+  "skill": "P.nlf",
+  "diff": "E"
+ },
+ "os-a9-6c66": {
+  "qa": "ok",
+  "note": "2-6-5=-9",
+  "auto": "auto s_func_eval: f(-2) = -9",
+  "diff": "E"
+ },
+ "os-a5-63b8": {
+  "qa": "broken",
+  "note": "stem lost its expression; explanation gives b=1, not among choices"
+ },
+ "os-b2-ebf3": {
+  "qa": "broken",
+  "note": "sector 5pi, not among choices (key 10pi)",
+  "diff": "M"
+ },
+ "os-5-9737": {
+  "qa": "broken",
+  "note": "11750/150=78.33, not among choices (key 80)",
+  "diff": "M"
+ },
+ "os-a5-948c": {
+  "qa": "ok",
+  "note": "multiply by (x-3)",
+  "skill": "P.nle",
+  "diff": "E"
+ },
+ "os-a9-6439": {
+  "qa": "broken",
+  "note": "45d=125 gives d not an integer"
+ },
+ "os-b9-1b6f": {
+  "qa": "ok",
+  "note": "7",
+  "diff": "E"
+ },
+ "os-a9-969b": {
+  "qa": "ok",
+  "note": "isosceles right, 45",
+  "diff": "E"
+ },
+ "os-6-a193": {
+  "qa": "ok",
+  "note": "sum -5",
+  "auto": "auto s_quadratic: sum of roots = -5",
+  "diff": "E"
+ },
+ "os-a7-6a40": {
+  "qa": "broken",
+  "note": "f(2)=8+6-1=13, not among choices (key 19)",
+  "auto": "f(2) = 13: no choice matches (s_func_eval)",
+  "diff": "E"
+ },
+ "os-d5-7ff7": {
+  "qa": "ok",
+  "note": "100",
+  "diff": "E"
+ },
+ "os-c6-38d3": {
+  "qa": "ok",
+  "note": "10pi",
+  "auto": "auto s_circle: circumference with r=5 = 31.4159",
+  "skill": "S.circ",
+  "diff": "E"
+ },
+ "os-c9-4739": {
+  "qa": "ok",
+  "note": "30",
+  "diff": "E"
+ },
+ "os-a1-f384": {
+  "qa": "broken",
+  "note": "2.25+6.25=8.50, not among choices",
+  "diff": "E"
+ },
+ "os-1-a479": {
+  "qa": "too-easy",
+  "note": "60/100",
+  "diff": "E"
+ },
+ "os-d6-84ed": {
+  "qa": "ok",
+  "note": "x/z=6"
+ },
+ "os-1-fae8": {
+  "qa": "ok",
+  "note": "d=3",
+  "skill": "S.circ",
+  "diff": "M"
+ },
+ "os-a8-b51b": {
+  "qa": "ok",
+  "note": "50-20=30",
+  "auto": "auto s_venn: only oranges = 30",
+  "skill": "Q.prob",
+  "diff": "E"
+ },
+ "os-c3-422f": {
+  "qa": "ok",
+  "note": "78.5"
+ },
+ "os-8-50d5": {
+  "qa": "wrong-key",
+  "note": "y=x/3-4; key marked -x/3-4",
+  "fixedAnswer": 0
+ },
+ "os-a7-b52c": {
+  "qa": "broken",
+  "note": "expression is 3x/(x+2): no constant a works"
+ },
+ "os-8-2a7f": {
+  "qa": "ok",
+  "note": "denominator zero at -5, 2",
+  "diff": "M"
+ },
+ "os-c9-716c": {
+  "qa": "ok",
+  "note": "undefined at 2",
+  "diff": "E"
+ },
+ "os-a7-89be": {
+  "qa": "ok",
+  "note": "4.50+4.50=9",
+  "explNote": "explanation ends with 4, which is not among the choices",
+  "skill": "Q.rat",
+  "diff": "E"
+ },
+ "os-a10-4993": {
+  "qa": "broken",
+  "note": "f(-2)=12+4+1=17, not among choices (key 21)",
+  "auto": "f(-2) = 17: no choice matches (s_func_eval)",
+  "diff": "E"
+ },
+ "os-e5-81e1": {
+  "qa": "broken",
+  "note": "x+y=18/5, not among choices",
+  "auto": "system: x=2.8, y=0.8, x+y=3.6: no choice matches (s_system)"
+ },
+ "os-a9-14d3": {
+  "qa": "broken",
+  "note": "f(-2)=8+10+3=21, not among choices (key 19)",
+  "auto": "f(-2) = 21: no choice matches (s_func_eval)",
+  "diff": "E"
+ },
+ "os-b8-4d42": {
+  "qa": "ok",
+  "note": "78.5",
+  "diff": "E"
+ },
+ "os-a5-c410": {
+  "qa": "ok",
+  "note": "45-5=40",
+  "diff": "E"
+ },
+ "os-17-1e6f": {
+  "qa": "broken",
+  "note": "choice A wraps prose in TeX $..$ (renders as garbled math)",
+  "diff": "E"
+ },
+ "os-b5-7920": {
+  "qa": "ok",
+  "note": "9.00",
+  "explNote": "explanation ends with 4, which is not among the choices",
+  "skill": "Q.rat",
+  "diff": "E"
+ },
+ "os-c3-2db2": {
+  "qa": "broken",
+  "note": "equation has no solution; key 5 (5 gives 2/7)"
+ },
+ "os-c5-4c13": {
+  "qa": "ok",
+  "note": "30/100",
+  "diff": "E"
+ },
+ "os-b8-d5ae": {
+  "qa": "ok",
+  "note": "3:2",
+  "skill": "Q.rat",
+  "diff": "E"
+ },
+ "os-c6-ed2d": {
+  "qa": "ok",
+  "note": "25pi",
+  "explNote": "explanation ends with 10, which is not among the choices",
+  "diff": "E"
+ },
+ "os-c8-a29c": {
+  "qa": "broken",
+  "note": "raw [asy] figure code in stem",
+  "diff": "E"
+ },
+ "os-c11-e92e": {
+  "qa": "ok",
+  "note": "x=3",
+  "auto": "auto s_system: system: x=3, y=2, x=3",
+  "diff": "E"
+ },
+ "os-a3-7cc2": {
+  "qa": "broken",
+  "note": "roots 5,-3: choices A and D are both correct"
+ },
+ "os-c7-18db": {
+  "qa": "ok",
+  "note": "100pi/3",
+  "diff": "M"
+ },
+ "os-c2-ded4": {
+  "qa": "too-easy",
+  "note": "one-step rectangle area",
+  "skill": "S.av",
+  "diff": "E"
+ },
+ "os-a9-7f91": {
+  "qa": "ok",
+  "note": "10pi",
+  "auto": "auto s_circle: circumference with r=5 = 31.4159",
+  "diff": "E"
+ },
+ "os-c7-829c": {
+  "qa": "too-easy",
+  "note": "x+5=10",
+  "auto": "auto s_linear1: linear: x = 5"
+ },
+ "os-a8-ad6d": {
+  "qa": "wrong-key",
+  "note": "f(-2)=17; key marked 23",
+  "fixedAnswer": 2,
+  "auto": "auto s_func_eval: f(-2) = 17; keyed D",
+  "diff": "E"
+ },
+ "os-a12-ff2f": {
+  "qa": "ok",
+  "note": "x=6 (x=-2 excluded)",
+  "diff": "M"
+ },
+ "os-8-9f07": {
+  "qa": "ok",
+  "note": "3:5 -> 200",
+  "skill": "Q.rat",
+  "diff": "E"
+ },
+ "os-a8-a2eb": {
+  "qa": "too-easy",
+  "note": "x+5=12",
+  "auto": "auto s_linear1: linear: x = 7"
+ },
+ "os-c1-8923": {
+  "qa": "too-easy",
+  "note": "6x10 perimeter",
+  "diff": "E"
+ },
+ "os-a4-1229": {
+  "qa": "ok",
+  "note": "40-20=20",
+  "auto": "auto s_venn: only bananas = 20",
+  "skill": "Q.prob",
+  "diff": "E"
+ },
+ "os-a2-9942": {
+  "qa": "too-easy",
+  "note": "one-step rectangle area",
+  "skill": "S.av",
+  "diff": "E"
+ },
+ "os-c1-706f": {
+  "qa": "too-easy",
+  "note": "sqrt16",
+  "auto": "auto s_func_eval: f(16) = 4",
+  "diff": "E"
+ },
+ "os-b8-63dd": {
+  "qa": "ok",
+  "note": "25pi",
+  "explNote": "explanation ends with 5, which is not among the choices",
+  "diff": "E"
+ },
+ "os-27-cae2": {
+  "qa": "wrong-key",
+  "note": "x^8y^4, a+b=12; key marked 8",
+  "fixedAnswer": 3,
+  "diff": "M"
+ },
+ "os-9-5e52": {
+  "qa": "ok",
+  "note": "8+8+3=19",
+  "auto": "auto s_func_eval: f(-2) = 19",
+  "diff": "E"
+ },
+ "os-4-35fa": {
+  "qa": "broken",
+  "note": "6.25+2.25=8.50, not among choices",
+  "diff": "E"
+ },
+ "os-d9-fa13": {
+  "qa": "broken",
+  "note": "8 and sqrt64 are both choices (equal)",
+  "auto": "two choices are numerically equal",
+  "diff": "E"
+ },
+ "os-24-a3b7": {
+  "qa": "ok",
+  "note": "78.5",
+  "diff": "E"
+ },
+ "os-b9-0262": {
+  "qa": "too-easy",
+  "note": "one-step rectangle area",
+  "skill": "S.av"
+ },
+ "os-a3-e91c": {
+  "qa": "ok",
+  "note": "multiply by (x+1)",
+  "skill": "P.nle",
+  "diff": "E"
+ },
+ "os-d5-0481": {
+  "qa": "ok",
+  "note": "x=3",
+  "auto": "auto s_system: system: x=3, y=2, x=3"
+ },
+ "os-c9-5da3": {
+  "qa": "broken",
+  "note": "f(-2)=8-6-5=-3, not among choices (key -9)",
+  "auto": "f(-2) = -3: no choice matches (s_func_eval)",
+  "diff": "E"
+ },
+ "os-a8-40b3": {
+  "qa": "ok",
+  "note": "60-20=40",
+  "auto": "auto s_venn: only apples = 40",
+  "skill": "Q.prob",
+  "diff": "E"
+ },
+ "os-b21-0587": {
+  "qa": "ok",
+  "note": "undefined at 2",
+  "diff": "E"
+ },
+ "os-c3-c061": {
+  "qa": "too-easy",
+  "note": "1200/10",
+  "diff": "E"
+ },
+ "os-a5-0af3": {
+  "qa": "ok",
+  "note": "x/z=6",
+  "diff": "M"
+ },
+ "os-15-34ee": {
+  "qa": "too-easy",
+  "note": "1500/5",
+  "diff": "E"
+ },
+ "os-29-85a1": {
+  "qa": "ok",
+  "note": "100",
+  "diff": "E"
+ },
+ "os-c1-cbd4": {
+  "qa": "too-easy",
+  "note": "one-step rectangle area",
+  "skill": "S.av",
+  "diff": "E"
+ },
+ "os-c1-bbf6": {
+  "qa": "ok",
+  "note": "y=1",
+  "auto": "auto s_system: system: x=3, y=1, y=1"
+ },
+ "os-a9-fca3": {
+  "qa": "ok",
+  "note": "(1500-20)/20=74"
+ },
+ "os-c9-7781": {
+  "qa": "ok",
+  "note": "sqrt x=8, x=64",
+  "diff": "E"
+ },
+ "os-c9-ed42": {
+  "qa": "ok",
+  "note": "36pi",
+  "explNote": "explanation ends with 6, which is not among the choices",
+  "diff": "E"
+ },
+ "os-d3-58f6": {
+  "qa": "ok",
+  "note": "x=+-4"
+ },
+ "os-a9-6162": {
+  "qa": "wrong-key",
+  "note": "f(-5)=25-15-10=0; key marked 10",
+  "fixedAnswer": 2,
+  "auto": "auto s_func_eval: f(-5) = 0; keyed D",
+  "diff": "E"
+ },
+ "os-12-9d52": {
+  "qa": "broken",
+  "note": "stem says radius OA is a diameter; explanation contradicts key"
+ },
+ "os-a1-0ce3": {
+  "qa": "ok",
+  "note": "78.5",
+  "diff": "E"
+ },
+ "os-15-7707": {
+  "qa": "ok",
+  "note": "x=4"
+ },
+ "os-c4-b309": {
+  "qa": "ok",
+  "note": "union 90, neither 10",
+  "auto": "auto s_venn: neither = 100-(60+50-20) = 10",
+  "explNote": "explanation ends with 90, which is not among the choices",
+  "skill": "Q.prob",
+  "diff": "E"
+ },
+ "os-d7-1c54": {
+  "qa": "broken",
+  "note": "40d=220 gives d=5.5, not among choices",
+  "skill": "H.lin1",
+  "diff": "E"
+ },
+ "os-c6-a224": {
+  "qa": "too-easy",
+  "note": "120/200"
+ }
+}

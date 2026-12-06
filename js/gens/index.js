@@ -2,8 +2,7 @@
 import { rng, hash } from "../rng.js";
 import { SKILLS } from "../taxonomy.js";
 
-// Skills that have a generator file (avoid 404s for the rest). Update when adding a file.
-export const FILES = ["H.lin1", "H.linf", "H.lin2", "H.sys", "H.ineq"];
+export const FILES = Object.keys(SKILLS); // one generator file per skill: js/gens/<skill>.js
 const loaded = {};
 
 export async function loadAll(base = new URL(".", import.meta.url).href) {

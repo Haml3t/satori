@@ -1,0 +1,152 @@
+// Two-variable data: models and scatterplots.
+// Survey patterns (pattern study only, no CB text reused):
+//  E: read a prediction off a line of best fit; describe the association; linear function from a table; constant rate -> linear
+//  M: which equation could be the line of best fit (sign of slope, intercept); difference between actual and predicted;
+//     linear vs nonlinear table
+//  H: estimated slope and its meaning, predicted change for a k-unit increase, exponential decrease by a percent,
+//     linear vs exponential growth comparison
+import { m, num, money, lin } from "./lib.js";
+import { nmcq, tmcq, table, scatter, rd } from "./Q.svg.js";
+
+const CTX = [
+  { x: "Temperature (°C)", y: "Number of visitors", xs: "the average temperature, in degrees Celsius,", ys: "the number of visitors to a beach", per: "visitors" },
+  { x: "Hours studied", y: "Test score", xs: "the number of hours a student studied", ys: "the student's test score", per: "points" },
+  { x: "Age of tree (years)", y: "Height (feet)", xs: "the age, in years, of a tree", ys: "the tree's height, in feet", per: "feet" },
+  { x: "Season number", y: "Weight (pounds)", xs: "the growing season number", ys: "the weight, in pounds, of fruit harvested", per: "pounds" },
+  { x: "Distance (miles)", y: "Delivery cost (dollars)", xs: "the delivery distance, in miles,", ys: "the delivery cost, in dollars", per: "dollars" },
+];
+// pick a "nice" line + scattered points that hug it; ranges chosen so the line hits grid crossings
+function nicePlot(r, sign = 1) {
+  const xstep = r.pick([1, 2, 5]), xmax = xstep * 10;
+  const ystep = r.pick([2, 5, 10, 20]), ymax = ystep * 10;
+  // rise dy grid squares per dx grid squares; total change over the plot = 10*dy/dx squares (4 to 7.5)
+  const [dy, dx] = r.pick([[1, 2], [2, 5], [3, 5], [3, 4], [1, 2]]);
+  const slope = sign * (ystep * dy) / (xstep * dx), span = Math.ceil((10 * dy) / dx);
+  const b = sign > 0 ? ystep * r.int(1, 9 - span) : ystep * r.int(span + 1, 9);
+  const f = (x) => slope * x + b;
+  const pts = [];
+  for (let i = 1; i <= 9; i++) {
+    const x = rd(xstep * (i + (r.next() - 0.5) * 0.6), 2), y = f(x) + (r.next() - 0.5) * ystep * 1.6;
+    if (y > 0 && y < ymax) pts.push([x, rd(y, 2)]);
+  }
+  return { xstep, xmax, ystep, ymax, slope, b, f, pts, dx, dy };
+}
+
+export default [
+{
+  id: "Q.two.predict", skill: "Q.two", fmt: "spr", diffs: ["E", "M"], tags: ["scatterplot", "line-of-best-fit", "prediction"],
+  gen(r, d) {
+    const P = nicePlot(r, r.next() < 0.75 ? 1 : -1);
+    // x on a grid line where the line crosses a grid intersection
+    const X = P.xstep * P.dx * r.int(1, Math.floor(10 / P.dx));
+    const Y = rd(P.f(X), 2), C = r.pick(CTX);
+    const svg = scatter({ pts: P.pts, xmax: P.xmax, ymax: P.ymax, xstep: P.xstep, ystep: P.ystep, xlabel: C.x, ylabel: C.y, line: [P.slope, P.b] });
+    if (d === "E")
+      return { passage: svg, stem: `The scatterplot shows the relationship between ${C.xs} and ${C.ys}. A line of best fit is also shown. According to the line of best fit, what is the predicted value of ${C.y.toLowerCase().replace(/ \(.*\)/, "")} when the ${C.x.toLowerCase().replace(/ \(.*\)/, "")} is ${num(X)}?`,
+        accepted: [String(Y)], value: Y, expl: `Go up from ${m(`x = ${X}`)} to the line, then across: the line passes through ${m(`(${X}, ${Y})`)}.`,
+        steps: [`Find ${num(X)} on the horizontal axis`, "Go straight up to the LINE (not a data point)", "Read across to the vertical axis"] };
+    // M: data point vs predicted value
+    const p = P.pts[r.int(1, P.pts.length - 2)], xi = Math.round(p[0] / P.xstep) * P.xstep, yi = rd(P.f(xi) + P.ystep * r.pick([-2, -1, 1, 2]) * r.pick([1, 0.5]), 2);
+    if (yi <= 0 || yi >= P.ymax) return this.gen(r, "E");
+    const pts = [...P.pts.filter((q) => Math.abs(q[0] - xi) > P.xstep * 0.5), [xi, yi]];
+    const svg2 = scatter({ pts, xmax: P.xmax, ymax: P.ymax, xstep: P.xstep, ystep: P.ystep, xlabel: C.x, ylabel: C.y, line: [P.slope, P.b] });
+    const diff = rd(Math.abs(yi - P.f(xi)), 2);
+    return { passage: svg2, stem: `The scatterplot shows the relationship between ${C.xs} and ${C.ys}, along with a line of best fit. For the data point with ${m(`x = ${xi}`)}, what is the positive difference between its actual ${m("y")}-value and the ${m("y")}-value predicted by the line of best fit?`,
+      accepted: [String(diff)], value: diff, expl: `The data point is at ${m(`(${xi}, ${yi})`)}; the line gives ${m(`y = ${rd(P.f(xi), 2)}`)} there. Difference ${m(`= ${diff}`)}.`,
+      steps: ["Read the actual y of the data point", "Read the line's y at the same x", "Subtract"] };
+  },
+},
+{
+  id: "Q.two.fit-eq", skill: "Q.two", fmt: "mcq", diffs: ["M", "H"], tags: ["line-of-best-fit", "slope", "equation"],
+  gen(r, d) {
+    const sign = r.next() < 0.5 ? 1 : -1, P = nicePlot(r, sign), C = { x: "x", y: "y" };
+    const svg = scatter({ pts: P.pts, xmax: P.xmax, ymax: P.ymax, xstep: P.xstep, ystep: P.ystep, xlabel: C.x, ylabel: C.y, line: [P.slope, P.b] });
+    const s = rd(P.slope, 3), b = P.b;
+    if (d === "M") {
+      const right = m(`y = ${lin(s, b)}`);
+      return { passage: svg, stem: `The scatterplot shows the relationship between two variables, ${m("x")} and ${m("y")}. A line of best fit is also shown. Which of the following is an equation of the line of best fit?`,
+        ...tmcq(right, [[m(`y = ${lin(-s, b)}`), "slope sign wrong (check rising vs falling)"], [m(`y = ${lin(rd(1 / s, 3), b)}`), "used run over rise"], [m(`y = ${lin(s, b + P.ystep * 2)}`), "misread the y-intercept"], [m(`y = ${lin(rd(-1 / s, 3), b)}`), "used run over rise with the wrong sign"], [m(`y = ${lin(b, s)}`), "swapped the slope and the intercept"], [m(`y = ${lin(rd(2 * s, 3), b)}`), "misread the run on the x-axis"]]),
+        expl: `The line crosses the y-axis at ${b} and ${sign > 0 ? "rises" : "falls"} ${P.ystep * P.dy} for every ${P.xstep * P.dx} to the right: slope ${m(`${s}`)}.`,
+        steps: ["Read the y-intercept where the line meets the y-axis", "Pick two grid points on the line: slope = rise/run", "Check the sign: rising means positive"] };
+    }
+    // H: predicted change for k-unit increase, from a stated estimated slope in context
+    const C2 = r.pick(CTX), sl = r.pick([12, 15, 23, 38, 45, 57, 64]) * (C2.per === "dollars" ? 0.1 : 1), k = r.pick([2, 3, 4, 5, 10]);
+    const sl2 = rd(sl, 2), v = rd(sl2 * k, 2);
+    return { stem: `A line of best fit for data relating ${C2.xs} (${m("x")}) to ${C2.ys} (${m("y")}) has a slope of approximately ${sl2}. Based on this estimate, by how much is ${C2.ys} predicted to increase for each increase of ${k} in ${C2.xs.replace(/, in [^,]+,/, "")}?`,
+      ...nmcq(v, [[sl2, "gave the change for a 1-unit increase"], [rd(sl2 / k, 2), "divided by the change instead of multiplying"], [rd(sl2 + k, 2), "added the change to the slope"], [rd(k / sl2, 3), "divided the change by the slope"]]),
+      expl: `Slope ${sl2} means ${sl2} ${C2.per} per 1 unit of ${m("x")}; for ${k} units: ${m(`${k} \\times ${sl2} = ${v}`)}.`,
+      steps: ["Slope = predicted change in y per 1 unit of x", `Multiply by ${k}`], value: v };
+  },
+},
+{
+  id: "Q.two.interpret", skill: "Q.two", fmt: "mcq", diffs: ["E", "M", "H"], tags: ["interpret-model", "slope", "intercept"],
+  gen(r, d) {
+    const S = r.pick([
+      { n: "value of the car", y: "the estimated value, in dollars, of a used car", x: "the age of the car, in years", a: r.int(18, 30) * 500, b: -r.int(8, 25) * 100, u: "dollars", xs: "year", mon: true },
+      { n: "height of the plant", y: "the height, in centimeters, of a plant", x: "the number of days since it was planted", a: r.int(2, 9), b: rd(r.int(3, 18) / 10, 2), u: "centimeters", xs: "day" },
+      { n: "amount of water in the tank", y: "the amount of water, in gallons, in a tank", x: "the number of minutes since it began draining", a: r.int(200, 600), b: -r.int(3, 15), u: "gallons", xs: "minute" },
+      { n: "total cost of the membership", y: "the total cost, in dollars, of a gym membership", x: "the number of months of membership", a: r.int(5, 15) * 10, b: r.int(20, 60), u: "dollars", xs: "month", mon: true },
+    ]);
+    const eq = m(`y = ${num(S.a).replace(",", "{,}")} ${S.b < 0 ? "-" : "+"} ${Math.abs(S.b)}x`);
+    const askSlope = d !== "E" ? true : r.next() < 0.5;
+    const up = S.b > 0, val = (v) => (S.mon ? money(v) : `${v} ${S.u}`);
+    if (d === "H") {
+      // which is the best interpretation of the slope in context with "predicted" (model is estimate)
+      const right = `For each additional ${S.xs}, the predicted ${S.n} ${up ? "increases" : "decreases"} by ${val(Math.abs(S.b))}.`;
+      return { stem: `The equation ${eq} models ${S.y}, ${m("y")}, in terms of ${S.x}, ${m("x")}. Which of the following is the best interpretation of the number ${Math.abs(S.b)} in this context?`,
+        ...tmcq(right, [[`The predicted ${S.n} when ${m("x = 0")} is ${val(Math.abs(S.b))}.`, "confused the slope with the intercept"],
+          [`For each additional ${S.xs}, the predicted ${S.n} is ${val(Math.abs(S.b))}.`, "read the rate as a total"],
+          [`For each additional ${S.xs}, the predicted ${S.n} ${up ? "decreases" : "increases"} by ${val(Math.abs(S.b))}.`, "missed the sign of the slope"]]),
+        expl: `${Math.abs(S.b)} is the coefficient of ${m("x")} (the slope): the change in ${m("y")} per one ${S.xs}. The sign ${up ? "+" : "−"} means ${up ? "increase" : "decrease"}.`,
+        steps: ["Identify the coefficient of x as the rate of change", "Check the sign for direction", "Say 'predicted' because it is a model"] };
+    }
+    if (!askSlope) {
+      const right = `The ${S.n} when ${m("x = 0")}`;
+      return { stem: `The equation ${eq} models ${S.y}, ${m("y")}, in terms of ${S.x}, ${m("x")}. What does the number ${S.a} represent in this model?`,
+        ...tmcq(right, [[`The change in the ${S.n} per ${S.xs}`, "confused the intercept with the slope"], [`The value of ${m("x")} when ${m("y = 0")}`, "confused the y-intercept with the x-intercept"], [`The total change over all ${S.xs}s`, "read the intercept as a total"]]),
+        expl: `When ${m("x = 0")}, ${m(`y = ${S.a}`)}: the starting value.`, steps: ["Set x = 0", "The constant term is the starting value"] };
+    }
+    const right = `${up ? "Increase" : "Decrease"} of ${val(Math.abs(S.b))} per ${S.xs}`;
+    return { stem: `The equation ${eq} models ${S.y}, ${m("y")}, in terms of ${S.x}, ${m("x")}. According to the model, how does the ${S.n} change as ${m("x")} increases by 1?`,
+      ...tmcq(right, [[`${up ? "Decrease" : "Increase"} of ${val(Math.abs(S.b))} per ${S.xs}`, "missed the sign of the slope"], [`${up ? "Increase" : "Decrease"} of ${val(S.a)} per ${S.xs}`, "used the intercept as the rate"], [`${up ? "Increase" : "Decrease"} of ${val(rd(S.a + S.b, 2))} per ${S.xs}`, "computed y at x = 1 instead of the change"], [`${up ? "Decrease" : "Increase"} of ${val(S.a)} per ${S.xs}`, "used the intercept with the wrong sign"], [`${up ? "Increase" : "Decrease"} of ${val(rd(Math.abs(S.b) * 10, 2))} per ${S.xs}`, "place-value slip"]]),
+      expl: `The slope is ${S.b}: each 1-unit increase in ${m("x")} changes ${m("y")} by ${S.b}.`, steps: ["Find the coefficient of x", "Read its sign"] };
+  },
+},
+{
+  id: "Q.two.growth", skill: "Q.two", fmt: "mcq", diffs: ["E", "M", "H"], tags: ["linear-vs-exponential", "table"],
+  gen(r, d) {
+    if (d === "E" || d === "M") {
+      const kind = r.pick(["inc-lin", "dec-lin", "inc-exp", "dec-exp"]);
+      const x0 = r.int(-1, 1), xs = [x0, x0 + 1, x0 + 2, x0 + 3];
+      const a = r.int(6, 40), s = r.int(2, 9), b = r.pick([2, 3]);
+      let ys;
+      if (kind === "inc-lin") ys = xs.map((_, i) => a + s * i);
+      if (kind === "dec-lin") ys = xs.map((_, i) => a + 30 - s * i);
+      const c0 = r.int(1, 6);
+      if (kind === "inc-exp") ys = xs.map((_, i) => c0 * b ** i);
+      if (kind === "dec-exp") ys = xs.map((_, i) => c0 * b ** (3 - i));
+      const tbl = table([m("x"), m("f(x)")], xs.map((x, i) => [m(x), m(ys[i])]));
+      const names = { "inc-lin": "Increasing linear", "dec-lin": "Decreasing linear", "inc-exp": "Increasing exponential", "dec-exp": "Decreasing exponential" };
+      const why = { "inc-lin": "assumed increasing means linear", "dec-lin": "mixed up direction", "inc-exp": "assumed any increase is exponential", "dec-exp": "mixed up direction and type" };
+      return { passage: tbl, stem: `The table shows selected values of function ${m("f")}. Which of the following is the best description of function ${m("f")}?`,
+        ...tmcq(names[kind], Object.keys(names).filter((k) => k !== kind).map((k) => [names[k], why[k]])),
+        expl: kind.endsWith("lin") ? `Each step adds the same amount (${ys[1] - ys[0]}): linear.` : `Each step multiplies by the same factor (${rd(ys[1] / ys[0], 3)}): exponential.`,
+        steps: ["Check differences between consecutive outputs", "Equal differences: linear; equal ratios: exponential", "Increasing or decreasing?"] };
+    }
+    // H: account A grows p% compounded yearly on P1 vs account B adds fixed c per year
+    const p = r.pick([4, 5, 6, 8, 10]), P1 = r.pick([500, 800, 1000, 1200]), P2 = P1 + r.pick([200, 500, 1000]), c = r.pick([20, 25, 30, 40]);
+    const first = P1 * p / 100;
+    const ahead = first > c;
+    const right = ahead ? "Account A earns more money per year than Account B, and the yearly amount A earns keeps growing." : "Account A earns less money per year than Account B at first, but eventually earns more per year.";
+    const tbl = table(["", "Amount invested", "Balance increase"], [["Account A", money(P1), `${p}% annual interest, compounded yearly`], ["Account B", money(P2), `${money(c)} per year`]]);
+    return { passage: tbl, stem: "Two investments were made as shown in the table. Which of the following is true about the money the accounts earn each year?",
+      ...tmcq(right, [
+        [ahead ? "Account A earns less money per year than Account B at first, but eventually earns more per year." : "Account A earns more money per year than Account B, and the yearly amount A earns keeps growing.", "compared the first year incorrectly"],
+        ["Account A always earns less money per year than Account B.", "compared starting balances instead of yearly growth"],
+        ["Both accounts earn the same amount of money every year.", "thought percent and fixed growth are equivalent"],
+        ["Account A earns more money per year at first, but eventually earns less per year than Account B.", "thought exponential growth slows down"]]),
+      expl: `Year 1: A earns ${m(`${p / 100} \\times ${P1} = ${first}`)} dollars, B earns ${c}. A's yearly earnings grow (exponential); B's stay ${c} (linear). Exponential growth eventually wins.`,
+      steps: ["Compute first-year earnings for each", "Percent growth: earnings grow each year", "Fixed growth: earnings stay constant"] };
+  },
+},
+];
