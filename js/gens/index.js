@@ -20,6 +20,16 @@ export function make(t, diff, seed) {
   const r = rng(`${t.id}|${diff}|${seed}`);
   const q = t.gen(r, diff);
   let { choices, answer, mistakes } = q;
+  if (t.fmt === "mcq" && q.choices.length > 4) {
+    // More than 3 trap candidates: pick 3 per item, real named mistakes before generic slips
+    const wrongIdx = q.choices.map((_, i) => i).filter((i) => i !== q.answer);
+    const slip = (i) => /slip/i.test(q.mistakes?.[i] || "");
+    const pickIdx = [...r.shuffle(wrongIdx.filter((i) => !slip(i))), ...r.shuffle(wrongIdx.filter(slip))].slice(0, 3);
+    const keep = [q.answer, ...pickIdx];
+    q.choices = keep.map((i) => q.choices[i]);
+    q.mistakes = Object.fromEntries(pickIdx.map((i, j) => [j + 1, q.mistakes?.[i]]));
+    q.answer = 0;
+  }
   if (t.fmt === "mcq") {
     // shuffle choices deterministically, keep answer + mistake labels aligned
     const order = r.shuffle([0, 1, 2, 3]);

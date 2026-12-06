@@ -104,7 +104,7 @@ export function nmcq(right, cands, fmt = (v) => num(rd(v, 4))) {
   for (const [v, why] of cands) {
     if (v == null || !Number.isFinite(v)) continue;
     const s = k(v); if (seen.has(s)) continue;
-    seen.add(s); wrong.push([s, why]); if (wrong.length === 3) break;
+    seen.add(s); wrong.push([s, why]);   // all candidates; the factory picks 3 per item
   }
   if (wrong.length < 3) throw new Error("need 3 distractors");
   return { choices: [k(right), ...wrong.map((w) => w[0])], answer: 0, mistakes: Object.fromEntries(wrong.map((w, i) => [i + 1, w[1]])) };
@@ -112,7 +112,7 @@ export function nmcq(right, cands, fmt = (v) => num(rd(v, 4))) {
 // Text MCQ: right string + [[text, mistake]] (first 3 distinct used)
 export function tmcq(right, wrongs) {
   const seen = new Set([right]), w = [];
-  for (const [t, why] of wrongs) { if (seen.has(t)) continue; seen.add(t); w.push([t, why]); if (w.length === 3) break; }
+  for (const [t, why] of wrongs) { if (seen.has(t)) continue; seen.add(t); w.push([t, why]); }   // all; factory picks 3
   if (w.length < 3) throw new Error("need 3 distractors");
   return { choices: [right, ...w.map((x) => x[0])], answer: 0, mistakes: Object.fromEntries(w.map((x, i) => [i + 1, x[1]])), value: right };
 }

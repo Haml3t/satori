@@ -5,6 +5,7 @@ import * as S from "./store.js";
 import { initBank, buildModule, buildFocus, buildCustom, coveredSkills, fixedCount } from "./bank.js";
 import { createScratch } from "./scratch.js";
 import { logEvent } from "./log.js";
+import * as A from "./account.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const app = $("#app");
@@ -46,21 +47,83 @@ export function applyTheme() {
 }
 applyTheme(); matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", applyTheme);
 function go(view, ...args) { clearInterval(timerId); VIEWS[view](...args); window.scrollTo(0, 0); }
-const VIEWS = { home, dashboard, startTest, results, settings, browse, custom };
+const VIEWS = { home, dashboard, startTest, results, settings, browse, custom, signin, linkDevice };
 
 async function boot() {
   app.innerHTML = `<div class="loading">Loading question bank…</div>`;
-  bankInfo = await initBank();
+  const [info, acct] = await Promise.all([initBank(), A.init().catch(() => "anon")]);
+  bankInfo = info;
+  A.onRemoteUpdate(() => { if (!test) go(S.current() ? "dashboard" : "home"); });
+  if (acct === "first") return go("linkDevice");
   S.current() ? go("dashboard") : go("home");
+}
+
+// ---------- account: email code sign-in ----------
+function signin(email = "") {
+  app.innerHTML = `<div class="page narrow"><h1 class="brand">Sign in</h1>
+    <p class="muted">We'll email you a 6-digit code. Your progress is then saved to your account and follows you to any device. You only sign in once per device.</p>
+    <form id="ef" class="row"><input name="email" type="email" autocomplete="email" placeholder="you@example.com" required maxlength="254" value="${esc(email)}"><button class="btn primary">Email me a code</button></form>
+    <form id="cf" class="row" hidden><input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" placeholder="6-digit code" required><button class="btn primary">Sign in</button></form>
+    <p id="amsg" class="small"></p>
+    <p class="small muted">We store only your email and your practice progress. A parent's email is fine.</p>
+    <p><button class="btn" id="back">Back</button></p></div>`;
+  const msg = (t, bad) => { const m = $("#amsg"); m.textContent = t; m.className = "small " + (bad ? "bad" : "muted"); };
+  let addr = "";
+  $("#back").onclick = () => go(S.current() ? "dashboard" : "home");
+  $("#ef").onsubmit = async (e) => {
+    e.preventDefault(); addr = e.target.email.value.trim();
+    const b = e.target.querySelector("button"); b.disabled = true; msg("Sending…");
+    const r = await A.startCode(addr); b.disabled = false;
+    if (!r.ok) return msg(r.body.error || "Something went wrong. Try again.", true);
+    $("#cf").hidden = false; $("#cf input").focus();
+    if (r.body.dev_code) $("#cf input").dataset.dev = r.body.dev_code; // local dev only (DEV_CODE_ECHO)
+    msg(`Code sent to ${addr}. It expires in 10 minutes. Check spam if it doesn't arrive.`);
+  };
+  $("#cf").onsubmit = async (e) => {
+    e.preventDefault();
+    const b = e.target.querySelector("button"); b.disabled = true;
+    const r = await A.verify(addr, e.target.code.value); b.disabled = false;
+    if (!r.ok) { if (r.body.locked) $("#cf").hidden = true; return msg(r.body.error || "That code didn't work.", true); }
+    go("linkDevice");
+  };
+}
+async function linkDevice() {
+  app.innerHTML = `<div class="loading">Loading your account…</div>`;
+  let res; try { res = await A.firstLogin(); } catch (e) { alert(e.message); return go("home"); }
+  if (res.kind === "done") return go("dashboard");
+  const sum = (st) => `<b>${esc(st.name)}</b><span>${st.attempts.length} answers · ${st.sessions.length} sets</span>`;
+  const page = (body) => { app.innerHTML = `<div class="page narrow"><h1 class="brand">Welcome</h1><p class="muted">Signed in as ${esc(A.user.email)}.</p>${body}</div>`; };
+  const finish = async (p) => { if (!(await p)) alert("Couldn't save to your account yet; we'll retry automatically."); go("dashboard"); };
+  if (res.kind === "choose") {
+    page(`<h2>Which progress should we keep?</h2><p class="small muted">Your account already has progress, and this device has its own. Pick one; the other is not merged.</p>
+      <div class="cards"><button class="card pick" id="dev">This device's progress ${sum(res.local)}</button><button class="card pick" id="acc">Account progress ${sum(res.server)}</button></div>`);
+    $("#dev").onclick = () => { if (confirm("Replace the account's progress with this device's?")) finish(A.adopt("device")); };
+    $("#acc").onclick = () => finish(A.adopt("account", { server: res.server }));
+  } else if (res.kind === "upload") {
+    page(`<h2>Save this device's progress to your account?</h2>
+      <div class="cards"><button class="card pick" id="dev">Use this device's progress ${sum(res.local)}</button><button class="card pick" id="fresh"><b>Start fresh</b><span>new profile in the account</span></button></div>`);
+    $("#dev").onclick = () => finish(A.adopt("device"));
+    $("#fresh").onclick = () => askName();
+  } else askName();
+  function askName() {
+    page(`<h2>What's your name?</h2><form class="row" id="nf"><input name="n" placeholder="Your name" required maxlength="40"><button class="btn primary">Start</button></form><p class="small muted">You can change it later in Settings.</p>`);
+    $("#nf").onsubmit = (e) => { e.preventDefault(); finish(A.adopt("new", { name: e.target.n.value.trim() })); };
+  }
+}
+async function signOut() {
+  if (!confirm("Sign out on this device? Your progress stays saved in your account.")) return;
+  await A.signOut(); go(S.current() ? "dashboard" : "home");
 }
 
 // ---------- home: pick student ----------
 function home() {
+  if (A.signedIn() && A.student()) return go("dashboard");
   const list = S.students();
   app.innerHTML = `
   <div class="page narrow">
     <h1 class="brand">satori <small>SAT math practice</small></h1>
-    <p class="muted">Free and open source. Progress is saved in this browser only.</p>
+    <p class="muted">Free and open source. Without an account, progress is saved in this browser only.</p>
+    ${location.protocol.startsWith("http") ? `<p><button class="btn primary" id="signin">Sign in with email</button> <span class="small muted">saves progress across devices</span></p>` : ""}
     <h2>Who's practicing?</h2>
     <div class="cards">${list.map((s) => `<button class="card pick" data-id="${s.id}"><b>${esc(s.name)}</b><span>${s.attempts.length} answers</span></button>`).join("")}</div>
     <form class="row" id="new"><input name="n" placeholder="Your name" required maxlength="40"><button class="btn primary">Start</button></form>
@@ -68,6 +131,7 @@ function home() {
     <p class="small muted">${bankInfo.templates} question generators · ${bankInfo.fixed} fixed questions</p>
   </div>`;
   app.querySelectorAll(".pick").forEach((b) => b.onclick = () => { S.select(b.dataset.id); go("dashboard"); });
+  $("#signin")?.addEventListener("click", () => go("signin"));
   $("#new").onsubmit = (e) => { e.preventDefault(); S.create(e.target.n.value.trim()); go("dashboard"); };
   $("#imp").onchange = async (e) => { try { await S.importJSON(e.target.files[0]); go("dashboard"); } catch (err) { alert(err.message); } };
 }
@@ -93,7 +157,7 @@ function dashboard() {
     }).join("")}`).join("");
   app.innerHTML = `
   <div class="page">
-    <header class="top"><h1 class="brand">satori</h1><span class="who">${esc(st.name)} · <a href="#" id="switch">switch</a> · <a href="#" id="set">settings</a></span></header>
+    <header class="top"><h1 class="brand">satori</h1><span class="who">${esc(st.name)}${A.signedIn() ? ` · <span class="acct">${esc(A.user.email)}</span> · <a href="#" id="signout">sign out</a>` : ` · <a href="#" id="switch">switch</a> · <a href="#" id="signin">sign in</a>`} · <a href="#" id="set">settings</a></span></header>
     <section class="stats">
       <div class="stat big"><b>${est.measured ? est.score : "?"}</b><span>est. math score${est.measured < 10 ? ` <em>(${est.measured}/19 skills measured)</em>` : ""}</span></div>
       <div class="stat ${ce.rate > 0.15 ? "warn" : ""}"><b>${pct(ce.rate)}</b><span>confident errors<br><em>wrong when you said Sure (last 50)</em></span></div>
@@ -120,7 +184,9 @@ function dashboard() {
   app.querySelectorAll("[data-focus]").forEach((b) => b.onclick = () => go("custom", { skills: [b.dataset.focus], auto: true, n: 10 }));
   app.querySelectorAll(".hist").forEach((a) => a.onclick = (e) => { e.preventDefault(); const ses = st.sessions.find((x) => x.id === a.dataset.sid); if (ses?.snapshot) go("results", ses); });
   $("#custombtn").onclick = () => go("custom");
-  $("#switch").onclick = (e) => { e.preventDefault(); go("home"); };
+  $("#switch")?.addEventListener("click", (e) => { e.preventDefault(); go("home"); });
+  $("#signin")?.addEventListener("click", (e) => { e.preventDefault(); go("signin"); });
+  $("#signout")?.addEventListener("click", (e) => { e.preventDefault(); signOut(); });
   $("#set").onclick = (e) => { e.preventDefault(); go("settings"); };
   $("#exp").onclick = (e) => { e.preventDefault(); S.exportJSON(st); };
   $("#browse").onclick = (e) => { e.preventDefault(); go("browse"); };
@@ -417,12 +483,21 @@ function settings() {
       <label>Guesses needed before judging<input name="guessMin" type="number" min="1" max="100" value="${st.settings.guessMin}"></label>
       <button class="btn primary">Save rules</button> <button type="button" class="btn" id="back">Back</button>
     </form>
-    <section class="setsec"><h3>Data</h3><p><button class="btn" id="exp">Export progress file</button> <button class="btn danger" id="del">Delete this student</button></p></section></div>`;
+    <section class="setsec"><h3>Account</h3>
+      ${A.signedIn() ? `<p>Signed in as <b>${esc(A.user.email)}</b>. Progress saves to your account automatically.</p>
+        <form class="row" id="nm"><input name="n" value="${esc(st.name)}" required maxlength="40" aria-label="Name"><button class="btn">Save name</button></form>
+        <p><button class="btn" id="signout">Sign out</button></p>`
+      : location.protocol.startsWith("http") ? `<p class="small muted">Not signed in: progress is saved in this browser only.</p><p><button class="btn primary" id="signin">Sign in with email</button></p>` : `<p class="small muted">Accounts work on the hosted site only.</p>`}
+    </section>
+    <section class="setsec"><h3>Data</h3><p><button class="btn" id="exp">Export progress file</button> ${A.signedIn() ? "" : `<button class="btn danger" id="del">Delete this student</button>`}</p></section></div>`;
   app.querySelectorAll("input[name=theme]").forEach((x) => x.onchange = () => { localStorage.setItem("satori.theme", x.value); applyTheme(); });
   $("#f").onsubmit = (e) => { e.preventDefault(); for (const [k, v] of new FormData(e.target)) st.settings[k] = +v; S.persist(); go("dashboard"); };
   $("#back").onclick = () => go("dashboard");
   $("#exp").onclick = () => S.exportJSON(st);
-  $("#del").onclick = () => { if (confirm(`Delete ${st.name} and all progress?`)) { S.remove(st.id); go("home"); } };
+  $("#nm")?.addEventListener("submit", (e) => { e.preventDefault(); st.name = e.target.n.value.trim() || st.name; S.persist(); go("settings"); });
+  $("#signin")?.addEventListener("click", () => go("signin"));
+  $("#signout")?.addEventListener("click", signOut);
+  $("#del")?.addEventListener("click", () => { if (confirm(`Delete ${st.name} and all progress?`)) { S.remove(st.id); go("home"); } });
 }
 
 // ---------- browse generators (for the tutor) ----------

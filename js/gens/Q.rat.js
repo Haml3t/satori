@@ -36,10 +36,10 @@ export default [
       const ask = r.pick(["dist", "time"]);
       if (ask === "dist")
         return { stem: `${S.thing} travels at a constant speed of ${rate} ${S.u} per ${S.t.slice(0, -1)}. How far, in ${S.u}, does it travel in ${time} ${S.t}?`,
-          ...nmcq(dist, [[rate + time, "added the rate and the time"], [rd(rate / time, 2), "divided the rate by the time"], [rd(time / rate, 2), "divided the time by the rate"], [dist + rate, "counted one extra time unit"]]),
+          ...nmcq(dist, [[rate + time, "added the rate and the time"], [rd(rate / time, 2), "divided the rate by the time"], [rd(time / rate, 2), "divided the time by the rate"], [dist + rate, "counted one extra time unit"], [dist - rate, "counted one fewer time unit"], [rd(dist / 2, 2), "used half the time"], [rate, "gave the rate itself"]]),
           expl: `distance = rate × time = ${m(`${rate} \\times ${time} = ${dist}`)} ${S.u}.`, steps: ["distance = rate × time", `${m(`${rate} \\times ${time} = ${dist}`)}`], value: dist };
       return { stem: `${S.thing} travels at a constant speed of ${rate} ${S.u} per ${S.t.slice(0, -1)}. At this speed, how many ${S.t} would it take to travel ${num(dist)} ${S.u}?`,
-        ...nmcq(time, [[dist * rate, "multiplied the distance by the rate"], [dist - rate, "subtracted the rate from the distance"], [rate, "chose the rate"], [time + 1, "arithmetic slip"]]),
+        ...nmcq(time, [[dist * rate, "multiplied the distance by the rate"], [dist - rate, "subtracted the rate from the distance"], [rate, "chose the rate"], [rd(rate / dist, 3), "divided the rate by the distance"], [dist + rate, "added the rate to the distance"], [dist, "gave the distance"], [time + 1, "arithmetic slip"]]),
         expl: `time = distance ÷ rate = ${m(`${dist} \\div ${rate} = ${time}`)} ${S.t}.`, steps: ["time = distance ÷ rate", `${m(`${dist} \\div ${rate} = ${time}`)}`], value: time };
     }
     // M: proportional reasoning with a variable: total of r objects is t; total of k*r objects?
@@ -47,7 +47,7 @@ export default [
     const v1 = r.pick(["r", "n", "p"]), v2 = r.pick(["t", "w", "q"]);
     const right = m(`${k}${v2}`);
     return { stem: `The total mass, in kilograms, of ${m(v1)} ${obj} is ${m(v2)}. Which expression represents the total mass, in kilograms, of ${m(`${k}${v1}`)} of these ${obj.split(" ")[1]}?`,
-      ...tmcq(right, [[m(`\\frac{${v2}}{${k}}`), "divided by the scale factor instead of multiplying"], [m(`${k}${v1}${v2}`), "multiplied by both the count and the mass"], [m(`${v2} + ${k}`), "added the scale factor"], [m(`\\frac{${k}${v1}}{${v2}}`), "inverted the rate"]]),
+      ...tmcq(right, [[m(`\\frac{${v2}}{${k}}`), "divided by the scale factor instead of multiplying"], [m(`${k}${v1}${v2}`), "multiplied by both the count and the mass"], [m(`${v2} + ${k}`), "added the scale factor"], [m(`\\frac{${k}${v1}}{${v2}}`), "inverted the rate"], [m(`${k}${v1}`), "gave the number of objects, not the mass"], [m(`${v2} + ${k}${v1}`), "added the new count to the mass"], [m(`\\frac{${k}${v2}}{${v1}}`), "divided by the count again"]]),
       expl: `${m(`${k}${v1}`)} objects is ${k} times as many as ${m(v1)} objects, so the mass is ${k} times as large: ${right}.`,
       steps: [`Compare the counts: ${m(`${k}${v1}`)} is ${k} times ${m(v1)}`, `Scale the mass by ${k}`] };
   },
@@ -59,11 +59,11 @@ export default [
       const [B, Sm, f, Bp, Sp] = r.pick(U1), n = r.int(3, 95);
       if (r.next() < 0.5)
         return { stem: `How many ${Sp} are equivalent to ${n} ${Bp}? (${conv(B, Sp, f)})`,
-          ...nmcq(n * f, [[rd(n / f, 2), "divided instead of multiplying"], [n + f, "added the conversion factor"], [n * f * 10, "place-value slip"], [n * f / 10, "place-value slip"]]),
+          ...nmcq(n * f, [[rd(n / f, 2), "divided instead of multiplying"], [n + f, "added the conversion factor"], [n * f * f, "multiplied by the factor twice"], [f, "gave the conversion factor"], [n, "did not convert"], [rd(f / n, 2), "divided the factor by the amount"], [n * (f + 1), "used one more than the factor"], [n * f * 10, "place-value slip"]]),
           expl: `Each ${B} is ${f} ${Sp}, so ${m(`${n} \\times ${f} = ${n * f}`)} ${Sp}.`, steps: ["Big unit to small unit: multiply", `${m(`${n} \\times ${f} = ${n * f}`)}`], value: n * f };
       const N = n * f;
       return { stem: `What length, in ${Bp}, is equivalent to ${num(N)} ${Sp}? (${conv(B, Sp, f)})`.replace("length", ["foot", "inch", "centimeter", "millimeter", "decimeter", "meter"].includes(Sm) ? "length" : "amount"),
-        ...nmcq(n, [[N * f, "multiplied instead of dividing"], [N - f, "subtracted the conversion factor"], [n * 10, "place-value slip"], [n + 1, "arithmetic slip"]]),
+        ...nmcq(n, [[N * f, "multiplied instead of dividing"], [N - f, "subtracted the conversion factor"], [N, "did not convert"], [rd(N / (f * f), 2), "divided by the factor twice"], [N + f, "added the conversion factor"], [n * 10, "place-value slip"], [n + 1, "arithmetic slip"]]),
         expl: `Small unit to big unit: divide. ${m(`${N} \\div ${f} = ${n}`)} ${Bp}.`, steps: ["Small unit to big unit: divide", `${m(`${N} \\div ${f} = ${n}`)}`], value: n };
     }
     if (d === "M") {
@@ -71,11 +71,11 @@ export default [
       const [B, Sm, f, Bp, Sp] = r.pick(U1.filter((u) => ["foot", "inch", "centimeter", "millimeter", "decimeter"].includes(u[1])));
       const per = r.pick(["second", "minute", "hour"]), x = f * r.int(2, 40) + r.pick([0, 0, 1, 2]);
       const ans = fr(x, f);
-      const cands = [[fr(x * f, 1), "multiplied instead of dividing"], [fr(f, x), "divided the factor by the speed"], [fr(x - f, 1), "subtracted the conversion factor"], [fr(x + f, 1), "added the conversion factor"]];
+      const cands = [[fr(x * f, 1), "multiplied instead of dividing"], [fr(f, x), "divided the factor by the speed"], [fr(x - f, 1), "subtracted the conversion factor"], [fr(x + f, 1), "added the conversion factor"], [fr(x, 1), "did not convert the units"], [fr(x, f * f), "divided by the factor twice"], [fr(x, per === "hour" ? f * 60 : f * 60), "also converted the time unit"]];
       const seen = new Set([ftex(ans)]), wrong = [];
       for (const [v, w] of cands) { const t = ftex(v); if (!seen.has(t)) { seen.add(t); wrong.push([m(t), w]); } }
       return { stem: `An object moves at a speed of ${num(x)} ${Sp} per ${per}. What is this speed, in ${Bp} per ${per}? (${conv(B, Sp, f)})`,
-        choices: [m(ftex(ans)), ...wrong.slice(0, 3).map((w) => w[0])], answer: 0, mistakes: Object.fromEntries(wrong.slice(0, 3).map((w, i) => [i + 1, w[1]])),
+        choices: [m(ftex(ans)), ...wrong.map((w) => w[0])], answer: 0, mistakes: Object.fromEntries(wrong.map((w, i) => [i + 1, w[1]])),
         expl: `Divide by ${f}: ${m(`\\frac{${x}}{${f}} = ${ftex(ans)}`)} ${Bp} per ${per}.`, steps: [`Multiply by ${m(`\\frac{1\\text{ ${B}}}{${f}\\text{ ${Sp}}}`)}`, "Simplify"], value: ans[0] / ans[1] };
     }
     // H: area / volume conversion or m/s -> km/h
@@ -83,7 +83,7 @@ export default [
     if (kind === "speed") {
       const v = r.pick([5, 10, 15, 20, 25, 30, 35]), ans = rd(v * 3.6, 1);
       return { stem: `A train travels at a constant speed of ${v} meters per second. What is this speed in kilometers per hour? (1 kilometer = 1,000 meters and 1 hour = 3,600 seconds)`,
-        ...nmcq(ans, [[rd(v * 60 / 1000, 2), "converted seconds to minutes, not hours"], [rd(v * 1000 / 3600, 2), "inverted both conversion factors"], [v * 60, "converted time only, forgot meters to kilometers"], [v * 3600, "forgot to convert meters to kilometers"]]),
+        ...nmcq(ans, [[rd(v * 60 / 1000, 2), "converted seconds to minutes, not hours"], [rd(v * 1000 / 3600, 2), "inverted both conversion factors"], [v * 60, "converted time only, forgot meters to kilometers"], [v * 3600, "forgot to convert meters to kilometers"], [rd(v / 3.6, 2), "divided by 3.6 instead of multiplying"], [rd(v * 3600 / 100, 1), "used 100 meters per kilometer"]]),
         expl: `${m(`${v}\\,\\tfrac{\\text{m}}{\\text{s}} \\times \\tfrac{3600\\text{ s}}{1\\text{ h}} \\times \\tfrac{1\\text{ km}}{1000\\text{ m}} = ${ans}`)} km/h.`,
         steps: ["Multiply by 3,600 seconds per hour", "Divide by 1,000 meters per kilometer", `${m(`${v} \\times 3.6 = ${ans}`)}`], value: ans };
     }
@@ -91,13 +91,13 @@ export default [
       const [B, Sm, f, Bp, Sp] = r.pick([["foot", "inch", 12, "feet", "inches"], ["yard", "foot", 3, "yards", "feet"], ["meter", "centimeter", 100, "meters", "centimeters"]]);
       const k = f === 100 ? r.int(2, 9) : r.int(6, 40), A = k * f * f;
       return { stem: `A rectangular rug has an area of ${num(A)} square ${Sp}. What is the area of the rug, in square ${Bp}? (${conv(B, Sp, f)})`,
-        ...nmcq(k, [[A / f, "divided by the length factor instead of its square"], [A * f * f, "multiplied instead of dividing"], [rd(A / (2 * f), 2), "divided by twice the factor instead of its square"], [A * f, "multiplied by the length factor"]]),
+        ...nmcq(k, [[A / f, "divided by the length factor instead of its square"], [A * f * f, "multiplied instead of dividing"], [rd(A / (2 * f), 2), "divided by twice the factor instead of its square"], [A * f, "multiplied by the length factor"], [A, "did not convert"], [rd(A / (f * f * f), 3), "divided by the cube of the factor"]]),
         expl: `1 square ${B} = ${m(`${f}^2 = ${num(f * f)}`)} square ${Sp}. So ${m(`${A} \\div ${f * f} = ${k}`)} square ${Bp}.`.replace(`${A} \\div`, `${A} \\div`),
         steps: [`Square the conversion: 1 sq ${B} = ${num(f * f)} sq ${Sp}`, `Divide: ${m(`${A} \\div ${f * f} = ${k}`)}`], value: k };
     }
     const k = r.int(2, 30), V = k * 27;
     return { stem: `A storage bin has a volume of ${num(V)} cubic feet. What is its volume, in cubic yards? (1 yard = 3 feet)`,
-      ...nmcq(k, [[V / 3, "divided by the length factor instead of its cube"], [V / 9, "squared the factor instead of cubing it"], [V * 27, "multiplied instead of dividing"], [V * 3, "multiplied by the length factor"]]),
+      ...nmcq(k, [[V / 3, "divided by the length factor instead of its cube"], [V / 9, "squared the factor instead of cubing it"], [V * 27, "multiplied instead of dividing"], [V * 3, "multiplied by the length factor"], [V, "did not convert"], [rd(V / 81, 2), "divided by 3 to the fourth power"]]),
       expl: `1 cubic yard = ${m("3^3 = 27")} cubic feet, so ${m(`${V} \\div 27 = ${k}`)} cubic yards.`,
       steps: ["Cube the conversion: 1 cu yd = 27 cu ft", `Divide: ${m(`${V} \\div 27 = ${k}`)}`], value: k };
   },
@@ -160,7 +160,7 @@ export default [
       const a = r.int(2, 9), k = r.int(2, 9), red = a, blue = a * k, who = r.pick(["Priya", "Mateo", "Jun", "Talia", "Owen"]);
       const [c1, c2] = r.pick([["red", "blue"], ["green", "yellow"], ["striped", "plain"]]);
       return { stem: `${who} has ${red} ${c1} cards and ${blue} ${c2} cards. What is the ratio of ${c1} cards to ${c2} cards that ${who} has?`,
-        ...tmcq(`1 to ${k}`, [[`${k} to 1`, "reversed the order of the ratio"], [`1 to ${k + 1}`, "compared to the total number of cards"], [`${red} to ${red + blue}`, "used part to whole"], [`1 to ${blue - red}`, "used the difference"]]),
+        ...tmcq(`1 to ${k}`, [[`${k} to 1`, "reversed the order of the ratio"], [`1 to ${k + 1}`, "compared to the total number of cards"], [`${red} to ${red + blue}`, "used part to whole"], [`1 to ${blue - red}`, "used the difference"], [`${k + 1} to 1`, "reversed the ratio and used the total"], [`${blue} to ${red + blue}`, "compared the second color to the total"], [`${k} to ${k + 1}`, "compared the second color to the total, simplified"]]),
         expl: `${m(`${red} : ${blue}`)} simplifies (divide by ${red}) to ${m(`1 : ${k}`)}.`, steps: [`Write ${c1} : ${c2} = ${red} : ${blue}`, `Divide both by ${red}`] };
     }
     if (d === "M") {
@@ -181,12 +181,12 @@ export default [
       const s = r.pick([12, 20, 25, 40, 50, 80, 120, 173, 250]), [mu, au] = r.pick([["inch", "feet"], ["centimeter", "meters"]]);
       const right = m(`\\frac{x}{${s}}`);
       return { stem: `In a scale model of a bridge, a length of 1 ${mu} represents a length of ${s} ${au} on the actual bridge. If a length on the actual bridge is ${m("x")} ${au}, which expression represents the corresponding length, in ${mu}${mu === "inch" ? "es" : "s"}, on the model?`,
-        ...tmcq(right, [[m(`${s}x`), "multiplied by the scale instead of dividing"], [m(`\\frac{${s}}{x}`), "inverted the ratio"], [m(`x - ${s}`), "subtracted the scale factor"], [m(`\\frac{x}{${s * 12}}`), "applied an extra unit conversion"]]),
+        ...tmcq(right, [[m(`${s}x`), "multiplied by the scale instead of dividing"], [m(`\\frac{${s}}{x}`), "inverted the ratio"], [m(`x - ${s}`), "subtracted the scale factor"], [m(`\\frac{x}{${s * 12}}`), "applied an extra unit conversion"], [m(`x + ${s}`), "added the scale factor"], [m(`\\frac{1}{${s}x}`), "put x in the denominator with the scale"]]),
         expl: `Model length = actual length ÷ ${s}, so ${right}.`, steps: [`Set up ${m(`\\frac{1}{${s}} = \\frac{L}{x}`)}`, `Solve: ${m(`L = \\frac{x}{${s}}`)}`] };
     }
     const e = r.pick([0.2, 0.3, 0.4, 0.5, 0.6, 0.8, 1.2, 1.5]), dens = r.pick([250, 400, 500, 600, 750, 800]), mass = rd(dens * e ** 3, 3);
     return { stem: `A certain type of wood has a density of ${dens} kilograms per cubic meter. A sample of this wood is shaped like a cube and has a mass of ${num(mass)} kilograms. What is the length, in meters, of one edge of the cube?`,
-      ...nmcq(e, [[rd(mass / dens, 4), "found the volume and stopped (forgot the cube root)"], [rd(Math.sqrt(mass / dens), 2), "took the square root of the volume"], [rd(Math.cbrt(mass), 2), "took the cube root of the mass"], [rd(e * 3, 2), "multiplied the edge by 3"]]),
+      ...nmcq(e, [[rd(mass / dens, 4), "found the volume and stopped (forgot the cube root)"], [rd(Math.sqrt(mass / dens), 2), "took the square root of the volume"], [rd(Math.cbrt(mass), 2), "took the cube root of the mass"], [rd(e * 3, 2), "multiplied the edge by 3"], [rd(dens / mass, 3), "divided density by mass"], [rd(Math.cbrt(dens / mass), 2), "took the cube root of density ÷ mass"], [rd((mass / dens) / 3, 3), "divided the volume by 3 instead of taking a cube root"]]),
       expl: `Volume = mass ÷ density = ${m(`${mass} \\div ${dens} = ${rd(mass / dens, 4)}`)} cubic meters. Edge = ${m(`\\sqrt[3]{${rd(mass / dens, 4)}} = ${e}`)} m.`,
       steps: ["volume = mass ÷ density", "edge = cube root of the volume"], value: e };
   },

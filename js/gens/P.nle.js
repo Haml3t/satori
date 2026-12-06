@@ -33,6 +33,24 @@ export default [
 {
   id: "P.nle.discriminant", skill: "P.nle", fmt: "mcq", diffs: ["M", "H"], tags: ["discriminant", "number-of-solutions"],
   gen(r, d) {
+    if (d === "M" && r.next() < 0.5) {
+      // which equation has exactly one / no real solution(s)? (choices are equations; each wrong one a named misread)
+      const want = r.pick(["one", "none"]), h = r.int(2, 9), a = r.pick([1, 1, 2, 3]);
+      const B = -2 * a * h, C1 = a * h * h;                       // a x^2 + Bx + C1 has one solution
+      const right = want === "one" ? `${poly([a, B, C1])} = 0` : `${poly([a, B, C1 + a * r.int(1, 5)])} = 0`;
+      const cands = [
+        [`${poly([a, B, -C1])} = 0`, "negative constant: discriminant is positive (two solutions)"],
+        [`${poly([a, -B, -C1])} = 0`, "flipped both signs: still two solutions"],
+        [`${poly([a, 0, -C1])} = 0`, "difference of squares has two solutions"],
+        [`${poly([a, B, 0])} = 0`, "no constant term: x = 0 is one of two solutions"],
+        [want === "one" ? `${poly([a, B, C1 + a])} = 0` : `${poly([a, B, C1])} = 0`, want === "one" ? "a constant slightly too large gives no real solution" : "a perfect square trinomial has exactly one solution"],
+        [`${poly([a, B, C1 - a])} = 0`, "a constant slightly too small gives two solutions"],
+      ];
+      return { stem: `Which of the following equations has ${want === "one" ? "exactly one distinct real solution" : "no real solutions"}?`,
+        ...mcq(m(right), distract(right, cands, (z) => z).map(([e, w]) => [m(e), w])),
+        expl: `Check ${m("b^{2} - 4ac")}: it must be ${want === "one" ? "0" : "negative"}. For ${m(right)}, it is ${want === "one" ? "0" : "negative"}.`,
+        steps: ["Compute b² - 4ac for each choice", want === "one" ? "Pick the one equal to 0" : "Pick the negative one"], value: m(right) };
+    }
     if (d === "M") {
       const kind = r.pick([0, 1, 2]);
       const a = r.pick([1, 2, 3]), b = r.nonzero(-10, 10);
@@ -52,7 +70,8 @@ export default [
     // H: constant k making exactly one solution: x^2 + bx + k = 0 -> k = b^2/4 ; b even
     const b = 2 * r.nonzero(-9, 9), a = r.pick([1, 1, 2]);
     const kNum = b * b, kDen = 4 * a, k = fr(kNum, kDen);
-    const wrong = distract(k, [[fr(b, 2), "used b/2 without squaring"], [fr(-kNum, kDen), "sign error"], [fr(b * b, 1), "forgot to divide by 4a"], [fr(b * b, 2 * a), "divided by 2a"]], 3, fstr);
+    const wrong = distract(k, [[fr(b, 2), "used b/2 without squaring"], [fr(-kNum, kDen), "sign error"], [fr(b * b, 1), "forgot to divide by 4a"], [fr(b * b, 2 * a), "divided by 2a"],
+      [fr(b * b, 4), "ignored the leading coefficient"], [fr(-b, 2 * a), "found the vertex x-value instead"], [fr(Math.abs(b), 2), "took half of b"], [fr(b * b * a, 4), "multiplied by a instead of dividing"], [fr(b), "set k equal to b"], [fr(-b * b, 4), "sign error and ignored a"]], fstr);
     return { stem: `In the equation ${m(`${poly([a, b, 0]).replace(/ \+ 0$/, "")} + k = 0`)}, ${m("k")} is a constant. If the equation has exactly one real solution, what is the value of ${m("k")}?`,
       ...mcq(m(ftex(k)), wrong.map(([v, w]) => [m(ftex(v)), w])), expl: `Exactly one solution means ${m(`b^{2} - 4ak = 0`)}: ${m(`${b * b} - ${4 * a}k = 0`)}, so ${m(`k = ${ftex(k)}`)}.`,
       steps: ["Set the discriminant equal to 0", "Solve for k"], value: k[0] / k[1] };
@@ -63,7 +82,8 @@ export default [
   gen(r, d) {
     if (d === "M") { // sqrt(x + a) = b
       const b = r.int(2, 9), a = r.nonzero(-10, 10), x = b * b - a;
-      const wrong = distract(x, [[b - a, "forgot to square"], [b * b + a, "sign error"], [2 * b - a, "doubled instead of squaring"], [x + 1, "arithmetic slip"], [x - 1, "arithmetic slip"], [x + 2, "arithmetic slip"]]);
+      const wrong = distract(x, [[b - a, "forgot to square"], [b * b + a, "sign error"], [2 * b - a, "doubled instead of squaring"], [b * b, "squared but forgot to undo the constant"], [b * b * b - a, "cubed instead of squaring"],
+        [(b - a) * (b - a), "moved the constant before squaring"], [Math.sqrt(b) === Math.round(Math.sqrt(b)) ? Math.sqrt(b) - a : -b * b - a, Math.sqrt(b) === Math.round(Math.sqrt(b)) ? "took the square root instead of squaring" : "squared to a negative"], [x + 1, "arithmetic slip"]]);
       return { stem: `What value of ${m("x")} satisfies ${m(`\\sqrt{x ${sg(a)}} = ${b}`)}?`, ...mcq(m(x), wrong.map(([v, w]) => [m(v), w])),
         expl: `Square both sides: ${m(`x ${sg(a)} = ${b * b}`)}, so ${m(`x = ${x}`)}.`, steps: ["Square both sides", "Solve the linear equation", "Check"], value: x };
     }
@@ -72,10 +92,12 @@ export default [
     const k = r.int(1, 6), R = k + r.int(1, 6), E = 2 * k + 1 - R, c = R * E - k * k; void c;
     const cc = k * k - R * E;  // x^2 -(2k+1)x + (k^2 - cc) ... recompute: product R*E = k^2 - c => c = k^2 - R*E
     const C = k * k - R * E;
-    const ch = [`${R}`, `${E}`, `${R} and ${E}`, "There is no solution."];
     void cc;
-    return { stem: `What are all the solutions to ${m(`\\sqrt{x ${sg(C)}} = x - ${k}`)}?`, choices: ch.map((t, i) => (i < 3 ? t.split(" and ").map((z) => m(z)).join(" and ") : t)), answer: 0,
-      mistakes: { 1: "kept the extraneous root", 2: "didn't check for extraneous roots", 3: "rejected the valid root" },
+    const both = (u, v) => `${m(u)} and ${m(v)}`;
+    const wrongH = distract(m(String(R)), [[m(String(E)), "kept the extraneous root and rejected the valid one"], [both(R, E), "didn't check for extraneous roots"],
+      ["There is no solution.", "rejected the valid root too"], [m(String(-R)), "sign error solving the quadratic"], [both(-R, -E), "sign errors when factoring"],
+      [m(String(k)), "set the right side equal to 0"], [m(String(k * k - C)), "squared the right side as x² − k² (forgot the middle term)"]], (z) => z);
+    return { stem: `What are all the solutions to ${m(`\\sqrt{x ${sg(C)}} = x - ${k}`)}?`, ...mcq(m(String(R)), wrongH),
       expl: `Square: ${m(`x ${sg(C)} = x^{2} - ${2 * k}x + ${k * k}`)}, so ${m(`x^{2} - ${2 * k + 1}x ${sg(k * k - C)} = 0`)}, roots ${R} and ${E}. Check: ${m(`x = ${E}`)} makes the right side negative, so it's extraneous.`,
       steps: ["Square both sides", "Solve the quadratic", "Check each root in the original equation"], value: m(String(R)) };
   },
@@ -93,11 +115,13 @@ export default [
     if (d === "M") {
       const wrong = distract(hi, [[-hi, "sign error"], [lo === hi ? hi + 1 : lo, "picked the other intersection"], [p + q, "added the roots"], [hi + 1, "arithmetic slip"], [hi - 1, "arithmetic slip"]]);
       return { stem: `$\\begin{aligned} y &= ${poly([1, b, c])} \\\\ y &= ${poly([M, N])} \\end{aligned}$<br>The graphs of the equations in the given system intersect at two points. What is the greater of the two ${m("x")}-coordinates?`,
-        ...mcq(m(Math.max(p, q)), distract(Math.max(p, q), [[-Math.max(p, q), "sign error"], [Math.min(p, q), "picked the smaller root"], [p + q, "added the roots"], [Math.max(p, q) + 1, "arithmetic slip"], [Math.max(p, q) - 2, "arithmetic slip"], [Math.max(p, q) + 3, "arithmetic slip"], [Math.max(p, q) - 4, "arithmetic slip"]]).map(([v, w]) => [m(v), w])),
+        ...mcq(m(Math.max(p, q)), distract(Math.max(p, q), [[-Math.max(p, q), "sign error (took the root's opposite from the factor)"], [Math.min(p, q), "picked the smaller root"], [p + q, "added the roots"], [-Math.min(p, q), "took the signs from the factors"],
+          [M * Math.max(p, q) + N, "gave the y-coordinate instead"], [p * q, "multiplied the roots"], [Math.max(-b, b), "read a coefficient of the parabola as the root"], [Math.max(p, q) + 1, "arithmetic slip"]]).map(([v, w]) => [m(v), w])),
         expl: `Set equal: ${m(`${poly([1, b - M, c - N])} = 0`)} = ${m(`${fac(1, -p)}${fac(1, -q)}`)}, so ${m(`x = ${p}`)} or ${m(`x = ${q}`)}.`,
         steps: ["Set the two expressions for y equal", "Move to one side and factor", "Pick the greater root"], value: Math.max(p, q) };
     }
-    const wrong = distract(hi, [[Math.max(p, q), "gave the x-coordinate"], [lo, "picked the other point"], [hi + M, "arithmetic slip"], [-hi, "sign error"], [hi + 1, "arithmetic slip"], [hi - 1, "arithmetic slip"], [hi + 2, "arithmetic slip"]]);
+    const wrong = distract(hi, [[Math.max(p, q), "gave the x-coordinate"], [lo, "picked the other point"], [-hi, "sign error"], [Math.max(M * -p + N, M * -q + N), "used the opposite x-values (signs from the factors)"],
+      [Math.max(p * p + b * p + c - 2 * b * p, q * q + b * q + c - 2 * b * q), "sign error on bx when substituting into the parabola"], [N, "gave the line's y-intercept"], [c, "gave the parabola's y-intercept"], [hi + M, "arithmetic slip"], [hi + 1, "arithmetic slip"]]);
     return { stem: `$\\begin{aligned} y &= ${poly([1, b, c])} \\\\ y &= ${poly([M, N])} \\end{aligned}$<br>The graphs of the given equations intersect at two points. What is the greater of the two ${m("y")}-coordinates?`,
       ...mcq(m(hi), wrong.map(([v, w]) => [m(v), w])),
       expl: `Set equal and factor: ${m(`${fac(1, -p)}${fac(1, -q)} = 0`)}. Then ${m(`y = ${M}x ${sg(N)}`)} gives ${m(vals[0])} and ${m(vals[1])}; the greater is ${hi}.`,

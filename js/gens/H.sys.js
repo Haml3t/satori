@@ -14,7 +14,8 @@ export default [
       const b = r.nonzero(-9, 9), a = r.int(2, 6); // x = a? y = x + b
       e1 = `${a}x = ${a * x}`; e2 = `y = ${lin(1, y - x)}`;
       ask = "x + y"; ans = 2 * x + (y - x);
-      cands = [[x, "stopped at x"], [y, "gave y only"], [x - y, "subtracted"], [ans + 1, "arithmetic slip"], [a * x + y, "used a·x instead of x"]];
+      cands = [[x, "stopped at x"], [y, "gave y only"], [x - y, "subtracted instead of adding"], [a * x + y, "used a·x instead of x"], [a * x, "gave the right side of the first equation"],
+        [2 * x - (y - x), "subtracted the constant when substituting"], [2 * x, "dropped the constant in y = x + b"], [ans + 1, "arithmetic slip"]];
       steps = ["Solve the one-variable equation", "Substitute into the other", "Add x + y"];
       void b;
     } else {
@@ -26,13 +27,23 @@ export default [
       if (d === "M") e1 = `y = ${lin(-a1, y + a1 * x)}`;
       ask = r.pick(["x", "y", d === "H" ? "x + y" : "y"]);
       ans = ask === "x" ? x : ask === "y" ? y : x + y;
-      cands = [[ask === "x" ? y : x, "gave the other variable"], [-ans, "sign error"], [ans + 1, "arithmetic slip"], [x - y, "subtracted instead of added"], [ans - 2, "arithmetic slip"], [ans + 2, "arithmetic slip"], [ans - 1, "arithmetic slip"]];
+      // named traps: other variable, sign error, and solutions of plausibly mis-solved systems
+      const c1 = a1 * x + b1 * y, c2 = a2 * x + b2 * y;
+      // solutions of plausibly mis-solved systems (exact fractions allowed, like official distractors)
+      const solve = (A1, B1, C1, A2, B2, C2) => { const D = A1 * B2 - A2 * B1; if (!D) return null; const Xn = C1 * B2 - C2 * B1, Yn = A1 * C2 - A2 * C1; return ask === "x" ? fr(Xn, D) : ask === "y" ? fr(Yn, D) : fr(Xn + Yn, D); };
+      const small = (f) => (f && Math.abs(f[0]) <= 99 && f[1] <= 12 ? f : null);
+      cands = [[fr(ask === "x" ? y : ask === "y" ? x : x - y), ask === "x + y" ? "subtracted instead of added" : "gave the other variable"], [fr(-ans), "sign error"],
+        [small(solve(a1, b1, -c1, a2, b2, c2)), "flipped the sign of a constant when rearranging"], [small(solve(a1, b1, c1, a2, -b2, c2)), "sign error on a y-coefficient"],
+        [small(solve(a1, b1, c1, a2 + a1, b2 + b1, c2 - c1)), "added the equations but subtracted the constants"], [small(solve(a1, -b1, c1, a2, b2, c2)), "sign error when substituting"],
+        [small(solve(a1, b1, c1, b2, a2, c2)), "swapped the x- and y-coefficients in one equation"],
+        [fr(ask === "x + y" ? x : x + y), ask === "x + y" ? "stopped at x" : "gave x + y"], [fr(ans + 1), "arithmetic slip"], [fr(ans - 2), "arithmetic slip"]];
       steps = d === "M" ? ["Substitute the solved equation into the other", "Solve for one variable", "Back-substitute"]
         : ["Scale an equation to match a coefficient", "Add/subtract to eliminate a variable", "Solve, then back-substitute"];
     }
-    const wrong = distract(ans, cands);
+    const fc = d === "E" ? cands.map(([v, w]) => [v == null ? v : Array.isArray(v) ? v : fr(v), w]) : cands;
+    const wrong = distract(fr(ans), fc, fstr);
     return { stem: `${sys(e1, e2)}<br>The solution to the given system of equations is ${m("(x, y)")}. What is the value of ${m(ask)}?`,
-      ...mcq(m(ans), wrong.map(([v, w]) => [m(v), w])), expl: `Solving gives ${m(`x = ${x}`)}, ${m(`y = ${y}`)}, so ${m(`${ask} = ${ans}`)}.`, steps, value: ans };
+      ...mcq(m(ans), wrong.map(([v, w]) => [m(ftex(v)), w])), expl: `Solving gives ${m(`x = ${x}`)}, ${m(`y = ${y}`)}, so ${m(`${ask} = ${ans}`)}.`, steps, value: ans };
   },
 },
 {
@@ -59,13 +70,13 @@ export default [
     const kind = r.pick(["none", "inf"]);
     if (kind === "inf") {
       const ans = k * c;
-      const wrong = distract(ans, [[c, "forgot to scale the constant"], [k * b, "scaled the wrong number"], [-ans, "sign error"], [ans + k, "arithmetic slip"], [ans + 1, "arithmetic slip"], [ans - 1, "arithmetic slip"]]);
+      const wrong = distract(ans, [[c, "forgot to scale the constant"], [k * b, "scaled the wrong number"], [-ans, "sign error"], [k * a, "scaled the x-coefficient instead"], [ans + c, "added the constant instead of scaling"], [c + k, "added the scale factor"], [ans + k, "arithmetic slip"]]);
       return { stem: `${sys(`${lin2(a, b)} = ${c}`, `${lin2(k * a, k * b)} = n`)}<br>In the given system, ${m("n")} is a constant. The system has infinitely many solutions. What is the value of ${m("n")}?`,
         ...mcq(m(ans), wrong.map(([v, w]) => [m(v), w])), expl: `The second equation must be ${k} times the first, so ${m(`n = ${k}(${c}) = ${ans}`)}.`,
         steps: ["Find the scale factor between the x-terms", "Scale the constant"], value: ans };
     }
     const ans = k * b;
-    const wrong = distract(ans, [[b, "forgot to scale"], [k * a, "scaled the wrong coefficient"], [-ans, "sign error"], [k * c, "matched the constants"], [ans + 1, "arithmetic slip"], [ans - k, "arithmetic slip"]]);
+    const wrong = distract(ans, [[b, "forgot to scale"], [k * a, "scaled the wrong coefficient"], [-ans, "sign error"], [k * c, "matched the constants"], [-b, "negated instead of scaling"], [b + k, "added the scale factor"], [Math.trunc(b / k) === b / k ? b / k : null, "divided by the scale factor"], [ans + 1, "arithmetic slip"]]);
     return { stem: `${sys(`${lin2(a, b)} = ${c}`, `${coef(k * a)} + py = ${k * c + r.pick([1, 2, -1, 3])}`)}<br>In the given system, ${m("p")} is a constant. The system has no solution. What is the value of ${m("p")}?`,
       ...mcq(m(ans), wrong.map(([v, w]) => [m(v), w])), expl: `No solution means parallel lines: the second equation's left side is ${k} times the first, so ${m(`p = ${k}(${b}) = ${ans}`)}, and the constants don't match.`,
       steps: ["Find the scale factor between the x-terms", "Scale the y-coefficient", "Check constants differ"], value: ans };

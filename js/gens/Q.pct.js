@@ -20,19 +20,19 @@ export default [
       if (kind === "of") {
         const p = r.pick([5, 10, 15, 20, 25, 30, 40, 60, 75]), N = r.int(4, 60) * 20, v = (p * N) / 100;
         return { stem: `What is ${p}% of ${num(N)}?`,
-          ...nmcq(v, [[N - v, "found the remaining part instead"], [p * N / 10, "moved the decimal one place only"], [N + v, "added the percent to the whole"], [rd(N / p, 2), "divided by the percent"], [v * 10, "place-value slip"], [v + p, "added the percent"]]),
+          ...nmcq(v, [[N - v, "found the remaining part instead"], [p * N / 10, "moved the decimal one place only"], [N + v, "added the percent to the whole"], [rd(N / p, 2), "divided by the percent"], [v * 10, "place-value slip"], [v + p, "added the percent"], [rd(N * p / 1000, 2), "moved the decimal too far"], [rd(N / (p / 100), 0), "divided by the decimal"]]),
           expl: `${m(`${p / 100} \\times ${N} = ${v}`)}.`, steps: [`Write ${p}% as ${p / 100}`, `Multiply: ${m(`${p / 100} \\times ${N}`)}`], value: v };
       }
       if (kind === "what") {
         const p = r.pick([4, 5, 10, 12, 15, 20, 25, 30, 40, 60, 75, 80]), N = r.pick([50, 200, 300, 400, 500, 600, 800]), B = (p * N) / 100;
         return { stem: `What percentage of ${num(N)} is ${num(B)}?`,
-          ...nmcq(p, [[rd((N / B) * 100, 1), "divided the whole by the part"], [rd(B / N, 4), "forgot to multiply by 100"], [100 - p, "found the complement"], [rd(B * 100 / (N + B), 1), "divided by the sum"]], (v) => `${rd(v, 4)}%`),
+          ...nmcq(p, [[rd((N / B) * 100, 1), "divided the whole by the part"], [rd(B / N, 4), "forgot to multiply by 100"], [100 - p, "found the complement"], [rd(B * 100 / (N + B), 1), "divided by the sum"], [B, "gave the part as the percent"], [rd(B * 100 / (N - B), 1), "divided by the rest instead of the whole"], [rd((B / N) * 10, 2), "multiplied by 10 instead of 100"]], (v) => `${rd(v, 4)}%`),
           expl: `${m(`\\frac{${B}}{${N}} \\times 100 = ${p}`)}, so ${p}%.`, steps: ["percent = part ÷ whole × 100", `${m(`\\frac{${B}}{${N}} = ${p / 100}`)}`], value: `${p}%` };
       }
       const p = r.pick([10, 15, 20, 25, 30, 40]), price = r.pick([20, 40, 50, 60, 80, 120, 150, 200]), item = r.pick(["jacket", "lamp", "backpack", "pair of boots", "blender"]);
       const sale = price * (1 - p / 100), off = price * p / 100;
       return { stem: `During a sale, the original prices of all items in a store are reduced by ${p}%. What is the sale price of a ${item} with an original price of ${money(price)}?`,
-        ...nmcq(sale, [[off, "gave the discount, not the sale price"], [price + off, "increased the price"], [price - p, "subtracted the percent as dollars"], [price * (1 - p / 1000), "moved the decimal wrong"]], (v) => money(rd(v, 2))),
+        ...nmcq(sale, [[off, "gave the discount, not the sale price"], [price + off, "increased the price"], [price - p, "subtracted the percent as dollars"], [price * (1 - p / 1000), "moved the decimal wrong"], [price * (1 - p / 100) * (1 - p / 100), "took the discount twice"], [rd(price / (1 + p / 100), 2), "divided by 1 plus the percent"], [price, "ignored the discount"]], (v) => money(rd(v, 2))),
         expl: `Discount ${m(`${p / 100} \\times ${price} = ${off}`)}; sale price ${m(`${price} - ${off} = ${sale}`)} dollars.`, steps: ["Find the discount (or multiply by 1 − p)", `${m(`${price}(${rd(1 - p / 100, 2)}) = ${sale}`)}`], value: money(rd(sale, 2)) };
     }
     // M: nested percents or multiplier expression or projected increase
@@ -41,7 +41,7 @@ export default [
       const a = r.pick([20, 25, 30, 40, 50, 60, 80]), b = r.pick([10, 20, 25, 30, 40, 50, 75]), v = (a * b) / 100;
       const [g, s] = r.pick([["red", "have stripes"], ["made of glass", "are blue"], ["over 10 years old", "need repairs"]]);
       return { stem: `In a collection, ${a}% of the items are ${g}. Of the items that are ${g}, ${b}% also ${s}. What percentage of all the items in the collection are ${g} and also ${s}?`,
-        ...nmcq(v, [[a + b, "added the percents instead of multiplying"], [Math.abs(a - b), "subtracted the percents"], [b, "used only the second percent"], [rd(a * (100 - b) / 100, 2), "used the items that do not match"], [100 - v, "found the items that are not both"], [rd(v / 10, 2), "moved the decimal one place too far"]], (x) => `${rd(x, 2)}%`),
+        ...nmcq(v, [[a + b, "added the percents instead of multiplying"], [Math.abs(a - b), "subtracted the percents"], [b, "used only the second percent"], [rd(a * (100 - b) / 100, 2), "used the items that do not match"], [100 - v, "found the items that are not both"], [rd(v / 10, 2), "moved the decimal one place too far"], [rd((a + b) / 2, 2), "averaged the percents"], [rd((100 - a) * b / 100, 2), "applied the second percent to the other group"]], (x) => `${rd(x, 2)}%`),
         expl: `${b}% of ${a}% is ${m(`${b / 100} \\times ${a} = ${v}`)}, so ${v}%.`, steps: ["The second percent is OF the first group", `Multiply: ${m(`${b / 100} \\times ${a}\\%`)}`], value: `${v}%` };
     }
     if (kind === "expr") {
@@ -50,13 +50,13 @@ export default [
       const right = m(`${mult}${w}`);
       return { stem: `Which expression represents the result of ${up ? "increasing" : "decreasing"} a positive quantity ${m(w)} by ${p}%?`,
         ...tmcq(right, [[m(`${rd(p / 100, 2)}${w}`), "found only the change, not the new amount"], [m(`${up ? rd(1 - p / 100, 2) : rd(1 + p / 100, 2)}${w}`), "used the opposite direction"],
-          [m(`${w} ${up ? "+" : "-"} ${p}`), "added the percent as a number"], [m(`${up ? 1 + p : Math.abs(1 - p)}${w}`), "forgot to convert the percent to a decimal"]]),
+          [m(`${w} ${up ? "+" : "-"} ${p}`), "added the percent as a number"], [m(`${up ? 1 + p : Math.abs(1 - p)}${w}`), "forgot to convert the percent to a decimal"], [m(`${p}${w}`), "used the percent as the multiplier"], [m(`\\frac{${w}}{${mult}}`), "divided by the multiplier"], [m(`${w} ${up ? "+" : "-"} ${rd(p / 100, 2)}`), "added the decimal instead of multiplying"]]),
         expl: `${up ? "Increasing" : "Decreasing"} by ${p}% means multiplying by ${m(`1 ${up ? "+" : "-"} ${rd(p / 100, 2)} = ${mult}`)}.`, steps: [`Write ${p}% as ${rd(p / 100, 2)}`, `Multiplier: ${m(`1 ${up ? "+" : "-"} ${rd(p / 100, 2)}`)}`] };
     }
     const base = r.int(30, 180) * 1000, p = r.pick([12, 18, 22, 29, 35, 41]), v = base * (1 + p / 100);
     const what = r.pick(["solar installer jobs in a state", "registered bicycles in a city", "visitors to a national park"]);
     return { stem: `There were ${num(base)} ${what} in 2015. This number is projected to increase by ${p}% from 2015 to 2025. Which of the following is the projected number for 2025?`,
-      ...nmcq(v, [[base + p * 100, "added the percent as hundreds"], [base * p / 100, "found only the increase"], [base * (1 - p / 100), "decreased instead of increased"], [base + p * 1000, "added the percent as thousands"]], (x) => num(Math.round(x))),
+      ...nmcq(v, [[base + p * 100, "added the percent as hundreds"], [base * p / 100, "found only the increase"], [base * (1 - p / 100), "decreased instead of increased"], [base + p * 1000, "added the percent as thousands"], [base / (1 - p / 100), "divided by 1 minus the percent"], [base * (1 + p / 100) ** 2, "applied the increase twice"], [base * (1 + p / 1000), "moved the decimal one place too far"]], (x) => num(Math.round(x))),
       expl: `${m(`${num(base)} \\times ${rd(1 + p / 100, 2)} = ${num(v)}`)}.`, steps: [`Multiplier for a ${p}% increase: ${rd(1 + p / 100, 2)}`, "Multiply"], value: Math.round(v) };
   },
 },
@@ -105,23 +105,23 @@ export default [
       // reverse: n increased by p% is R; find n
       const p = r.pick([4, 5, 6, 8, 10, 12, 15, 20, 25]), n = r.int(5, 80) * 20, R = rd(n * (1 + p / 100), 2);
       return { stem: `A number ${m("n")} is increased by ${p}%. If the result is ${num(R)}, what is the value of ${m("n")}?`,
-        ...nmcq(n, [[rd(R * (1 - p / 100), 2), "decreased the result by the same percent"], [R - p, "subtracted the percent as a number"], [rd(R * (1 + p / 100), 2), "increased the result again"], [R - 100, "subtracted 100"], [rd(R / p, 2), "divided by the percent"], [n + p, "arithmetic slip"]]),
+        ...nmcq(n, [[rd(R * (1 - p / 100), 2), "decreased the result by the same percent"], [R - p, "subtracted the percent as a number"], [rd(R * (1 + p / 100), 2), "increased the result again"], [R - 100, "subtracted 100"], [rd(R / p, 2), "divided by the percent"], [rd(R / (1 - p / 100), 2), "divided by 1 minus the percent"], [rd(R * p / 100, 2), "found the percent of the result"], [n + p, "arithmetic slip"]]),
         expl: `${m(`${rd(1 + p / 100, 2)}n = ${R}`)}, so ${m(`n = ${R} \\div ${rd(1 + p / 100, 2)} = ${n}`)}.`, steps: [`Write ${m(`${rd(1 + p / 100, 2)}n = ${R}`)}`, `Divide by ${rd(1 + p / 100, 2)}`], value: n };
     }
     // H: successive changes as a single percent change, or percent decrease from a table
     if (r.next() < 0.5) {
       const p = r.pick([10, 20, 25, 30, 40, 50]), q = r.pick([10, 20, 25, 30, 40, 50]), up = r.pick([true, false]);
       const f = (up ? 1 + p / 100 : 1 - p / 100) * (up ? 1 - q / 100 : 1 + q / 100), ch = rd((f - 1) * 100, 2);
-      const desc = (x) => (x >= 0 ? `A ${rd(x, 2)}% increase` : `A ${rd(-x, 2)}% decrease`);
+      const desc = (x) => (x === 0 ? "No change" : x >= 0 ? `A ${rd(x, 2)}% increase` : `A ${rd(-x, 2)}% decrease`);
       const naive = up ? p - q : q - p;
       return { stem: `The price of a share of stock ${up ? "increased" : "decreased"} by ${p}% on Monday. On Tuesday, the new price ${up ? "decreased" : "increased"} by ${q}%. Which of the following describes the overall change in price from the start of Monday to the end of Tuesday?`,
-        ...tmcq(ch === 0 ? "No change" : desc(ch), [[naive === 0 ? "No change" : desc(naive), "added and subtracted the percents"], [desc(-ch), "reversed the direction of the change"], [desc(p + q), "added both percents"], [desc(ch * 2), "doubled the change"], [desc(naive * 2 || 5), "arithmetic slip"]]),
+        ...tmcq(ch === 0 ? "No change" : desc(ch), [[naive === 0 ? "No change" : desc(naive), "added and subtracted the percents"], [desc(-ch), "reversed the direction of the change"], [desc(p + q), "added both percents"], [desc(ch * 2), "doubled the change"], [desc(Math.abs(p - q) || 5), "took the difference of the percents as an increase"], [desc(-(p + q)), "combined both changes as decreases"], [desc(-(Math.abs(p - q) || 5)), "took the difference of the percents as a decrease"], [desc(naive * 2 || 5), "arithmetic slip"]]),
         expl: `Multipliers: ${m(`${rd(up ? 1 + p / 100 : 1 - p / 100, 2)} \\times ${rd(up ? 1 - q / 100 : 1 + q / 100, 2)} = ${rd(f, 4)}`)}, so the overall change is ${ch >= 0 ? "+" : ""}${ch}%.`,
         steps: ["Turn each change into a multiplier", "Multiply the multipliers", "Compare to 1"] };
     }
     const old = r.int(10, 60) * 4, pct = r.pick([25, 40, 50, 60, 75]), nw = old * (1 - pct / 100), y1 = r.int(2003, 2010), y2 = y1 + r.int(2, 6);
     return { stem: `A town recorded ${old} millimeters of rainfall in ${y1} and ${nw} millimeters in ${y2}. What was the percent decrease in rainfall from ${y1} to ${y2}?`,
-      ...nmcq(pct, [[rd((old - nw) / nw * 100, 2), "divided the change by the new value"], [rd(nw / old * 100, 2), "gave the new value as a percent of the old"], [old - nw, "gave the change, not the percent"], [rd(old / nw * 100, 2), "divided old by new"], [100 - pct + 5, "arithmetic slip"], [pct / 2, "halved the change"]], (v) => `${rd(v, 2)}%`),
+      ...nmcq(pct, [[rd((old - nw) / nw * 100, 2), "divided the change by the new value"], [rd(nw / old * 100, 2), "gave the new value as a percent of the old"], [old - nw, "gave the change, not the percent"], [rd(old / nw * 100, 2), "divided old by new"], [rd(nw / old * 100, 2) === 100 - pct ? null : 100 - pct, "gave the remaining percent"], [rd((old - nw) / (old + nw) * 100, 2), "divided the change by the sum"], [100 - pct + 5, "arithmetic slip"], [pct / 2, "halved the change"]], (v) => `${rd(v, 2)}%`),
       expl: `${m(`\\frac{${old} - ${nw}}{${old}} \\times 100 = ${pct}`)}, a ${pct}% decrease.`, steps: ["Change = old − new", "Divide by the OLD value", "Multiply by 100"], value: `${pct}%` };
   },
 },

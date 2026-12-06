@@ -18,7 +18,7 @@ export default [
     if (kind === "width") {
       const L = r.int(6, 25), W = r.int(3, 20), A = L * W, u = r.pick(["centimeters", "inches", "meters"]);
       const wrong = distract(W, [[A - L, "subtracted instead of dividing"], [A / 2 - L, "treated the area as a perimeter"],
-        [Math.round(A / (2 * L)), "divided by twice the length"], [W + 2, "arithmetic slip"], [L + W, "added the dimensions"]]);
+        [Math.round(A / (2 * L)), "divided by twice the length"], [W + 2, "arithmetic slip"], [L + W, "added the dimensions"], [A * L, "multiplied instead of dividing"], [L, "assumed a square (width = length)"], [Math.round(Math.sqrt(A)), "took the square root of the area"]]);
       return { stem: `A rectangle has an area of ${N(A)} square ${u}. The length of the rectangle is ${m(L)} ${u}. What is the width, in ${u}, of the rectangle?`,
         ...mcq(N(W), wrong.map(([v, w]) => [N(v), w])),
         expl: `Area ${m("= \\ell w")}, so ${m(`w = \\frac{${A}}{${L}} = ${W}`)}.`,
@@ -26,7 +26,7 @@ export default [
     }
     const b = r.int(3, 14) * 2, h = r.int(3, 16), A = (b * h) / 2;
     const wrong = distract(A, [[b * h, "forgot the 1/2 in the triangle formula"], [b + h, "added base and height"],
-      [A / 2, "halved twice"], [2 * (b + h), "found a perimeter of a rectangle"], [A + b, "arithmetic slip"]]);
+      [A / 2, "halved twice"], [2 * (b + h), "found a perimeter of a rectangle"], [A + b, "arithmetic slip"], [(b + h) / 2, "averaged base and height"], [b * h * 2, "doubled instead of halving"], [Math.round((b * b) / 2), "used the base for both dimensions"], [(h * h) / 2 === A ? null : Math.round((h * h) / 2), "used the height for both dimensions"], [b * h / 3, "used 1/3 instead of 1/2"]].filter(([v]) => v != null && Number.isInteger(v)));
     const base = { stem: "", ...mcq(N(A), wrong.map(([v, w]) => [N(v), w])),
       expl: `${m(`A = \\frac{1}{2}bh = \\frac{1}{2}(${b})(${h}) = ${A}`)}.`,
       steps: ["Use the triangle area formula", `Multiply ${m(`\\frac{1}{2} \\cdot ${b} \\cdot ${h}`)}`], value: A };
@@ -85,7 +85,7 @@ export default [
     if (kind === "cyl") {
       const rad = r.int(2, 9), h = r.int(2, 15), V = rad * rad * h, useD = r.next() < 0.5;
       const wrong = distract(V, [[(2 * rad) ** 2 * h, "used the diameter as the radius"], [2 * rad * h, "used 2r instead of r squared"],
-        [rad * h, "forgot to square the radius"], [rad * rad * h * 2, "doubled the volume"], [V + rad, "arithmetic slip"]]);
+        [rad * h, "forgot to square the radius"], [rad * rad * h * 2, "doubled the volume"], [V + rad, "arithmetic slip"], [2 * rad * h + 2 * rad * rad, "found the surface area"], [rad * h * h, "squared the height instead of the radius"], [(rad * rad * h) / 3, "used the cone formula"], [rad * rad, "found the base area only"], [(4 * rad * rad * rad) / 3, "used the sphere formula"]].filter(([v]) => Number.isInteger(v)));
       return { stem: `A right circular cylinder has a ${useD ? `diameter of ${m(2 * rad)}` : `radius of ${m(rad)}`} centimeters and a height of ${m(h)} centimeters. What is the volume, in cubic centimeters, of the cylinder?`,
         ...mcq(PI(V), wrong.map(([v, w]) => [PI(v), w])),
         expl: `${useD ? `The radius is half the diameter: ${m(rad)}. ` : ""}${m(`V = \\pi r^2 h = \\pi(${rad})^2(${h}) = ${piTex(V)}`)}.`,
@@ -96,7 +96,7 @@ export default [
       const ask = useD ? `The volume of the cone is ${m("n\\pi")} cubic feet. What is the value of ${m("n")}?` : "What is the volume, in cubic feet, of the cone?";
       const wrap = useD ? (v) => N(v) : PI;
       const wrong = distract(V, [[rad * rad * h, "forgot the 1/3 (used the cylinder formula)"], [useD ? (4 * rad * rad * h) / 3 : 2 * rad * h / 3, useD ? "used the diameter as the radius" : "used 2r instead of r squared"],
-        [rad * h, "forgot to square the radius"], [(rad * rad * h) / 2, "used 1/2 instead of 1/3"], [V + 3, "arithmetic slip"]].filter(([v]) => Number.isInteger(v)));
+        [rad * h, "forgot to square the radius"], [(rad * rad * h) / 2, "used 1/2 instead of 1/3"], [V + 3, "arithmetic slip"], [rad * rad * h * 3, "multiplied by 3 instead of dividing"], [(rad * h * h) / 3, "squared the height instead of the radius"], [useD ? (2 * rad) ** 2 * h : (4 * rad * rad * h) / 3, useD ? "used the diameter without the 1/3" : "used the diameter as the radius"], [(rad * rad * rad) / 3 * 4, "used the sphere formula"], [rad * rad, "found the base area only"], [rad * rad * h / 6, "used 1/6 instead of 1/3"]].filter(([v]) => Number.isInteger(v)));
       return { stem: `A right circular cone has a height of ${m(h)} feet and a base with a ${useD ? `diameter of ${m(2 * rad)}` : `radius of ${m(rad)}`} feet. ${ask}`,
         ...mcq(wrap(V), wrong.map(([v, w]) => [wrap(v), w])),
         expl: `${useD ? `Radius ${m(`= ${2 * rad} \\div 2 = ${rad}`)}. ` : ""}${m(`V = \\frac{1}{3}\\pi r^2 h = \\frac{1}{3}\\pi(${rad})^2(${h}) = ${piTex(V)}`)}.`,
@@ -105,7 +105,7 @@ export default [
     if (kind === "circum") {
       const rad = r.int(2, 12), h = r.int(2, 12), V = rad * rad * h;
       const wrong = distract(V, [[(2 * rad) ** 2 * h, "used the circumference coefficient (the diameter) as the radius"], [2 * rad * h, "multiplied circumference by height (lateral area)"],
-        [rad * h, "forgot to square the radius"], [(rad * rad * h) / 2, "halved the volume"], [V * 2, "doubled the volume"]].filter(([v]) => Number.isInteger(v)));
+        [rad * h, "forgot to square the radius"], [(rad * rad * h) / 2, "halved the volume"], [V * 2, "doubled the volume"], [(rad * rad * h) / 3, "used the cone formula"], [2 * rad * h + 2 * rad * rad, "found the surface area"], [rad * rad, "found the base area only"], [rad * rad * h * 4, "used the diameter as the radius"], [rad * h * h, "squared the height instead of the radius"]].filter(([v, w]) => w && Number.isInteger(v)));
       return { stem: `The circumference of the base of a right circular cylinder is ${m(piTex(2 * rad))} meters, and the height of the cylinder is ${m(h)} meters. What is the volume, in cubic meters, of the cylinder?`,
         ...mcq(PI(V), wrong.map(([v, w]) => [PI(v), w])),
         expl: `${m(`2\\pi r = ${piTex(2 * rad)}`)}, so ${m(`r = ${rad}`)}. ${m(`V = \\pi r^2 h = \\pi(${rad * rad})(${h}) = ${piTex(V)}`)}.`,
@@ -113,7 +113,7 @@ export default [
     }
     const rad = 3 * r.int(1, 4), V = (4 * rad ** 3) / 3;
     const wrong = distract(V, [[4 * rad * rad, "used the surface area formula"], [rad ** 3, "left out the 4/3"],
-      [(4 * (2 * rad) ** 3) / 3, "used the diameter as the radius"], [(4 * rad * rad * rad) / 2, "used 4/2 instead of 4/3"], [3 * rad ** 3 / 4, "inverted the 4/3"]].filter(([v]) => Number.isInteger(v)));
+      [(4 * (2 * rad) ** 3) / 3, "used the diameter as the radius"], [(4 * rad * rad * rad) / 2, "used 4/2 instead of 4/3"], [3 * rad ** 3 / 4, "inverted the 4/3"], [(4 * rad * rad) / 3, "squared the radius instead of cubing it"], [(rad ** 3) / 3, "used 1/3 instead of 4/3"], [(4 * (2 * rad) ** 2) / 1, "used the surface area formula with the diameter"]].filter(([v]) => Number.isInteger(v)));
     return { stem: `A sphere has a diameter of ${m(2 * rad)} inches. What is the volume, in cubic inches, of the sphere?`,
       ...mcq(PI(V), wrong.map(([v, w]) => [PI(v), w])),
       expl: `Radius ${m(`= ${rad}`)}. ${m(`V = \\frac{4}{3}\\pi r^3 = \\frac{4}{3}\\pi(${rad ** 3}) = ${piTex(V)}`)}.`,
@@ -127,7 +127,7 @@ export default [
       const k = r.pick([2, 3, 4, 5]), solid = r.next() < 0.5;
       const A = solid ? r.int(2, 15) : r.int(4, 40), f = solid ? k ** 3 : k * k, ans = A * f;
       const wrong = distract(ans, [[A * k, "scaled by the linear factor only"], [solid ? A * k * k : A * k ** 3, solid ? "used the area factor k squared" : "used the volume factor k cubed"],
-        [A * 2 * k, "doubled the scale factor"], [A + k, "added the scale factor"], [A * (k + 1), "arithmetic slip"]]);
+        [A * 2 * k, "doubled the scale factor"], [A + k, "added the scale factor"], [A * (k + 1), "arithmetic slip"], [A * (solid ? 3 : 2) * k, solid ? "multiplied by 3 times the factor instead of cubing" : "multiplied by 2 times the factor instead of squaring"], [A + f, "added the scale factor's power"], [A, "thought the shape is similar so the measure is unchanged"]]);
       const stem = solid
         ? `A cube has a volume of ${m(A)} cubic centimeters. Each edge of the cube is multiplied by ${m(k)} to form a larger cube. What is the volume, in cubic centimeters, of the larger cube?`
         : `A rectangle has an area of ${m(A)} square inches. The length and the width of the rectangle are each multiplied by ${m(k)} to form a new rectangle. What is the area, in square inches, of the new rectangle?`;
@@ -140,7 +140,7 @@ export default [
       const [a, b] = r.pick([[2, fr(1, 2)], [3, fr(1, 3)], [2, fr(3, 1)], [3, fr(1, 2)], [2, fr(1, 4)], [3, fr(2, 1)]]);
       const V = b[1] * r.int(3, 20), bv = b[0] / b[1], ans = V * a * a * bv;
       const wrong = distract(ans, [[V * a * bv, "scaled the volume by the radius factor without squaring"], [V * a * a, "ignored the change in height"],
-        [V * a * a * bv * a, "cubed the radius factor"], [V * (a + bv), "added the factors"], [V * bv * bv * a, "squared the height factor instead"]].filter(([v]) => Number.isInteger(v)));
+        [V * a * a * bv * a, "cubed the radius factor"], [V * (a + bv), "added the factors"], [V * bv * bv * a, "squared the height factor instead"], [V, "thought the changes cancel out"], [V * a * bv * 2, "doubled the product of the factors"], [V * a * a / bv, "divided by the height factor instead of multiplying"]].filter(([v]) => Number.isInteger(v)));
       const hb = b[1] === 1 ? `${["", "", "twice", "three times"][b[0]]} the height` : b[0] === 1 && b[1] === 2 ? "half the height" : `${ftex(b) === "\\frac{1}{3}" ? "one-third" : "one-fourth"} the height`;
       return { stem: `The volume of right circular cylinder A is ${N(V)} cubic centimeters. What is the volume, in cubic centimeters, of a right circular cylinder with ${a === 2 ? "twice" : "three times"} the radius and ${hb} of cylinder A?`,
         ...mcq(N(ans), wrong.map(([v, w]) => [N(v), w])),
@@ -151,9 +151,9 @@ export default [
     const k = r.pick([2, 3, 4, 5]), Lsmall = r.int(4, 18), Lbig = Lsmall * k, Wsmall = r.int(2, Lsmall - 1);
     const Asmall = Lsmall * Wsmall, Abig = Asmall * k * k;
     const wrong = distract(Lsmall, [[Lbig / (k * k), "divided by the area ratio instead of its square root"], [Lbig * k, "multiplied instead of dividing"],
-      [Lbig - k * k, "subtracted the ratio"], [Lbig / 2, "assumed a factor of 2"], [Lsmall + 1, "arithmetic slip"], [Lsmall + 2, "arithmetic slip"]].filter(([v]) => Number.isInteger(v) && v > 0));
+      [Lbig - k * k, "subtracted the ratio"], [Lbig / 2, "assumed a factor of 2"], [Lsmall + 1, "arithmetic slip"], [Lsmall + 2, "arithmetic slip"], [Lbig, "thought similar figures have equal sides"], [Wsmall, "found the shorter side"], [Math.round(Math.sqrt(Asmall)), "took the square root of the small area"], [Lbig - k, "subtracted the length ratio instead of dividing"], [Math.round(Abig / Lbig), "found the shorter side of ABCD"]].filter(([v]) => Number.isInteger(v) && v > 0));
     return { stem: `Rectangle ${m("ABCD")} is similar to rectangle ${m("EFGH")}. The area of rectangle ${m("ABCD")} is ${N(Abig)} square inches, and the area of rectangle ${m("EFGH")} is ${N(Asmall)} square inches. The longest side of rectangle ${m("ABCD")} has length ${m(Lbig)} inches. What is the length, in inches, of the longest side of rectangle ${m("EFGH")}?`,
-      ...mcq(N(Lsmall), wrong.slice(0, 3).map(([v, w]) => [N(v), w])),
+      ...mcq(N(Lsmall), wrong.map(([v, w]) => [N(v), w])),
       expl: `Area ratio ${m(`\\frac{${Abig}}{${Asmall}} = ${k * k}`)}, so the length ratio is ${m(`\\sqrt{${k * k}} = ${k}`)}. ${m(`\\frac{${Lbig}}{${k}} = ${Lsmall}`)}.`,
       steps: ["Find the ratio of the areas", "Take the square root for the ratio of lengths", "Divide the longest side by that ratio"], value: Lsmall };
   },

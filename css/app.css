@@ -144,6 +144,7 @@ fieldset.dom legend { padding: 0 .3rem; } label.sk { display: block; padding: .1
 /* settings sections */
 .setsec { border: 1px solid var(--line); border-radius: 12px; padding: .6rem 1rem .8rem; margin: 1rem 0; }
 .setsec h3 { margin: .2rem 0 .5rem; }
+.acct { color: var(--mut); } #amsg.bad, p.bad { color: var(--bad); }
 
 /* ---------- dark mode ---------- */
 [data-theme=dark] { --ink:#e4e8f0; --mut:#9aa4b5; --line:#343b48; --blue:#7b93ff; --blue2:#25304f; --ok:#4cc38a; --bad:#ff7a70; --warn:#f0b04a; --bg:#1c2129; --card:#161a20; color-scheme: dark; }

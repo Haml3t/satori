@@ -12,7 +12,7 @@ const F = (n, d) => m(ftex(fr(n, d)));
 function fmcq(n, d, cands) {
   const key = (a, b) => { const f = fr(a, b); return `${f[0]}/${f[1]}`; };
   const seen = new Set([key(n, d)]), w = [];
-  for (const [a, b, why] of cands) { if (!b || a < 0) continue; const k = key(a, b); if (seen.has(k)) continue; seen.add(k); w.push([F(a, b), why]); if (w.length === 3) break; }
+  for (const [a, b, why] of cands) { if (!b || a < 0) continue; const k = key(a, b); if (seen.has(k)) continue; seen.add(k); w.push([F(a, b), why]); }   // all; factory picks 3
   if (w.length < 3) throw new Error("need 3 distractors");
   return { choices: [F(n, d), ...w.map((x) => x[0])], answer: 0, mistakes: Object.fromEntries(w.map((x, i) => [i + 1, x[1]])), value: n / d };
 }
@@ -42,20 +42,20 @@ export default [
         const T = r.pick([40, 50, 60, 80, 100, 120, 200]), p = r.pick([0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.6]), k = rd(T * p, 2);
         if (!Number.isInteger(k)) return this.gen(r, d);
         return { stem: `A bag contains a total of ${T} marbles. A marble is chosen at random from the bag. If the probability of choosing a blue marble is ${p}, how many marbles in the bag are blue?`,
-          ...nmcq(k, [[T - k, "found the marbles that are not blue"], [rd(p * 100, 0), "read the probability as a count"], [rd(T / (p * 100), 2), "divided instead of multiplying"], [k + 4, "arithmetic slip"]]),
+          ...nmcq(k, [[T - k, "found the marbles that are not blue"], [rd(p * 100, 0), "read the probability as a count"], [rd(T / (p * 100), 2), "divided instead of multiplying"], [rd(T / p, 0), "divided the total by the probability"], [rd(p * T / 10, 1), "moved the decimal one place too far"], [rd(T * (1 - p) / 2, 0), "split the non-blue marbles in half"], [k + 4, "arithmetic slip"]]),
           expl: `Blue marbles ${m(`= ${p} \\times ${T} = ${k}`)}.`, steps: ["P(blue) = blue ÷ total", "blue = P × total"], value: k };
       }
       const colors = r.shuffle(["red", "blue", "green", "yellow", "white", "orange"]).slice(0, 3), n = colors.map(() => r.int(2, 25)), T = n[0] + n[1] + n[2], k = r.int(0, 2);
       const intro = kind === "bag" ? `There are ${T} buttons in a jar: ${n[0]} ${colors[0]}, ${n[1]} ${colors[1]}, and ${n[2]} ${colors[2]}.` : `The table shows the number of buttons of each color in a jar.`;
       const passage = kind === "table" ? table(["Color", "Number"], [...colors.map((c, i) => [c[0].toUpperCase() + c.slice(1), n[i]]), ["Total", T]]) : "";
       return { passage, stem: `${intro} If one button is selected at random, what is the probability of selecting a ${colors[k]} button?`,
-        ...fmcq(n[k], T, [[n[k], T - n[k], "divided by the other buttons instead of the total"], [T - n[k], T, "found the probability of NOT that color"], [1, n[k], "inverted the count"], [n[(k + 1) % 3], T, "used the wrong color"], [n[k], T + n[k], "added the count to the total"], [n[k] + 1, T, "miscounted"]]),
+        ...fmcq(n[k], T, [[n[k], T - n[k], "divided by the other buttons instead of the total"], [T - n[k], T, "found the probability of NOT that color"], [1, n[k], "inverted the count"], [n[(k + 1) % 3], T, "used the wrong color"], [n[k], T + n[k], "added the count to the total"], [1, 3, "assumed each color is equally likely"], [n[k], 100, "read the count as a percent"], [n[k] + 1, T, "miscounted"]]),
         expl: `${m(`P = \\frac{${n[k]}}{${T}}`)}${fr(n[k], T)[1] !== T ? ` ${m(`= ${ftex(fr(n[k], T))}`)}` : ""}.`, steps: ["Count the favorable outcomes", "Divide by the total number of outcomes"] };
     }
     // M: conditional from a two-way table (given a row)
     const W = twoWay(r), i = r.int(0, W.S.rows.length - 1), j = r.int(0, W.S.cols.length - 1), a = W.g[i][j];
     return { passage: W.html, stem: `The table summarizes ${W.S.desc}. If ${/^[aeiou]/.test(W.S.unit) ? "an" : "a"} ${W.S.unit} ${W.S.rowW(W.S.rows[i])} is selected at random, what is the probability that the ${W.S.unit} is ${cp(W.S, W.S.cols[j])}?`,
-      ...fmcq(a, W.rt[i], [[a, W.ct[j], "divided by the column total instead of the row total"], [a, W.T, "divided by the grand total"], [W.rt[i], W.T, "found the probability of the row"], [W.rt[i] - a, W.rt[i], "found the complement within the row"], [a, W.rt[i] - a, "divided by the rest of the row instead of the row total"], [a + 1, W.rt[i], "misread the cell"]]),
+      ...fmcq(a, W.rt[i], [[a, W.ct[j], "divided by the column total instead of the row total"], [a, W.T, "divided by the grand total"], [W.rt[i], W.T, "found the probability of the row"], [W.rt[i] - a, W.rt[i], "found the complement within the row"], [a, W.rt[i] - a, "divided by the rest of the row instead of the row total"], [W.ct[j], W.T, "found the probability of the column"], [W.ct[j], W.rt[i], "used the column total as the numerator"], [a + 1, W.rt[i], "misread the cell"]]),
       expl: `Only the ${W.S.rows[i]} row counts: ${m(`\\frac{${a}}{${W.rt[i]}}`)}.`, steps: [`Restrict to the "${W.S.rows[i]}" row (total ${W.rt[i]})`, `Count the "${W.S.cols[j]}" cell (${a})`, "Divide"] };
   },
 },
@@ -108,7 +108,7 @@ export default [
     const W = twoWay(r, 3, 35), i = r.int(0, W.S.rows.length - 1), j = r.int(0, W.S.cols.length - 1), a = W.g[i][j];
     const colPhrase = cp(W.S, W.S.cols[j]);
     return { passage: W.html, stem: `The table summarizes ${W.S.desc}. One ${W.S.unit} will be selected at random. What is the probability of selecting ${/^[aeiou]/.test(W.S.unit) ? "an" : "a"} ${W.S.unit} ${W.S.rowW(W.S.rows[i])}, given that the ${W.S.unit} is ${colPhrase}?`,
-      ...fmcq(a, W.ct[j], [[a, W.rt[i], "used the row total (reversed the condition)"], [a, W.T, "used the grand total (found 'and', not 'given')"], [W.ct[j], W.T, "found the probability of the condition"], [W.ct[j] - a, W.ct[j], "found the complement within the column"], [a, W.ct[j] - a, "divided by the rest of the column instead of its total"], [a + 1, W.ct[j], "misread the cell"]]),
+      ...fmcq(a, W.ct[j], [[a, W.rt[i], "used the row total (reversed the condition)"], [a, W.T, "used the grand total (found 'and', not 'given')"], [W.ct[j], W.T, "found the probability of the condition"], [W.ct[j] - a, W.ct[j], "found the complement within the column"], [a, W.ct[j] - a, "divided by the rest of the column instead of its total"], [W.rt[i], W.T, "found the probability of the row"], [W.rt[i] - a, W.T - W.ct[j], "used the other column (reversed the condition)"], [a + 1, W.ct[j], "misread the cell"]]),
       expl: `Given ${W.S.cols[j]}: only that column counts (total ${W.ct[j]}). ${m(`P = \\frac{${a}}{${W.ct[j]}}`)}.`,
       steps: [`Denominator: the ${W.S.cols[j]} column total, ${W.ct[j]}`, `Numerator: the ${W.S.rows[i]} cell in that column, ${a}`] };
   },

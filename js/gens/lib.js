@@ -53,13 +53,15 @@ export function fcoef(f, v = "x") {
 
 // Build distinct distractor list: candidates are [value, mistakeLabel]; returns up to n distinct
 // from the right answer and each other (compare by key fn).
+// Returns ALL distinct named-mistake candidates (n is ignored); the factory picks 3 per item.
 export function distract(right, cands, n = 3, key = (v) => JSON.stringify(v)) {
+  if (typeof n === "function") { key = n; }
   const seen = new Set([key(right)]), out = [];
   for (const [v, why] of cands) {
     if (v == null || (typeof v === "number" && !Number.isFinite(v))) continue;
     if (Array.isArray(v) && v.some((x) => x == null || !Number.isFinite(x))) continue;
     const k = key(v); if (seen.has(k)) continue;
-    seen.add(k); out.push([v, why]); if (out.length === n) break;
+    seen.add(k); out.push([v, why]);
   }
   return out;
 }
@@ -68,9 +70,9 @@ export function distract(right, cands, n = 3, key = (v) => JSON.stringify(v)) {
 export function mcq(rightTex, wrong, extra = {}) {
   if (wrong.length < 3) throw new Error("need 3 distractors");
   return {
-    choices: [rightTex, ...wrong.slice(0, 3).map((w) => w[0])],
+    choices: [rightTex, ...wrong.map((w) => w[0])],
     answer: 0,
-    mistakes: Object.fromEntries(wrong.slice(0, 3).map((w, i) => [i + 1, w[1]])),
+    mistakes: Object.fromEntries(wrong.map((w, i) => [i + 1, w[1]])),
     ...extra,
   };
 }

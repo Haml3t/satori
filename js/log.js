@@ -3,9 +3,11 @@
 const Q = "satori.logq";
 let queue = (() => { try { return JSON.parse(localStorage.getItem(Q)) || []; } catch { return []; } })();
 let timer = null;
+let uid = null;                 // account id while signed in (set by account.js)
+export function setLogUser(id) { uid = id || null; }
 
 export function logEvent(st, kind, session, data) {
-  queue.push({ sid: st?.id, name: st?.name, kind, session, data, t: Date.now() });
+  queue.push({ sid: st?.id, name: st?.name, kind, session, data, t: Date.now(), ...(uid ? { uid } : {}) });
   if (queue.length > 500) queue = queue.slice(-500);
   localStorage.setItem(Q, JSON.stringify(queue));
   clearTimeout(timer); timer = setTimeout(flush, kind === "answer" ? 300 : 0);

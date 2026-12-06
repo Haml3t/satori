@@ -65,7 +65,7 @@ export default [
     if (d === "M") {
       const right = m(`y = ${lin(s, b)}`);
       return { passage: svg, stem: `The scatterplot shows the relationship between two variables, ${m("x")} and ${m("y")}. A line of best fit is also shown. Which of the following is an equation of the line of best fit?`,
-        ...tmcq(right, [[m(`y = ${lin(-s, b)}`), "slope sign wrong (check rising vs falling)"], [m(`y = ${lin(rd(1 / s, 3), b)}`), "used run over rise"], [m(`y = ${lin(s, b + P.ystep * 2)}`), "misread the y-intercept"], [m(`y = ${lin(rd(-1 / s, 3), b)}`), "used run over rise with the wrong sign"], [m(`y = ${lin(b, s)}`), "swapped the slope and the intercept"], [m(`y = ${lin(rd(2 * s, 3), b)}`), "misread the run on the x-axis"]]),
+        ...tmcq(right, [[m(`y = ${lin(-s, b)}`), "slope sign wrong (check rising vs falling)"], [m(`y = ${lin(rd(1 / s, 3), b)}`), "used run over rise"], [m(`y = ${lin(s, b + P.ystep * 2)}`), "misread the y-intercept"], [m(`y = ${lin(rd(-1 / s, 3), b)}`), "used run over rise with the wrong sign"], [m(`y = ${lin(b, s)}`), "swapped the slope and the intercept"], [m(`y = ${lin(rd(2 * s, 3), b)}`), "misread the run on the x-axis"], [m(`y = ${lin(-s, b + P.ystep * 2)}`), "wrong slope sign and misread intercept"], [m(`y = ${lin(rd(s / 2, 3), b)}`), "misread the rise on the y-axis"]]),
         expl: `The line crosses the y-axis at ${b} and ${sign > 0 ? "rises" : "falls"} ${P.ystep * P.dy} for every ${P.xstep * P.dx} to the right: slope ${m(`${s}`)}.`,
         steps: ["Read the y-intercept where the line meets the y-axis", "Pick two grid points on the line: slope = rise/run", "Check the sign: rising means positive"] };
     }
@@ -73,7 +73,7 @@ export default [
     const C2 = r.pick(CTX), sl = r.pick([12, 15, 23, 38, 45, 57, 64]) * (C2.per === "dollars" ? 0.1 : 1), k = r.pick([2, 3, 4, 5, 10]);
     const sl2 = rd(sl, 2), v = rd(sl2 * k, 2);
     return { stem: `A line of best fit for data relating ${C2.xs} (${m("x")}) to ${C2.ys} (${m("y")}) has a slope of approximately ${sl2}. Based on this estimate, by how much is ${C2.ys} predicted to increase for each increase of ${k} in ${C2.xs.replace(/, in [^,]+,/, "")}?`,
-      ...nmcq(v, [[sl2, "gave the change for a 1-unit increase"], [rd(sl2 / k, 2), "divided by the change instead of multiplying"], [rd(sl2 + k, 2), "added the change to the slope"], [rd(k / sl2, 3), "divided the change by the slope"]]),
+      ...nmcq(v, [[sl2, "gave the change for a 1-unit increase"], [rd(sl2 / k, 2), "divided by the change instead of multiplying"], [rd(sl2 + k, 2), "added the change to the slope"], [rd(k / sl2, 3), "divided the change by the slope"], [rd(sl2 * (k + 1), 2), "counted one extra unit"], [rd(sl2 * k * 2, 2), "doubled the predicted change"], [rd(sl2 - k, 2), "subtracted the change from the slope"]]),
       expl: `Slope ${sl2} means ${sl2} ${C2.per} per 1 unit of ${m("x")}; for ${k} units: ${m(`${k} \\times ${sl2} = ${v}`)}.`,
       steps: ["Slope = predicted change in y per 1 unit of x", `Multiply by ${k}`], value: v };
   },
@@ -96,41 +96,62 @@ export default [
       return { stem: `The equation ${eq} models ${S.y}, ${m("y")}, in terms of ${S.x}, ${m("x")}. Which of the following is the best interpretation of the number ${Math.abs(S.b)} in this context?`,
         ...tmcq(right, [[`The predicted ${S.n} when ${m("x = 0")} is ${val(Math.abs(S.b))}.`, "confused the slope with the intercept"],
           [`For each additional ${S.xs}, the predicted ${S.n} is ${val(Math.abs(S.b))}.`, "read the rate as a total"],
-          [`For each additional ${S.xs}, the predicted ${S.n} ${up ? "decreases" : "increases"} by ${val(Math.abs(S.b))}.`, "missed the sign of the slope"]]),
+          [`For each additional ${S.xs}, the predicted ${S.n} ${up ? "decreases" : "increases"} by ${val(Math.abs(S.b))}.`, "missed the sign of the slope"],
+          [`The predicted ${S.n} when ${m("x = 0")} is ${val(S.a)}, which increases by ${val(Math.abs(S.b))} in total.`, "mixed the intercept and slope into one total"],
+          [`For each additional ${S.xs}, the predicted ${S.n} ${up ? "increases" : "decreases"} by ${Math.abs(S.b)} percent.`, "read a constant change as a percent change"],
+          [`It takes ${Math.abs(S.b)} ${S.xs}s for the predicted ${S.n} to ${up ? "increase" : "decrease"} by 1 ${S.mon ? "dollar" : S.u.replace(/s$/, "")}.`, "inverted the rate (x per y instead of y per x)"]]),
         expl: `${Math.abs(S.b)} is the coefficient of ${m("x")} (the slope): the change in ${m("y")} per one ${S.xs}. The sign ${up ? "+" : "−"} means ${up ? "increase" : "decrease"}.`,
         steps: ["Identify the coefficient of x as the rate of change", "Check the sign for direction", "Say 'predicted' because it is a model"] };
     }
     if (!askSlope) {
       const right = `The ${S.n} when ${m("x = 0")}`;
       return { stem: `The equation ${eq} models ${S.y}, ${m("y")}, in terms of ${S.x}, ${m("x")}. What does the number ${S.a} represent in this model?`,
-        ...tmcq(right, [[`The change in the ${S.n} per ${S.xs}`, "confused the intercept with the slope"], [`The value of ${m("x")} when ${m("y = 0")}`, "confused the y-intercept with the x-intercept"], [`The total change over all ${S.xs}s`, "read the intercept as a total"]]),
+        ...tmcq(right, [[`The change in the ${S.n} per ${S.xs}`, "confused the intercept with the slope"], [`The value of ${m("x")} when ${m("y = 0")}`, "confused the y-intercept with the x-intercept"], [`The total change over all ${S.xs}s`, "read the intercept as a total"],
+          [`The ${S.n} after 1 ${S.xs}`, "evaluated at x = 1 instead of x = 0"], [`The greatest possible ${S.n}`, "assumed the starting value is a maximum"], [`The number of ${S.xs}s until the ${S.n} ${up ? "doubles" : "reaches 0"}`, "treated the constant as a time"]]),
         expl: `When ${m("x = 0")}, ${m(`y = ${S.a}`)}: the starting value.`, steps: ["Set x = 0", "The constant term is the starting value"] };
     }
     const right = `${up ? "Increase" : "Decrease"} of ${val(Math.abs(S.b))} per ${S.xs}`;
     return { stem: `The equation ${eq} models ${S.y}, ${m("y")}, in terms of ${S.x}, ${m("x")}. According to the model, how does the ${S.n} change as ${m("x")} increases by 1?`,
-      ...tmcq(right, [[`${up ? "Decrease" : "Increase"} of ${val(Math.abs(S.b))} per ${S.xs}`, "missed the sign of the slope"], [`${up ? "Increase" : "Decrease"} of ${val(S.a)} per ${S.xs}`, "used the intercept as the rate"], [`${up ? "Increase" : "Decrease"} of ${val(rd(S.a + S.b, 2))} per ${S.xs}`, "computed y at x = 1 instead of the change"], [`${up ? "Decrease" : "Increase"} of ${val(S.a)} per ${S.xs}`, "used the intercept with the wrong sign"], [`${up ? "Increase" : "Decrease"} of ${val(rd(Math.abs(S.b) * 10, 2))} per ${S.xs}`, "place-value slip"]]),
+      ...tmcq(right, [[`${up ? "Decrease" : "Increase"} of ${val(Math.abs(S.b))} per ${S.xs}`, "missed the sign of the slope"], [`${up ? "Increase" : "Decrease"} of ${val(S.a)} per ${S.xs}`, "used the intercept as the rate"], [`${up ? "Increase" : "Decrease"} of ${val(rd(S.a + S.b, 2))} per ${S.xs}`, "computed y at x = 1 instead of the change"], [`${up ? "Decrease" : "Increase"} of ${val(S.a)} per ${S.xs}`, "used the intercept with the wrong sign"], [`${up ? "Increase" : "Decrease"} of ${val(rd(Math.abs(S.b) * 10, 2))} per ${S.xs}`, "place-value slip"], [`${up ? "Increase" : "Decrease"} of ${val(rd(Math.abs(S.b) * 2, 2))} per ${S.xs}`, "counted the change over 2 units"], [`${up ? "Increase" : "Decrease"} of ${rd(Math.abs(S.b) / S.a * 100, 1)}% per ${S.xs}`, "read the constant change as a percent of the starting value"], [`No change per ${S.xs}`, "thought the starting value stays fixed"]]),
       expl: `The slope is ${S.b}: each 1-unit increase in ${m("x")} changes ${m("y")} by ${S.b}.`, steps: ["Find the coefficient of x", "Read its sign"] };
   },
 },
 {
   id: "Q.two.growth", skill: "Q.two", fmt: "mcq", diffs: ["E", "M", "H"], tags: ["linear-vs-exponential", "table"],
   gen(r, d) {
+    if (d === "E" && r.next() < 0.5) {
+      // E: verbal description of a situation -> type of function (no table)
+      const c = r.pick([
+        ["A tank drains at a constant rate of %a gallons per minute.", "Decreasing linear"], ["A savings account balance grows by %p% each year.", "Increasing exponential"],
+        ["A plant grows %a centimeters each week.", "Increasing linear"], ["The value of a car decreases by %p% each year.", "Decreasing exponential"],
+        ["An airplane descends at a constant rate of %b feet per minute.", "Decreasing linear"], ["A bacteria population doubles every %a hours.", "Increasing exponential"],
+        ["A runner's distance from the finish line decreases by %a meters every second.", "Decreasing linear"], ["The mass of a sample of a substance decreases by half every %a days.", "Decreasing exponential"]]);
+      const txt = c[0].replace("%a", r.int(2, 9)).replace("%p", r.pick([3, 5, 8, 12, 20])).replace("%b", r.int(3, 9) * 100);
+      const all = ["Increasing linear", "Decreasing linear", "Increasing exponential", "Decreasing exponential"];
+      const why = (k) => (k.split(" ")[0] !== c[1].split(" ")[0] ? (k.split(" ")[1] !== c[1].split(" ")[1] ? "mixed up both the direction and the type" : "mixed up increasing and decreasing") : c[1].endsWith("linear") ? "treated a constant amount of change as a percent change" : "treated a percent change as a constant amount");
+      return { stem: `${txt} Which of the following best describes the relationship between the quantity and time?`,
+        ...tmcq(c[1], [...all.filter((k) => k !== c[1]).map((k) => [k, why(k)]), ["Neither linear nor exponential", "did not recognize a constant rate or a constant percent change"], ["Constant", "confused a constant rate of change with a constant quantity"]]),
+        expl: c[1].endsWith("linear") ? "The quantity changes by the same AMOUNT each time unit: linear." : "The quantity changes by the same PERCENT (factor) each time unit: exponential.",
+        steps: ["Same amount each step: linear; same factor each step: exponential", "Increasing or decreasing?"] };
+    }
     if (d === "E" || d === "M") {
       const kind = r.pick(["inc-lin", "dec-lin", "inc-exp", "dec-exp"]);
       const x0 = r.int(-1, 1), xs = [x0, x0 + 1, x0 + 2, x0 + 3];
-      const a = r.int(6, 40), s = r.int(2, 9), b = r.pick([2, 3]);
+      // M uses messier numbers: exponential factors 1.5 / 0.5-type and linear steps that look multiplicative at first
+      const a = r.int(6, 40), s = d === "M" ? r.int(5, 30) : r.int(2, 9), b = d === "M" ? r.pick([1.5, 2.5, 3, 4]) : r.pick([2, 3]);
       let ys;
       if (kind === "inc-lin") ys = xs.map((_, i) => a + s * i);
-      if (kind === "dec-lin") ys = xs.map((_, i) => a + 30 - s * i);
-      const c0 = r.int(1, 6);
-      if (kind === "inc-exp") ys = xs.map((_, i) => c0 * b ** i);
-      if (kind === "dec-exp") ys = xs.map((_, i) => c0 * b ** (3 - i));
+      if (kind === "dec-lin") ys = xs.map((_, i) => a + 3 * s - s * i);
+      const c0 = d === "M" ? r.pick([8, 16, 32]) : r.int(1, 6);
+      if (kind === "inc-exp") ys = xs.map((_, i) => rd(c0 * b ** i, 2));
+      if (kind === "dec-exp") ys = xs.map((_, i) => rd(c0 * b ** (3 - i), 2));
       const tbl = table([m("x"), m("f(x)")], xs.map((x, i) => [m(x), m(ys[i])]));
       const names = { "inc-lin": "Increasing linear", "dec-lin": "Decreasing linear", "inc-exp": "Increasing exponential", "dec-exp": "Decreasing exponential" };
-      const why = { "inc-lin": "assumed increasing means linear", "dec-lin": "mixed up direction", "inc-exp": "assumed any increase is exponential", "dec-exp": "mixed up direction and type" };
+      const why = (k) => (k.slice(0, 3) !== kind.slice(0, 3) ? (k.slice(4) !== kind.slice(4) ? "mixed up both direction and type" : "mixed up increasing and decreasing") : kind.endsWith("lin") ? "assumed the outputs grow by a constant factor without checking differences" : "checked only that the outputs change, not that the differences are equal");
+      const extra = [["Neither linear nor exponential", "did not test differences and ratios"], [kind.endsWith("lin") ? "Constant" : "Linear with a slope of " + rd(ys[1] - ys[0], 2), kind.endsWith("lin") ? "confused a constant rate with a constant output" : "used only the first difference as a slope"]];
       return { passage: tbl, stem: `The table shows selected values of function ${m("f")}. Which of the following is the best description of function ${m("f")}?`,
-        ...tmcq(names[kind], Object.keys(names).filter((k) => k !== kind).map((k) => [names[k], why[k]])),
-        expl: kind.endsWith("lin") ? `Each step adds the same amount (${ys[1] - ys[0]}): linear.` : `Each step multiplies by the same factor (${rd(ys[1] / ys[0], 3)}): exponential.`,
+        ...tmcq(names[kind], [...Object.keys(names).filter((k) => k !== kind).map((k) => [names[k], why(k)]), ...extra]),
+        expl: kind.endsWith("lin") ? `Each step adds the same amount (${rd(ys[1] - ys[0], 2)}): linear.` : `Each step multiplies by the same factor (${rd(ys[1] / ys[0], 3)}): exponential.`,
         steps: ["Check differences between consecutive outputs", "Equal differences: linear; equal ratios: exponential", "Increasing or decreasing?"] };
     }
     // H: account A grows p% compounded yearly on P1 vs account B adds fixed c per year
@@ -144,7 +165,9 @@ export default [
         [ahead ? "Account A earns less money per year than Account B at first, but eventually earns more per year." : "Account A earns more money per year than Account B, and the yearly amount A earns keeps growing.", "compared the first year incorrectly"],
         ["Account A always earns less money per year than Account B.", "compared starting balances instead of yearly growth"],
         ["Both accounts earn the same amount of money every year.", "thought percent and fixed growth are equivalent"],
-        ["Account A earns more money per year at first, but eventually earns less per year than Account B.", "thought exponential growth slows down"]]),
+        ["Account A earns more money per year at first, but eventually earns less per year than Account B.", "thought exponential growth slows down"],
+        ["Account B always earns the same percent of its balance each year as Account A.", "confused a fixed amount with a fixed percent"],
+        ["Account A earns the same amount of money every year.", "thought compound interest pays a fixed amount"]]),
       expl: `Year 1: A earns ${m(`${p / 100} \\times ${P1} = ${first}`)} dollars, B earns ${c}. A's yearly earnings grow (exponential); B's stay ${c} (linear). Exponential growth eventually wins.`,
       steps: ["Compute first-year earnings for each", "Percent growth: earnings grow each year", "Fixed growth: earnings stay constant"] };
   },
