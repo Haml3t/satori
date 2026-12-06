@@ -6,6 +6,7 @@
 //     scaling radius/height, similar figures (area ratio -> length ratio), tilted rectangle in the plane
 import { fr, ftex, m, distract, mcq, num } from "./lib.js";
 import { fit, centroid, poly, dashed, rightMark, sideLabel, fig, text, piTex, polyLabels } from "./geo.js";
+import { AV } from "./S.gaps.js";   // coverage-gap templates
 
 const N = (v) => (Math.abs(v) >= 1000 ? num(v) : m(v));           // choice text for a number
 const PI = (k) => m(piTex(k));                                       // choice text for k*pi
@@ -184,4 +185,5 @@ export default [
       steps: ["Find two adjacent side lengths with the distance formula", "Multiply them", "Simplify the radicals"] };
   },
 },
+...AV,
 ];

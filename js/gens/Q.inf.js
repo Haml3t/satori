@@ -8,6 +8,7 @@
 //     expected winning margin in an election from a poll
 import { m, num, money } from "./lib.js";
 import { nmcq, tmcq, table, rd } from "./Q.svg.js";
+import { INF } from "./Q.gaps.js";   // coverage-gap templates
 
 // scenario parts (combine for variety)
 const POP = [
@@ -132,4 +133,5 @@ export default [
       steps: ["Total each candidate's column", "Lead as a fraction of the sample", "Scale to the number of voters"] };
   },
 },
+...INF,
 ];

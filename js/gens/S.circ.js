@@ -6,6 +6,7 @@
 //  H: completing the square for center/radius, radius-scaled circle equation, interior points, sector area
 import { fr, ftex, fstr, m, num, distract, mcq } from "./lib.js";
 import { svg, NOTE, circ, seg, dot, text, piTex } from "./geo.js";
+import { CIRC } from "./S.gaps.js";   // coverage-gap templates
 
 const PI = (k) => m(piTex(k));
 const sq = (v, h) => (h === 0 ? `${v}^2` : `(${v} ${h > 0 ? "-" : "+"} ${Math.abs(h)})^2`);   // (x - h)^2
@@ -280,4 +281,5 @@ export default [
       steps: [scale === 1 ? "Group x- and y-terms" : `Divide every term by ${scale}`, "Complete the square in x and in y", "Read r² and take the square root"] };
   },
 },
+...CIRC,
 ];

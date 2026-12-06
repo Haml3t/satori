@@ -2,6 +2,7 @@
 // elimination for x, y or x+y (M); word problems (wire cut, two prices); infinitely many / no solution
 // constants (H).
 import { fr, ftex, fstr, lin, lin2, coef, m, distract, mcq, money } from "./lib.js";
+import more from "./H.sys.more.js";
 const sys = (e1, e2) => `$\\begin{aligned} ${e1} \\\\ ${e2} \\end{aligned}$`;
 
 export default [
@@ -82,4 +83,5 @@ export default [
       steps: ["Find the scale factor between the x-terms", "Scale the y-coefficient", "Check constants differ"], value: ans };
   },
 },
+...more,
 ];

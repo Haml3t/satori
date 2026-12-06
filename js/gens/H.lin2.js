@@ -1,6 +1,7 @@
 // Linear equations in two variables. Survey patterns: substitute one value (E); interpret a coefficient
 // in ax+by=c context; slope of ax+by=c; parallel/perpendicular slope (M/H); equation from a table.
 import { fr, ftex, fstr, lin, lin2, coef, m, distract, mcq, num, money } from "./lib.js";
+import more from "./H.lin2.more.js";
 
 export default [
 {
@@ -98,4 +99,5 @@ export default [
       steps: ["Compute the slope from two rows", "Find the intercept", "Write the equation"], value: right };
   },
 },
+...more,
 ];

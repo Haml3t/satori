@@ -6,6 +6,7 @@
 //     conditional probability; built-from-words two-way counts (rows of trees, etc.)
 import { fr, ftex, m, num, gcd } from "./lib.js";
 import { nmcq, tmcq, table, fracAccept, fracFits, rd } from "./Q.svg.js";
+import { PROB } from "./Q.gaps.js";   // coverage-gap templates
 
 const F = (n, d) => m(ftex(fr(n, d)));
 // MCQ with fraction choices; cands [n, d, why]
@@ -113,4 +114,5 @@ export default [
       steps: [`Denominator: the ${W.S.cols[j]} column total, ${W.ct[j]}`, `Numerator: the ${W.S.rows[i]} cell in that column, ${a}`] };
   },
 },
+...PROB,
 ];

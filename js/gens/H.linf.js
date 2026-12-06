@@ -2,6 +2,7 @@
 // equation from two points / slope+point / f(a),f(b); interpret slope or intercept in context;
 // H: piecewise-ish rental ("first day then each additional"), shifted graph.
 import { fr, sfr, ftex, fstr, lin, coef, m, distract, mcq, money } from "./lib.js";
+import more from "./H.linf.more.js";
 
 const fmtLine = (a, b, f = "f") => m(`${f}(x) = ${lin(a, b)}`);
 const fmtLineF = (sl, b, f = "f") => m(`${f}(x) = ${sl[1] === 1 ? lin(sl[0], b) : `${ftex(sl)}x ${b < 0 ? "-" : "+"} ${Math.abs(b)}`}`);
@@ -159,4 +160,5 @@ export default [
       steps: ["Write first day + additional days × rate", "Expand and simplify"], value: right };
   },
 },
+...more,
 ];

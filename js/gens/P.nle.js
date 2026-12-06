@@ -3,6 +3,7 @@
 // radical and rational equations (extraneous roots); line-parabola system intersections (H); absolute value.
 import { m, distract, mcq, fr, ftex, fstr } from "./lib.js";
 import { poly, fac, pmul, sg } from "./alg.js";
+import more from "./P.nle.more.js";
 
 export default [
 {
@@ -139,4 +140,5 @@ export default [
       expl: `Solutions ${s1} and ${s2}; sum ${m(`= ${s1 + s2}`)}.`, steps: ["Split into two cases (±)", "Solve each case", "Add"] };
   },
 },
+...more,
 ];

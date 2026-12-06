@@ -3,6 +3,7 @@
 // and rational exponents; combine rational expressions; "which is equivalent" with a constant to find (H).
 import { m, distract, mcq, gcd } from "./lib.js";
 import { poly, fac, pmul, padd } from "./alg.js";
+import more from "./P.eqx.more.js";
 
 const key = (s) => s;
 // drop ^{1} and y^{0}
@@ -144,4 +145,5 @@ export default [
       steps: ["Find the common denominator", "Rewrite each fraction over it", "Add the numerators"], value: m(right) };
   },
 },
+...more,
 ];

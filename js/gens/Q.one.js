@@ -7,6 +7,7 @@
 //     effect of an outlier on mean vs median (dot plot), compare means of two frequency tables
 import { m, num } from "./lib.js";
 import { nmcq, tmcq, table, dotplot, bars, mean, median, range, sum, rd } from "./Q.svg.js";
+import { ONE } from "./Q.gaps.js";   // coverage-gap templates
 
 const fmt = (v) => num(rd(v, 2));
 const CTX = [
@@ -175,4 +176,5 @@ export default [
       steps: [`Median position: ${m(`\\frac{${N} + 1}{2} = ${pos}`)}`, "Add frequencies from the top until you pass that position"], value: right };
   },
 },
+...ONE,
 ];

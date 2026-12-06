@@ -4,6 +4,7 @@
 //  M: fractional coefficients on a repeated group; value of a grouped expression; infinitely-many constant
 //  H: number of solutions; constant that makes no solution; decimals; distribute-then-solve
 import { fr, sfr, ftex, fstr, lin, coef, m, distract, mcq, num, money } from "./lib.js";
+import more from "./H.lin1.more.js";
 
 export default [
 {
@@ -216,4 +217,5 @@ export default [
       steps: ["Write the equation", "Subtract the fee", "Divide by the hourly rate"] };
   },
 },
+...more,
 ];

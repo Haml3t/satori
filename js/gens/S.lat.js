@@ -5,6 +5,7 @@
 //  H: transversal with algebraic angle measures and sums, polygon interior angles, similar triangles inside a triangle
 import { fr, ftex, fstr, m, distract, mcq } from "./lib.js";
 import { fit, seg, text, fig, triFig, lab, dot, angleLabel } from "./geo.js";
+import LAT2 from "./S.lat2.js";   // coverage-gap templates: sufficiency I/II/III, dilation angles, bow-tie
 
 const D = (v) => m(`${v}^\\circ`);
 
@@ -245,5 +246,6 @@ export default [
       steps: ["Base angles of the isosceles triangle are equal: (180 − apex)/2", "Angle CAD is exterior to triangle ABC", "Exterior angle = sum of the two remote interior angles"] };
   },
 },
+...LAT2,
 ];
 void fstr; void dot;

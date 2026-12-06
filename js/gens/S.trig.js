@@ -7,6 +7,7 @@
 //     as a radical expression, square inscribed in a circle, radians <-> degrees
 import { fr, sfr, ftex, fstr, m, distract, mcq } from "./lib.js";
 import { triFig, rightTriPts, sqrtTex, surd } from "./geo.js";
+import { TRIG } from "./S.gaps.js";   // coverage-gap templates
 
 const TRIPLES = [[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25], [20, 21, 29], [9, 40, 41], [12, 35, 37], [11, 60, 61]];
 const F = (n, d) => m(ftex(fr(n, d)));
@@ -288,5 +289,6 @@ export default [
       steps: ["Find the missing leg with the Pythagorean theorem", "tan P = opposite / adjacent", "Reduce"] };
   },
 },
+...TRIG,
 ];
 void surd;

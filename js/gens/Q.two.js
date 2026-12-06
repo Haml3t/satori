@@ -7,6 +7,7 @@
 //     linear vs exponential growth comparison
 import { m, num, money, lin } from "./lib.js";
 import { nmcq, tmcq, table, scatter, rd } from "./Q.svg.js";
+import { TWO } from "./Q.gaps.js";   // coverage-gap templates
 
 const CTX = [
   { x: "Temperature (°C)", y: "Number of visitors", xs: "the average temperature, in degrees Celsius,", ys: "the number of visitors to a beach", per: "visitors" },
@@ -172,4 +173,5 @@ export default [
       steps: ["Compute first-year earnings for each", "Percent growth: earnings grow each year", "Fixed growth: earnings stay constant"] };
   },
 },
+...TWO,
 ];

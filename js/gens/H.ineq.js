@@ -2,6 +2,7 @@
 // translate "at least / no more than" into an inequality; "x is at most k less than c times y";
 // point/table satisfies inequality (M); constant from solution set (H).
 import { fr, ftex, fstr, lin, lin2, coef, m, distract, mcq, money, num } from "./lib.js";
+import more from "./H.ineq.more.js";
 
 export default [
 {
@@ -86,4 +87,5 @@ export default [
       steps: ["Isolate the ax term", "Note the direction flip means a < 0", "Match the boundary value"] };
   },
 },
+...more,
 ];

@@ -3,6 +3,7 @@
 // percent change per period); function composition / transformation (shift); exponential vs. given value.
 import { m, distract, mcq, money, num } from "./lib.js";
 import { poly, fac, pmul, sg } from "./alg.js";
+import more from "./P.nlf.more.js";
 
 export default [
 {
@@ -127,4 +128,5 @@ export default [
       steps: ["Substitute (x - s) for every x", "Expand the square", "Add the vertical shift and combine"], value: m(`g(x) = ${poly(G)}`) };
   },
 },
+...more,
 ];
