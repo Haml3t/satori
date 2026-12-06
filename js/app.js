@@ -96,7 +96,7 @@ function dashboard() {
     </section>
     <section class="actions">
       ${hasDiag ? "" : `<button class="btn primary xl" data-go="diagnostic">Take the diagnostic<small>2 adaptive modules · 22 questions · 35 min each</small></button>`}
-      <button class="btn ${hasDiag ? "primary" : ""} xl" data-go="focus">Focus set<small>10 questions on ${pri.slice(0, 3).map((p) => esc(SKILLS[p.skill].name.split(" ").slice(0, 3).join(" "))).join(", ")}</small></button>
+      <button class="btn ${hasDiag ? "primary" : ""} xl" data-go="focus">Recommended set<small>10 questions picked for you: ${pri.slice(0, 3).map((p) => esc(SKILLS[p.skill].name.split(":")[0].split(" in ")[0])).join(", ")} + review · difficulty matched to your level</small></button>
       <button class="btn xl" id="custombtn">Build your own set<small>pick topics, difficulty and length</small></button>
       <button class="btn xl" data-go="wide">Mixed review<small>15 questions from every area</small></button>
       <button class="btn xl ${suggestFull ? "primary" : ""}" data-go="full">Full math section${suggestFull ? " (due)" : ""}<small>Bluebook format, adaptive, timed</small></button>
@@ -111,7 +111,7 @@ function dashboard() {
     <p class="small muted"><a href="#" id="browse">Browse question generators</a> · <a href="#" id="exp">Export progress</a></p>
   </div>`;
   app.querySelectorAll("[data-go]").forEach((b) => b.onclick = () => go("startTest", b.dataset.go));
-  app.querySelectorAll("[data-focus]").forEach((b) => b.onclick = () => go("startTest", "skill", b.dataset.focus));
+  app.querySelectorAll("[data-focus]").forEach((b) => b.onclick = () => go("custom", { skills: [b.dataset.focus], auto: true, n: 10 }));
   app.querySelectorAll(".hist").forEach((a) => a.onclick = (e) => { e.preventDefault(); const ses = st.sessions.find((x) => x.id === a.dataset.sid); if (ses?.snapshot) go("results", ses); });
   $("#custombtn").onclick = () => go("custom");
   $("#switch").onclick = (e) => { e.preventDefault(); go("home"); };
@@ -126,9 +126,10 @@ function startTest(kind, skill) {
   const st = S.current(); const seed = `${st.id}:${Date.now()}`;
   const adaptive = kind === "diagnostic" || kind === "full";
   let items, title, minutes;
-  if (kind === "custom") { items = buildCustom(seed, skill.skills, skill.diffs, skill.n); title = "Custom set"; minutes = 0; }
+  if (kind === "custom") { items = buildCustom(seed, skill.skills, skill.diffs, skill.n, skill.auto ? (k) => M.skillState(st, k).theta : null);
+    title = skill.skills.length === 1 ? SKILLS[skill.skills[0]].name : "Custom set"; minutes = 0; }
   else if (adaptive) { items = buildModule(seed + ":m1", { mix: MIX.route }); title = "Section 2, Module 1: Math"; minutes = 35; }
-  else if (kind === "focus") { items = buildFocus(seed, M.priorities(st), 10, (k) => M.skillState(st, k).theta); title = "Focus set"; minutes = 0; }
+  else if (kind === "focus") { items = buildFocus(seed, M.priorities(st), 10, (k) => M.skillState(st, k).theta); title = "Recommended set"; minutes = 0; }
   else if (kind === "wide") { items = buildModule(seed, { n: 15, mix: MIX.route }); title = "Mixed review"; minutes = 0; }
   else { // one skill, 10 questions pitched at the student's level
     items = buildFocus(seed, [{ skill }, { skill }, { skill }, { skill }], 10, () => M.skillState(st, skill).theta);
@@ -356,9 +357,9 @@ function results(ses) {
 }
 
 // ---------- custom set builder ----------
-function custom() {
+function custom(preset) {
   const st = S.current();
-  const last = st.lastCustom || { skills: [], diffs: ["E", "M", "H"], n: 10 };
+  const last = { skills: [], diffs: ["E", "M", "H"], n: 10, auto: false, ...(st.lastCustom || {}), ...(preset || {}) };
   const n = (k) => M.skillState(st, k).n;
   app.innerHTML = `<div class="page narrow"><h1 class="brand">Build your own set</h1>
     <form id="cf">
@@ -367,7 +368,8 @@ function custom() {
         ${skillsIn(d).map((k) => `<label class="sk"><input type="checkbox" name="sk" value="${k}" data-d="${d}" ${last.skills.includes(k) ? "checked" : ""}> ${esc(SKILLS[k].name)}
           <span class="small muted">${coveredSkills().includes(k) ? "" : "(fixed bank only)"} ${n(k) ? `· mastery ${M.mastery(st, k)}` : ""}</span></label>`).join("")}</fieldset>`).join("")}
       <h3>Difficulty</h3>
-      <p>${["E", "M", "H"].map((d) => `<label class="chip"><input type="checkbox" name="df" value="${d}" ${last.diffs.includes(d) ? "checked" : ""}> ${DIFF_NAME[d]}</label>`).join(" ")}</p>
+      <p><label class="chip"><input type="checkbox" name="auto" id="auto" ${last.auto ? "checked" : ""}> Auto (matched to my level)</label>
+        ${["E", "M", "H"].map((d) => `<label class="chip"><input type="checkbox" name="df" value="${d}" ${last.diffs.includes(d) ? "checked" : ""}> ${DIFF_NAME[d]}</label>`).join(" ")}</p>
       <h3>How many questions</h3>
       <p><input type="number" name="n" min="1" max="44" value="${last.n}" style="width:5rem"></p>
       <p id="cerr" class="bad"></p>
@@ -378,13 +380,15 @@ function custom() {
     b.checked = [...boxes()].every((x) => x.checked);
     b.onchange = () => boxes().forEach((x) => (x.checked = b.checked));
   });
+  const syncAuto = () => app.querySelectorAll("input[name=df]").forEach((x) => { x.disabled = $("#auto").checked; x.parentElement.style.opacity = $("#auto").checked ? .4 : 1; });
+  $("#auto").onchange = syncAuto; syncAuto();
   $("#back").onclick = () => go("dashboard");
   $("#cf").onsubmit = (e) => {
     e.preventDefault();
     const f = new FormData(e.target);
-    const opts = { skills: f.getAll("sk"), diffs: f.getAll("df"), n: Math.max(1, Math.min(44, +f.get("n") || 10)) };
+    const opts = { skills: f.getAll("sk"), diffs: f.getAll("df"), auto: !!f.get("auto"), n: Math.max(1, Math.min(44, +f.get("n") || 10)) };
     if (!opts.skills.length) return ($("#cerr").textContent = "Pick at least one topic.");
-    if (!opts.diffs.length) return ($("#cerr").textContent = "Pick at least one difficulty.");
+    if (!opts.auto && !opts.diffs.length) return ($("#cerr").textContent = "Pick at least one difficulty.");
     st.lastCustom = opts; S.persist();
     go("startTest", "custom", opts);
   };

@@ -79,14 +79,17 @@ export function buildFocus(seed, priorities, n = 10, thetaOf = () => 0) {
 }
 
 // Custom set: student-chosen skills and difficulties, spread evenly (round-robin), no repeated template.
-export function buildCustom(seed, skills, diffs, n = 10) {
+export function buildCustom(seed, skills, diffs, n = 10, thetaOf = null) {
   const r = rng(`custom:${seed}`);
   const items = [], seen = new Set();
   const sk = r.shuffle(skills), df = diffs.length ? diffs : ["E", "M", "H"];
   for (let i = 0; i < n * 3 && items.length < n; i++) {
     const skill = sk[i % sk.length], diff = df[Math.floor(i / sk.length) % df.length] ?? r.pick(df);
-    const it = pick(skill, r.pick(df), `${seed}:${i}`, { exclude: seen });
-    if (it && df.includes(it.diff)) { seen.add(it.stem); items.push(it); }
+    // auto: pitch each item at the student's level for that skill (~70% success), like the recommended set
+    const th = thetaOf ? thetaOf(skill) : 0;
+    const want = thetaOf ? (th < -0.6 ? "E" : th < 0.6 ? (r.next() < 0.6 ? "M" : "E") : r.next() < 0.6 ? "H" : "M") : r.pick(df);
+    const it = pick(skill, want, `${seed}:${i}`, { exclude: seen });
+    if (it && (thetaOf || df.includes(it.diff))) { seen.add(it.stem); items.push(it); }
     void diff;
   }
   return r.shuffle(items);
