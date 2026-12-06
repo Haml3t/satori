@@ -20,7 +20,7 @@ export default [{
       // spr: accepted answers as strings; checker accepts equivalent fractions/decimals
       // accepted: ["5"],
       expl: "Subtract 5 from both sides: $3x = 15$. Divide by 3: $x = 5$.",
-      steps: ["Subtract 5 from both sides", "Divide both sides by 3"],   // steps David wants shown
+      steps: ["Subtract 5 from both sides", "Divide both sides by 3"],   // steps the tutor wants shown
       value: 5,                   // numeric answer, used by the test harness to double-check
     };
   },

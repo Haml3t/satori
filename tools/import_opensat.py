@@ -9,7 +9,7 @@ get skill "<domain>.?" and are listed for manual tagging.
 """
 import json, re, sys, collections, hashlib, pathlib
 
-SRC = sys.argv[1] if len(sys.argv) > 1 else "/home/hermes/.hermes/cache/scratch/opensat.json"
+SRC = sys.argv[1] if len(sys.argv) > 1 else "opensat.json"
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PRIV = ROOT.parent / "satori-private" / "bank"
 

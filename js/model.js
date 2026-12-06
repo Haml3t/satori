@@ -36,7 +36,7 @@ export const itemRating = (item) => item.rating ?? DIFF_RATING[item.diff] ?? 0;
 export const pCorrect = (st, item) => sigmoid(skillState(st, item.skill).theta - itemRating(item));
 
 // Confidence the student marks on each answer. "sure" is the default (no mark).
-//   sure     + wrong = CONFIDENT ERROR: the thing the score punishes hardest (David's rule).
+//   sure     + wrong = CONFIDENT ERROR: the thing the score punishes hardest (tutor's rule).
 //   educated + wrong = mild; weak + wrong = mildest. Guesses are fixed by targeted practice.
 export const CONF = ["sure", "educated", "weak"];
 // Points per answer for the student-facing score/streak. Confident errors cost the most.
