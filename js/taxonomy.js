@@ -35,4 +35,9 @@ export const DIFF_NAME = { E: "Easy", M: "Medium", H: "Hard" };
 export const DIFF_RATING = { E: -1.0, M: 0.0, H: 1.0 };
 
 export const skillsIn = (d) => Object.keys(SKILLS).filter((k) => SKILLS[k].domain === d);
-export const shortSkill = (k) => SKILLS[k]?.name.split(":")[0] ?? k;
+export const SHORT = { "H.lin1": "1-var equations", "H.linf": "Linear functions", "H.lin2": "2-var equations", "H.sys": "Systems",
+  "H.ineq": "Inequalities", "P.nlf": "Nonlinear functions", "P.nle": "Nonlinear equations", "P.eqx": "Equivalent expressions",
+  "Q.rat": "Ratios & rates", "Q.pct": "Percentages", "Q.one": "1-var data", "Q.two": "Scatterplots & models", "Q.prob": "Probability",
+  "Q.inf": "Sampling & margin of error", "Q.stat": "Statistical claims", "S.av": "Area & volume", "S.lat": "Lines, angles, triangles",
+  "S.trig": "Right triangles & trig", "S.circ": "Circles" };
+export const shortSkill = (k) => SHORT[k] ?? SKILLS[k]?.name ?? k;

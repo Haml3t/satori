@@ -1,5 +1,5 @@
 // satori: SAT math practice. Static app, no build step, no server needed.
-import { SKILLS, DOMAINS, DIFF_NAME, skillsIn } from "./taxonomy.js";
+import { SKILLS, DOMAINS, DIFF_NAME, skillsIn, shortSkill } from "./taxonomy.js";
 import * as M from "./model.js";
 import * as S from "./store.js";
 import { initBank, buildModule, buildFocus, buildCustom, coveredSkills, fixedCount } from "./bank.js";
@@ -96,7 +96,7 @@ function dashboard() {
     </section>
     <section class="actions">
       ${hasDiag ? "" : `<button class="btn primary xl" data-go="diagnostic">Take the diagnostic<small>2 adaptive modules · 22 questions · 35 min each</small></button>`}
-      <button class="btn ${hasDiag ? "primary" : ""} xl" data-go="focus">Recommended set<small>10 questions picked for you: ${pri.slice(0, 3).map((p) => esc(SKILLS[p.skill].name.split(":")[0].split(" in ")[0])).join(", ")} + review · difficulty matched to your level</small></button>
+      <button class="btn ${hasDiag ? "primary" : ""} xl" data-go="focus">Recommended set<small>10 questions picked for you: ${pri.slice(0, 3).map((p) => esc(shortSkill(p.skill))).join(", ")} + review · difficulty matched to your level</small></button>
       <button class="btn xl" id="custombtn">Build your own set<small>pick topics, difficulty and length</small></button>
       <button class="btn xl" data-go="wide">Mixed review<small>15 questions from every area</small></button>
       <button class="btn xl ${suggestFull ? "primary" : ""}" data-go="full">Full math section${suggestFull ? " (due)" : ""}<small>Bluebook format, adaptive, timed</small></button>
