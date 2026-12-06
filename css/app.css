@@ -136,3 +136,7 @@ canvas.ink { border: 1px solid var(--line); border-radius: 8px; max-width: 100%;
 }
 
 .nomath { white-space: nowrap; }
+
+fieldset.dom { border: 1px solid var(--line); border-radius: 10px; margin: .5rem 0; padding: .4rem .9rem .6rem; }
+fieldset.dom legend { padding: 0 .3rem; } label.sk { display: block; padding: .15rem 0; } label.chip { border: 1px solid var(--line); border-radius: 999px; padding: .2rem .8rem; margin-right: .3rem; }
+.bad { color: var(--bad); }

@@ -78,4 +78,18 @@ export function buildFocus(seed, priorities, n = 10, thetaOf = () => 0) {
   return items;
 }
 
+// Custom set: student-chosen skills and difficulties, spread evenly (round-robin), no repeated template.
+export function buildCustom(seed, skills, diffs, n = 10) {
+  const r = rng(`custom:${seed}`);
+  const items = [], seen = new Set();
+  const sk = r.shuffle(skills), df = diffs.length ? diffs : ["E", "M", "H"];
+  for (let i = 0; i < n * 3 && items.length < n; i++) {
+    const skill = sk[i % sk.length], diff = df[Math.floor(i / sk.length) % df.length] ?? r.pick(df);
+    const it = pick(skill, r.pick(df), `${seed}:${i}`, { exclude: seen });
+    if (it && df.includes(it.diff)) { seen.add(it.stem); items.push(it); }
+    void diff;
+  }
+  return r.shuffle(items);
+}
+
 export const fixedCount = () => fixed.length;
