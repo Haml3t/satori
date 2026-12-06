@@ -216,7 +216,7 @@ export default {
 // ---------- mailbox ----------
 // Cloudflare Email Routing delivers here once a route points at this worker (see wrangler Router settings).
 // Everything is stored in D1; nothing is kept anywhere else. Set MAIL_TOKEN to read it via /api/mail.
-async function timingSafeEq(a, b) {
+function timingSafeEq(a, b) {
   if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
   let x = 0; for (let i = 0; i < a.length; i++) x |= a.charCodeAt(i) ^ b.charCodeAt(i); return x === 0;
 }
