@@ -39,6 +39,12 @@ const isCorrect = (item, a) => a && (item.fmt === "mcq" ? a.choice === item.answ
 const answered = (a) => a && (a.choice != null || (a.spr ?? "").trim() !== "");
 
 // ---------- routing ----------
+export function applyTheme() {
+  const t = localStorage.getItem("satori.theme") || "light";
+  const dark = t === "dark" || (t === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+}
+applyTheme(); matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", applyTheme);
 function go(view, ...args) { clearInterval(timerId); VIEWS[view](...args); window.scrollTo(0, 0); }
 const VIEWS = { home, dashboard, startTest, results, settings, browse, custom };
 
@@ -397,16 +403,22 @@ function custom(preset) {
 // ---------- settings (tutor) ----------
 function settings() {
   const st = S.current();
+  const theme = localStorage.getItem("satori.theme") || "light";
   app.innerHTML = `<div class="page narrow"><h1 class="brand">Settings</h1>
-    <form id="f" class="form">
+    <section class="setsec"><h3>Appearance</h3>
+      <p>${["light", "dark", "system"].map((t) => `<label class="chip"><input type="radio" name="theme" value="${t}" ${theme === t ? "checked" : ""}> ${t[0].toUpperCase() + t.slice(1)}</label>`).join(" ")}</p>
+      <p class="small muted">Saved on this device. The scratch pad stays white like paper.</p></section>
+    <form id="f" class="form setsec"><h3>Step-skip and guessing rules</h3>
+      <p class="small muted">For the tutor. Controls when skipping steps unlocks and when guessing counts as "allowed" in a skill.</p>
       <label>Step-skip bar (accuracy needed to unlock skipping steps)<input name="skipBar" type="number" step="0.01" min="0.5" max="1" value="${st.settings.skipBar}"></label>
       <label>Rolling window (attempts)<input name="skipWindow" type="number" min="5" max="100" value="${st.settings.skipWindow}"></label>
       <label>Minimum attempts before unlocking<input name="skipMinAttempts" type="number" min="1" max="100" value="${st.settings.skipMinAttempts}"></label>
       <label>Guessing "allowed" when guess accuracy is at least<input name="guessBar" type="number" step="0.05" min="0.25" max="1" value="${st.settings.guessBar}"></label>
       <label>Guesses needed before judging<input name="guessMin" type="number" min="1" max="100" value="${st.settings.guessMin}"></label>
-      <button class="btn primary">Save</button> <button type="button" class="btn" id="back">Back</button>
+      <button class="btn primary">Save rules</button> <button type="button" class="btn" id="back">Back</button>
     </form>
-    <h3>Data</h3><p><button class="btn" id="exp">Export progress file</button> <button class="btn danger" id="del">Delete this student</button></p></div>`;
+    <section class="setsec"><h3>Data</h3><p><button class="btn" id="exp">Export progress file</button> <button class="btn danger" id="del">Delete this student</button></p></section></div>`;
+  app.querySelectorAll("input[name=theme]").forEach((x) => x.onchange = () => { localStorage.setItem("satori.theme", x.value); applyTheme(); });
   $("#f").onsubmit = (e) => { e.preventDefault(); for (const [k, v] of new FormData(e.target)) st.settings[k] = +v; S.persist(); go("dashboard"); };
   $("#back").onclick = () => go("dashboard");
   $("#exp").onclick = () => S.exportJSON(st);

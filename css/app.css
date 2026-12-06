@@ -140,3 +140,35 @@ canvas.ink { border: 1px solid var(--line); border-radius: 8px; max-width: 100%;
 fieldset.dom { border: 1px solid var(--line); border-radius: 10px; margin: .5rem 0; padding: .4rem .9rem .6rem; }
 fieldset.dom legend { padding: 0 .3rem; } label.sk { display: block; padding: .15rem 0; } label.chip { border: 1px solid var(--line); border-radius: 999px; padding: .2rem .8rem; margin-right: .3rem; }
 .bad { color: var(--bad); }
+
+/* settings sections */
+.setsec { border: 1px solid var(--line); border-radius: 12px; padding: .6rem 1rem .8rem; margin: 1rem 0; }
+.setsec h3 { margin: .2rem 0 .5rem; }
+
+/* ---------- dark mode ---------- */
+[data-theme=dark] { --ink:#e4e8f0; --mut:#9aa4b5; --line:#343b48; --blue:#7b93ff; --blue2:#25304f; --ok:#4cc38a; --bad:#ff7a70; --warn:#f0b04a; --bg:#1c2129; --card:#161a20; color-scheme: dark; }
+[data-theme=dark] body, [data-theme=dark] html { background: #111418; color: var(--ink); }
+[data-theme=dark] .btn, [data-theme=dark] .card, [data-theme=dark] .choice, [data-theme=dark] .x, [data-theme=dark] .pill, [data-theme=dark] .abc,
+[data-theme=dark] .conf button, [data-theme=dark] .seg button, [data-theme=dark] .sp-tools button, [data-theme=dark] input, [data-theme=dark] textarea,
+[data-theme=dark] .bb-top, [data-theme=dark] .bb-bot, [data-theme=dark] .modal-in, [data-theme=dark] .navpop-in, [data-theme=dark] #calcpanel { background: var(--card); color: var(--ink); }
+[data-theme=dark] .btn { border-color: var(--ink); } [data-theme=dark] .btn.primary { background: var(--blue); border-color: var(--blue); color: #0b0f18; }
+[data-theme=dark] .btn.danger { border-color: var(--bad); color: var(--bad); }
+[data-theme=dark] .choice { border-color: #8a94a6; } [data-theme=dark] .letter { border-color: var(--ink); }
+[data-theme=dark] .choice.sel .letter { color: #0b0f18; }
+[data-theme=dark] .qhead { background: #222833; } [data-theme=dark] .qnum { background: var(--ink); color: #111418; }
+[data-theme=dark] .navbtn { background: var(--ink); color: #111418; }
+[data-theme=dark] .grid button { color: #0b0f18; } [data-theme=dark] .grid button.un { background: var(--card); color: var(--blue); border-color: var(--ink); }
+[data-theme=dark] .conf button.on { background: var(--ink); color: #111418; border-color: var(--ink); }
+[data-theme=dark] .seg button.on { background: var(--ink); color: #111418; }
+[data-theme=dark] .bar { background: #2a313d; }
+[data-theme=dark] .ritem.confERR { background: #2a1716; }
+[data-theme=dark] pre.typed { background: var(--card); }
+[data-theme=dark] .bb-main.with-sp::before { background: #2a313d; }
+[data-theme=dark] table.data th, [data-theme=dark] table.data td { border-color: #6b7486; }
+/* scratch pad and figures stay on white paper so ink and black-line SVGs stay visible */
+[data-theme=dark] .sp-host { background: #fff; color: #1b2b48; border-color: #6b7486; }
+[data-theme=dark] .sp-bar { color: #1b2b48; } [data-theme=dark] .sp-bar button, [data-theme=dark] .sp-text { background: #fff; color: #1b2b48; }
+[data-theme=dark] .sp-bar .seg button.on { background: #1b2b48; color: #fff; }
+[data-theme=dark] .passage svg, [data-theme=dark] .stem svg, [data-theme=dark] .rbody svg, [data-theme=dark] .gcard svg { background: #fff; border-radius: 6px; }
+[data-theme=dark] canvas.ink { background: #fff; }
+[data-theme=dark] .choice.sel { border-color: var(--blue); } [data-theme=dark] .choice:hover { border-color: var(--blue); }
