@@ -26,7 +26,7 @@ export const m = (s) => `$${s}$`;
 // Number with thousands separator, as the SAT prints it (1,440)
 export const num = (x) => (Math.abs(x) >= 1000 && Number.isInteger(x) ? x.toLocaleString("en-US") : `${x}`);
 // money for prose text (HTML entity, so KaTeX never sees a "$"); moneyTex inside math
-export const money = (x) => `&#36;${Number.isInteger(x) ? num(x) : x.toFixed(2)}`;
+export const money = (x) => `<span class="nomath">&#36;${Number.isInteger(x) ? num(x) : x.toFixed(2)}</span>`;
 export const moneyTex = (x) => `\\$${Number.isInteger(x) ? num(x) : x.toFixed(2)}`;
 
 // Linear expression ax + b as TeX, tidy signs/coefficients: lin(3,-5)="3x - 5", lin(1,0)="x", lin(-1,2)="-x + 2"

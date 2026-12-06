@@ -4,11 +4,12 @@ import * as M from "./model.js";
 import * as S from "./store.js";
 import { initBank, buildModule, buildFocus, coveredSkills, fixedCount } from "./bank.js";
 import { createScratch } from "./scratch.js";
+import { logEvent } from "./log.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const app = $("#app");
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-const tex = (el) => window.renderMathInElement?.(el, { delimiters: [{ left: "$", right: "$", display: false }], throwOnError: false });
+const tex = (el) => window.renderMathInElement?.(el, { delimiters: [{ left: "$", right: "$", display: false }], ignoredClasses: ["nomath"], throwOnError: false });
 const pct = (x) => (x == null ? "–" : Math.round(x * 100) + "%");
 const LETTERS = "ABCD";
 const CONF_LABEL = { sure: "Sure", educated: "Educated guess", weak: "Weak guess" };
@@ -133,6 +134,8 @@ function startTest(kind, skill) {
   if (!items.length) { alert("No questions available for that yet."); return go("dashboard"); }
   test = { kind, seed, adaptive, title, minutes, module: 1, modules: [], items, i: 0, ans: items.map(() => ({ conf: "sure", flag: false, elim: [] })), start: Date.now(), qStart: Date.now() };
   test.deadline = minutes ? Date.now() + minutes * 60000 : 0;
+  test.sid = Date.now().toString(36);
+  logEvent(st, "session_start", test.sid, { kind, skill: skill || null, items: items.map(brief) });
   render();
 }
 
@@ -205,7 +208,18 @@ function render() {
   tick(); timerId = setInterval(tick, 1000);
   if (test.calcOpen) toggleCalc(true);
 }
-function move(j) { stamp(); test.i = Math.max(0, Math.min(test.items.length - 1, j)); test.qStart = Date.now(); render(); }
+const brief = (it) => ({ id: it.id, tpl: it.tpl || null, skill: it.skill, diff: it.diff, fmt: it.fmt });
+function logAnswer(k) {
+  const it = test.items[k], a = test.ans[k]; if (!answered(a)) return;
+  const key = JSON.stringify([a.choice, a.spr, a.conf, a.scratch?.lines, a.scratch?.text]);
+  if (a._logged === key) return; a._logged = key;
+  const ok = isCorrect(it, a);
+  logEvent(S.current(), "answer", test.sid, { q: k + 1, module: test.module, ...brief(it), stem: it.stem, choices: it.choices || null,
+    answer: it.fmt === "mcq" ? a.choice : a.spr, correct: ok, conf: a.conf, flag: a.flag, ms: a.ms || 0,
+    steps: { lines: a.scratch?.lines ?? 0, required: it.steps?.length || 0, mode: a.scratch?.mode || null, text: a.scratch?.text || null },
+    mistake: it.fmt === "mcq" && !ok ? it.mistakes?.[a.choice] ?? null : null });
+}
+function move(j) { stamp(); logAnswer(test.i); test.i = Math.max(0, Math.min(test.items.length - 1, j)); test.qStart = Date.now(); render(); }
 function stamp() { const a = test.ans[test.i]; a.ms = (a.ms || 0) + (Date.now() - test.qStart); test.qStart = Date.now(); }
 function tick() {
   const el = $("#clock"); if (!el) return;
@@ -231,7 +245,7 @@ function navPop() {
   p.firstChild.onclick = (e) => { if (e.target === p.firstChild) p.innerHTML = ""; };
 }
 function reviewPage() {
-  stamp();
+  stamp(); logAnswer(test.i);
   app.innerHTML = `<div class="bb"><header class="bb-top"><div class="bb-title"><b>${esc(test.title)}</b></div><div class="bb-timer"><span id="clock"></span></div><div></div></header>
   <main class="revpage"><h2>Check Your Work</h2><p>On test day, you won't be able to move on to the next module until time expires. For these practice questions, you can click <b>Next</b> when you're ready to move on.</p>
     <div class="navpop-in static"><div class="legend"><span><i class="un"></i>Unanswered</span><span><i class="fl">⚑</i>For Review</span></div>
@@ -283,6 +297,8 @@ function finish() {
   }
   const ses = { id: sid, kind: test.kind, start: test.start, end: Date.now(), total: rows.length, right, route: test.route ?? null, scale, snapshot: rows };
   st.sessions.push(ses); S.persist();
+  logEvent(st, "session_end", test.sid, { kind: test.kind, right, total: rows.length, route: test.route ?? null, scale,
+    rows: rows.map((r, k) => ({ q: k + 1, ...brief(r.item), ok: r.ok, ans: r.item.fmt === "mcq" ? r.a.choice : r.a.spr, conf: r.a.conf, shown: r.shown, req: r.req, ms: r.a.ms, mistake: r.mistake })) });
   test = null;
   go("results", ses);
 }

@@ -14,6 +14,7 @@ for (const t of templates().filter((t) => t.id.startsWith(filt))) {
     let it; try { it = make(t, d, s); } catch (e) { (errs["throw: " + e.message] ??= []).push(s); continue; }
     const fail = (why) => (errs[why] ??= []).push(`${d}${s}`);
     const txt = [it.stem, it.passage, it.expl, ...(it.choices || []), ...(it.steps || [])].join(" ");
+    if (((it.stem + it.passage).match(/\$/g) || []).length % 2) fail("odd number of $ (prose dollar sign leaks into math)");
     if (/NaN|undefined|Infinity|\[object/.test(txt)) fail("bad token in text");
     if (/\+ -|- -|\+ \+/.test(mathOf(txt).join(" "))) fail("ugly sign (+ -)");
     for (const tex of mathOf(txt)) { try { katex.renderToString(tex, { throwOnError: true }); } catch (e) { fail("katex: " + e.message.slice(0, 60)); break; } }

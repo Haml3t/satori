@@ -38,8 +38,10 @@ export function make(t, diff, seed) {
 }
 
 // Pick a template for a skill that supports the difficulty, then make an item.
-export function generate(skill, diff, seed, fmt = null) {
+export function generate(skill, diff, seed, fmt = null, avoid = new Set()) {
   let ts = templates(skill).filter((t) => t.diffs.includes(diff) && (!fmt || t.fmt === fmt));
+  const fresh = ts.filter((t) => !avoid.has(t.id)); if (fresh.length) ts = fresh;
+  else { const any = templates(skill).filter((t) => !avoid.has(t.id) && (!fmt || t.fmt === fmt)); if (any.length) ts = any; }
   if (!ts.length) ts = templates(skill).filter((t) => !fmt || t.fmt === fmt);
   if (!ts.length) return null;
   const t = ts[hash(`${skill}${diff}${seed}`) % ts.length];

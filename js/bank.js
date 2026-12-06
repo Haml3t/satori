@@ -18,8 +18,8 @@ export const coveredSkills = () => Object.keys(SKILLS).filter(hasGen);
 export function pick(skill, diff, seed, { exclude = new Set(), allowFixed = true, fmt = null } = {}) {
   if (hasGen(skill)) {
     for (let i = 0; i < 20; i++) {
-      const it = generate(skill, diff, `${seed}:${i}`, fmt);
-      if (it && !exclude.has(it.stem)) return it;
+      const it = generate(skill, diff, `${seed}:${i}`, fmt, exclude);
+      if (it && !exclude.has(it.stem)) { exclude.add(it.tpl); return it; }
     }
   }
   if (!allowFixed) return null;

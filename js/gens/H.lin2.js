@@ -1,6 +1,6 @@
 // Linear equations in two variables. Survey patterns: substitute one value (E); interpret a coefficient
 // in ax+by=c context; slope of ax+by=c; parallel/perpendicular slope (M/H); equation from a table.
-import { fr, ftex, fstr, lin, lin2, coef, m, distract, mcq, num } from "./lib.js";
+import { fr, ftex, fstr, lin, lin2, coef, m, distract, mcq, num, money } from "./lib.js";
 
 export default [
 {
@@ -47,7 +47,7 @@ export default [
       { ctx: "A food truck earned \u0024{T} selling drinks for \u0024{a} each and salads for \u0024{b} each.", x: "drinks", y: "salads", a: r.int(2, 4), b: r.int(7, 12), what: "price, in dollars, of each salad" },
     ]);
     const x = r.int(10, 60), y = r.int(10, 60), T = S.a * x + S.b * y;
-    const ctx = S.ctx.replace("{T}", num(T)).replace("{a}", S.a).replace("{b}", S.b).replace(/\$/g, "&#36;");
+    const ctx = S.ctx.replace(/\u0024\{T\}/g, money(T)).replace(/\u0024\{a\}/g, money(S.a)).replace(/\u0024\{b\}/g, money(S.b)).replace("{T}", num(T));
     const right = `The ${S.what}`;
     const ws = [[`The number of ${S.y}`, "confused a coefficient with a variable"], [`The total number of ${S.x} and ${S.y}`, "read the coefficient as a count"], [`The ${S.what.replace(/each \w+$/, "each " + S.x.replace(/s$/, ""))}`, "matched the coefficient to the wrong variable"]];
     return { stem: `${ctx} The equation ${m(`${S.a}x + ${S.b}y = ${num(T)}`)} represents this situation, where ${m("x")} is the number of ${S.x} and ${m("y")} is the number of ${S.y}. What is the best interpretation of ${m(String(S.b))} in this context?`,

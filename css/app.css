@@ -134,3 +134,5 @@ canvas.ink { border: 1px solid var(--line); border-radius: 8px; max-width: 100%;
   .bb-top { grid-template-columns: 1fr auto; } .bb-tools { grid-column: 1 / -1; justify-content: flex-start; }
   .tool { font-size: .65rem; }
 }
+
+.nomath { white-space: nowrap; }
