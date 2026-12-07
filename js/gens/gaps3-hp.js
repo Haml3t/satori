@@ -69,6 +69,8 @@ function ctxGraph(o) {
 }
 // round a max value up to a grid-friendly ceiling
 const niceTop = (v, step) => Math.max(step, Math.ceil(v / step) * step);
+// label every k-th gridline, k from 1/2/4/5/10, so a readable axis keeps <= 8 labels while every gridline stays a multiple of the step
+const labStep = (top, step) => step * ([1, 2, 4, 5, 10].find((k) => top / (step * k) <= 8) || 10);
 // fraction tweaks for SPR answers: "0.25" plus "1/4"
 function acc2(v, den) {
   const f = fr(Math.round(v * den), den), s = fstr(f);
@@ -1000,8 +1002,8 @@ export const P_NLF = [
     if (r.next() < 0.62) {                               // graphed projectile height
       const h = r.pick([2, 3, 4]), a = r.int(2, 5), H = a * h * h;
       const fn = (x) => -a * (x - h) ** 2 + H, T = 2 * h;
-      const ystep = H > 60 ? 20 : 10;
-      const fig = ctxGraph({ xmin: 0, xmax: T + 1, ymin: 0, ymax: niceTop(H * 1.15, ystep), xstep: 1, ystep, xlab: 1, ylab: ystep * (H / ystep > 8 ? 2 : 1), xlabel: "Time (seconds)", ylabel: "Height (meters)", fn });
+      const ystep = a, ytop = niceTop(H * 1.15, ystep);
+      const fig = ctxGraph({ xmin: 0, xmax: T + 1, ymin: 0, ymax: ytop, xstep: 1, ystep, xlab: 1, ylab: labStep(ytop, ystep), xlabel: "Time (seconds)", ylabel: "Height (meters)", fn });
       const who = r.pick(["an object", "a projectile", "a model rocket", "a ball"]);
       const intro = r.pick([
         `The graph models the height above ground, ${m("y")}, in meters, of ${who} ${m("x")} seconds after it was launched.`,
@@ -1030,8 +1032,8 @@ export const P_NLF = [
     }
     const a0 = r.pick([2, 3, 5, 8, 10]), yr = r.pick([2, 3, 4]);
     const fn = (x) => a0 * 2 ** (x / yr);
-    const xmax = 3 * yr, ymax = niceTop(a0 * 8 * 1.15, a0 >= 8 ? 20 : 10);
-    const fig = ctxGraph({ xmin: 0, xmax, ymin: 0, ymax, xstep: yr, ystep: ymax > 120 ? 40 : ymax > 60 ? 20 : 10, xlab: yr, ylab: ymax > 120 ? 40 : 20, xlabel: "Time (hours)", ylabel: "Number of cells", fn });
+    const xmax = 3 * yr, ymax = niceTop(a0 * 8 * 1.15, a0);
+    const fig = ctxGraph({ xmin: 0, xmax, ymin: 0, ymax, xstep: yr, ystep: a0, xlab: yr, ylab: labStep(ymax, a0), xlabel: "Time (hours)", ylabel: "Number of cells", fn });
     const intro = r.pick([
       `The graph models the number of cells, ${m("y")}, in a culture ${m("x")} hours after the culture was first measured.`,
       `The graph shows the number of cells, ${m("y")}, in a culture over the first ${m(xmax)} hours after it was first measured.`,
@@ -1063,8 +1065,8 @@ export const P_NLF = [
     if (r.next() < 0.55) {
       const h = r.pick([2, 3, 4]), a = r.int(2, 5), H = a * h * h, T = 2 * h;
       const fn = (x) => -a * (x - h) ** 2 + H;
-      const ystep = H > 60 ? 20 : 10;
-      const fig = ctxGraph({ xmin: 0, xmax: T + 1, ymin: 0, ymax: niceTop(H * 1.15, ystep), xstep: 1, ystep, xlab: 1, ylab: ystep, xlabel: "Time (seconds)", ylabel: "Height (meters)", fn });
+      const ystep = a, ytop = niceTop(H * 1.15, ystep);
+      const fig = ctxGraph({ xmin: 0, xmax: T + 1, ymin: 0, ymax: ytop, xstep: 1, ystep, xlab: 1, ylab: labStep(ytop, ystep), xlabel: "Time (seconds)", ylabel: "Height (meters)", fn });
       const k = r.int(1, T - 1), v = -a * (k - h) ** 2 + H;
       if (v <= 0) return this.gen(r, d);
       const whoS = r.pick(["an object", "a projectile", "a model rocket", "a ball"]);
@@ -1079,8 +1081,8 @@ export const P_NLF = [
         steps: ["Find the given input on the horizontal axis", "Move to the curve", "Read the height on the vertical axis"] };
     }
     const a0 = r.pick([2, 3, 5, 8, 10]), yr = r.pick([2, 3, 4]), xmax = 3 * yr;
-    const fn = (x) => a0 * 2 ** (x / yr), ymax = niceTop(a0 * 8 * 1.15, a0 >= 8 ? 20 : 10);
-    const fig = ctxGraph({ xmin: 0, xmax, ymin: 0, ymax, xstep: yr, ystep: ymax > 120 ? 40 : 20, xlab: yr, ylab: ymax > 120 ? 40 : 20, xlabel: "Time (hours)", ylabel: "Number of cells", fn });
+    const fn = (x) => a0 * 2 ** (x / yr), ymax = niceTop(a0 * 8 * 1.15, a0);
+    const fig = ctxGraph({ xmin: 0, xmax, ymin: 0, ymax, xstep: yr, ystep: a0, xlab: yr, ylab: labStep(ymax, a0), xlabel: "Time (hours)", ylabel: "Number of cells", fn });
     const k = r.pick([1, 2]), v = fn(k * yr);
     return { passage: fig, stem: `${r.pick([`The graph models the number of cells, ${m("y")}, in a culture ${m("x")} hours after the culture was first measured.`, `The graph shows the number of cells, ${m("y")}, in a culture over the first ${m(xmax)} hours after it was first measured.`, `The graph shows how the number of bacteria, ${m("y")}, in a culture changes over ${m(xmax)} hours.`])} According to the graph, what is the predicted number of cells ${k * yr} hours after the culture was first measured?`,
       accepted: [String(v)], value: v,
