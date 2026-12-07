@@ -173,3 +173,12 @@ fieldset.dom legend { padding: 0 .3rem; } label.sk { display: block; padding: .1
 [data-theme=dark] .passage svg, [data-theme=dark] .stem svg, [data-theme=dark] .rbody svg, [data-theme=dark] .gcard svg { background: #fff; border-radius: 6px; }
 [data-theme=dark] canvas.ink { background: #fff; }
 [data-theme=dark] .choice.sel { border-color: var(--blue); } [data-theme=dark] .choice:hover { border-color: var(--blue); }
+
+/* paper homework marking grid */
+.pgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;margin:16px 0}
+.pcell{aspect-ratio:1;border:2px solid var(--line,#ccc);border-radius:10px;background:var(--bg,#fff);color:inherit;font-size:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation}
+.pcell span{font-size:13px;font-weight:bold;min-height:16px}
+.pcell.wrong{border-color:#c0392b;background:#fdecea;color:#c0392b}
+.pcell.guess{border-color:#d68910;background:#fef5e7;color:#9a6400}
+.pcell.gwrong{border-color:#c0392b;background:#fef5e7;color:#c0392b}
+@media (max-width:520px){.pgrid{grid-template-columns:repeat(5,1fr)}}

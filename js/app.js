@@ -48,7 +48,7 @@ export function applyTheme() {
 }
 applyTheme(); matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", applyTheme);
 function go(view, ...args) { clearInterval(timerId); VIEWS[view](...args); window.scrollTo(0, 0); }
-const VIEWS = { home, dashboard, startTest, results, settings, browse, custom, signin, linkDevice };
+const VIEWS = { paperMark, home, dashboard, startTest, results, settings, browse, custom, signin, linkDevice };
 
 async function boot() {
   app.innerHTML = `<div class="loading">Loading question bank…</div>`;
@@ -143,7 +143,8 @@ function dashboard() {
   const est = M.estimateScore(st), ce = M.confidentErrors(st), cal = M.calibration(st);
   const pri = M.priorities(st);
   const hasDiag = st.sessions.some((x) => x.kind === "diagnostic");
-  const hw = st.assigned?.items?.length ? st.assigned : null; // tutor-assigned set (written into the profile by the tutor)
+  const paper = st.assigned?.kind === "paper" && !st.assigned.doneAt ? st.assigned : null;
+  const hw = st.assigned?.kind !== "paper" && st.assigned?.items?.length ? st.assigned : null; // tutor-assigned set (written into the profile by the tutor)
   const sinceFull = st.sessions.length - 1 - st.sessions.map((x) => x.kind).lastIndexOf("full");
   const suggestFull = hasDiag && sinceFull >= 6;
   const rows = Object.entries(DOMAINS).map(([d, D]) => `
@@ -167,6 +168,7 @@ function dashboard() {
       <div class="stat"><b>${ce.points}</b><span>points (last 50)</span></div>
     </section>
     <section class="actions">
+      ${paper ? `<button class="btn primary xl" id="paperbtn">Mark your paper homework<small>${esc(paper.title)} · tap the numbers you got wrong after checking the answer key</small></button>` : ""}
       ${hw ? `<button class="btn primary xl" data-go="hw">${esc(hw.title || "Homework from your tutor")}<small>${hw.items.length} questions${hw.note ? ` · ${esc(hw.note)}` : ""}${hw.doneAt ? ` · done ${new Date(hw.doneAt).toLocaleDateString()}, take it again for fresh numbers` : ""}</small></button>` : ""}
       ${hasDiag ? "" : `<button class="btn ${hw && !hw.doneAt ? "" : "primary"} xl" data-go="diagnostic">Take the diagnostic<small>2 adaptive modules · 22 questions · 35 min each</small></button>`}
       <button class="btn ${hasDiag ? "primary" : ""} xl" data-go="focus">Recommended set<small>10 questions picked for you: ${pri.slice(0, 3).map((p) => esc(shortSkill(p.skill))).join(", ")} + review · difficulty matched to your level</small></button>
@@ -187,6 +189,7 @@ function dashboard() {
   app.querySelectorAll("[data-focus]").forEach((b) => b.onclick = () => go("custom", { skills: [b.dataset.focus], auto: true, n: 10 }));
   app.querySelectorAll(".hist").forEach((a) => a.onclick = (e) => { e.preventDefault(); const ses = st.sessions.find((x) => x.id === a.dataset.sid); if (ses?.snapshot) go("results", ses); });
   $("#custombtn").onclick = () => go("custom");
+  $("#paperbtn")?.addEventListener("click", () => go("paperMark"));
   $("#switch")?.addEventListener("click", (e) => { e.preventDefault(); go("home"); });
   $("#signin")?.addEventListener("click", (e) => { e.preventDefault(); go("signin"); });
   $("#signout")?.addEventListener("click", (e) => { e.preventDefault(); signOut(); });
@@ -390,10 +393,43 @@ function finish() {
   go("results", ses);
 }
 
+
+// ---------- paper homework: student self-grades with the key, then taps the numbers she got wrong ----------
+function paperMark() {
+  const st = S.current(), hw = st.assigned, items = hw.items;
+  const mark = items.map(() => "ok"); // ok | wrong | guess (guessed and right) | gwrong (guessed and wrong)
+  const next = { ok: "wrong", wrong: "guess", guess: "gwrong", gwrong: "ok" };
+  const LBL = { ok: "", wrong: "✗", guess: "G", gwrong: "G✗" };
+  const draw = () => {
+    app.innerHTML = `<div class="page narrow"><h1 class="brand">${esc(hw.title)}</h1>
+      <p class="muted">Check your answers with the key at the end of the packet. Then tap each number: once = <b>wrong</b>, twice = <b>guessed, right</b>, three times = <b>guessed, wrong</b>. Leave the ones you got right.</p>
+      <div class="pgrid">${items.map((it, i) => `<button class="pcell ${mark[i]}" data-i="${i}"><b>${i + 1}</b><span>${LBL[mark[i]]}</span></button>`).join("")}</div>
+      <p class="small">${mark.filter((m) => m === "ok" || m === "guess").length}/${items.length} right · ${mark.filter((m) => m !== "ok" && m !== "guess").length} wrong · ${mark.filter((m) => m === "guess" || m === "gwrong").length} guessed</p>
+      <p><button class="btn primary" id="psave">Save results</button> <button class="btn" id="pback">Back</button></p></div>`;
+    app.querySelectorAll(".pcell").forEach((b) => b.onclick = () => { mark[+b.dataset.i] = next[mark[+b.dataset.i]]; draw(); });
+    $("#pback").onclick = () => go("dashboard");
+    $("#psave").onclick = () => {
+      if (!confirm("Save these results? They update your skill levels.")) return;
+      const sid = Date.now().toString(36), rows = [];
+      items.forEach((it, i) => {
+        const ok = mark[i] === "ok" || mark[i] === "guess", conf = mark[i] === "guess" || mark[i] === "gwrong" ? "educated" : "sure";
+        M.record(st, { item: it, ok, conf, session: sid });
+        rows.push({ item: it, a: { conf, paper: true }, ok, module: 1 });
+      });
+      const ses = { id: sid, kind: "paper", start: hw.at || Date.now(), end: Date.now(), total: rows.length, right: rows.filter((r) => r.ok).length, snapshot: rows };
+      hw.doneAt = Date.now(); st.sessions.push(ses); S.persist();
+      logEvent(st, "session_end", sid, { kind: "paper", title: hw.title, right: ses.right, total: ses.total,
+        rows: rows.map((r, k) => ({ q: k + 1, ...brief(r.item), ok: r.ok, conf: r.a.conf })) });
+      go("results", ses);
+    };
+  };
+  draw();
+}
+
 // ---------- results / review ----------
 function results(ses) {
   const st = S.current();
-  const ce = ses.snapshot.filter((r) => r.a.conf === "sure" && !r.ok && (r.a.choice != null || r.a.spr)).length;
+  const ce = ses.snapshot.filter((r) => r.a.conf === "sure" && !r.ok && (r.a.choice != null || r.a.spr || r.a.paper)).length;
   const guesses = ses.snapshot.filter((r) => r.a.conf !== "sure");
   app.innerHTML = `<div class="page">
     <header class="top"><h1 class="brand">Results</h1><button class="btn" id="home">Back to dashboard</button></header>
@@ -404,7 +440,7 @@ function results(ses) {
     </section>
     ${ses.scale ? `<p class="small muted">Score estimate is rough (not College Board's scoring tables). Check it against a real Bluebook practice test.</p>` : ""}
     <div class="rlist">${ses.snapshot.map((r, k) => {
-      const it = r.item, yours = it.fmt === "mcq" ? (r.a.choice != null ? LETTERS[r.a.choice] : "—") : (r.a.spr || "—");
+      const it = r.item, yours = r.a.paper ? "on paper" : it.fmt === "mcq" ? (r.a.choice != null ? LETTERS[r.a.choice] : "—") : (r.a.spr || "—");
       const right = it.fmt === "mcq" ? LETTERS[it.answer] : (it.accepted || []).join(" or ");
       return `<details class="ritem ${r.ok ? "ok" : "no"} ${r.a.conf === "sure" && !r.ok ? "confERR" : ""}">
         <summary><span class="n">${k + 1}</span><span class="mark">${r.ok ? "✓" : "✗"}</span><span class="sk">${esc(SKILLS[it.skill]?.name || it.skill)} · ${DIFF_NAME[it.diff]}</span>
