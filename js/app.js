@@ -168,9 +168,10 @@ function dashboard() {
       <div class="stat"><b>${ce.points}</b><span>points (last 50)</span></div>
     </section>
     <section class="actions">
-      ${paper ? `<button class="btn primary xl" id="paperbtn">Mark your paper homework<small>${esc(paper.title)} · tap the numbers you got wrong after checking the answer key</small></button>` : ""}
+      ${paper ? `<button class="btn primary xl" data-go="paper">${paper.draft ? "Continue your homework" : "Do your homework here"}<small>${paper.draft ? `${paper.draft.ans.filter(answered).length} of ${paper.items.length} answered · ` : ""}${esc(paper.title)} · the same ${paper.items.length} questions as the paper packet, graded for you · no timer</small></button>
+      <button class="btn xl" id="paperbtn">Already did it on paper? Mark it<small>check with the answer key, then tap the numbers you got wrong</small></button>` : ""}
       ${hw ? `<button class="btn primary xl" data-go="hw">${esc(hw.title || "Homework from your tutor")}<small>${hw.items.length} questions${hw.note ? ` · ${esc(hw.note)}` : ""}${hw.doneAt ? ` · done ${new Date(hw.doneAt).toLocaleDateString()}, take it again for fresh numbers` : ""}</small></button>` : ""}
-      ${hasDiag ? "" : `<button class="btn ${hw && !hw.doneAt ? "" : "primary"} xl" data-go="diagnostic">Take the diagnostic<small>2 adaptive modules · 22 questions · 35 min each</small></button>`}
+      ${hasDiag ? "" : `<button class="btn ${(hw && !hw.doneAt) || paper ? "" : "primary"} xl" data-go="diagnostic">Take the diagnostic<small>2 adaptive modules · 22 questions · 35 min each</small></button>`}
       <button class="btn ${hasDiag ? "primary" : ""} xl" data-go="focus">Recommended set<small>10 questions picked for you: ${pri.slice(0, 3).map((p) => esc(shortSkill(p.skill))).join(", ")} + review · difficulty matched to your level</small></button>
       <button class="btn xl" id="custombtn">Build your own set<small>pick topics, difficulty and length</small></button>
       <button class="btn xl" data-go="wide">Mixed review<small>15 questions from every area</small></button>
@@ -208,6 +209,7 @@ function startTest(kind, skill) {
     title = skill.skills.length === 1 ? SKILLS[skill.skills[0]].name : "Custom set"; minutes = 0; }
   else if (adaptive) { items = buildModule(seed + ":m1", { mix: MIX.route }); title = "Section 2, Module 1: Math"; minutes = 35; }
   else if (kind === "focus") { items = buildFocus(seed, M.priorities(st), 10, (k) => M.skillState(st, k).theta); title = "Recommended set"; minutes = 0; }
+  else if (kind === "paper") { items = st.assigned.items.map((x) => ({ ...x })); title = st.assigned.title || "Homework"; minutes = 0; }
   else if (kind === "hw") { // tutor homework: exact templates + difficulties, fresh numbers each attempt
     const all = templates();
     items = st.assigned.items.map((x, i) => { const t = all.find((u) => u.id === x.tpl); if (!t) return null;
@@ -222,6 +224,7 @@ function startTest(kind, skill) {
   }
   if (!items.length) { alert("No questions available for that yet."); return go("dashboard"); }
   test = { kind, seed, adaptive, title, minutes, module: 1, modules: [], items, i: 0, ans: items.map(() => ({ conf: "sure", flag: false, elim: [] })), start: Date.now(), qStart: Date.now() };
+  if (kind === "paper" && st.assigned.draft?.ans?.length === items.length) { test.ans = st.assigned.draft.ans; test.i = st.assigned.draft.i || 0; }
   test.deadline = minutes ? Date.now() + minutes * 60000 : 0;
   test.sid = Date.now().toString(36);
   logEvent(st, "session_start", test.sid, { kind, skill: skill || null, items: items.map(brief) });
@@ -291,7 +294,12 @@ function render() {
   $("#calc").onclick = toggleCalc;
   $("#ref").onclick = refSheet;
   $("#sp").onclick = () => { test.showScratch = test.showScratch === false; render(); };
-  $("#quit").onclick = () => { if (confirm("Exit without saving this test?")) { test = null; go("dashboard"); } };
+  $("#quit").onclick = () => {
+    if (test.kind === "paper") { // long homework: keep answers so she can finish later
+      const st = S.current(); st.assigned.draft = { i: test.i, ans: test.ans.map(({ scratch, ...a }) => a) }; S.persist();
+      alert("Your answers are saved. Tap \"Do your homework here\" to pick up where you left off."); test = null; return go("dashboard");
+    }
+    if (confirm("Exit without saving this test?")) { test = null; go("dashboard"); } };
   $("#dirs").onclick = () => popup(`<h3>Directions</h3><p>The questions in this section address a number of important math skills. Use of a calculator is permitted for all questions. A reference sheet, calculator, and these directions can be accessed throughout the test.</p><p>Unless otherwise indicated: all variables represent real numbers, figures are drawn to scale, and the domain of a function is all real x for which f(x) is real.</p><p><b>For student-produced responses:</b> if you find more than one correct answer, enter only one. You can enter up to 5 characters for a positive answer and up to 6 (including the negative sign) for a negative answer. Fractions that don't fit: enter the decimal equivalent.</p><p><b>satori extras:</b> use the scratch pad on the left, one step per line. Mark each answer Sure, Educated guess or Weak guess.</p>`);
   $("#hideclock").onclick = () => { test.hideClock = !test.hideClock; tick(); };
   tick(); timerId = setInterval(tick, 1000);
@@ -385,7 +393,7 @@ function finish() {
     const top = route === "hard" ? 800 : 650; scale = Math.round((200 + (raw / rows.length) * (top - 200)) / 10) * 10;
   }
   const ses = { id: sid, kind: test.kind, start: test.start, end: Date.now(), total: rows.length, right, route: test.route ?? null, scale, snapshot: rows };
-  if (test.kind === "hw" && st.assigned) st.assigned.doneAt = Date.now();
+  if ((test.kind === "hw" || test.kind === "paper") && st.assigned) { st.assigned.doneAt = Date.now(); delete st.assigned.draft; }
   st.sessions.push(ses); S.persist();
   logEvent(st, "session_end", test.sid, { kind: test.kind, right, total: rows.length, route: test.route ?? null, scale,
     rows: rows.map((r, k) => ({ q: k + 1, ...brief(r.item), ok: r.ok, ans: r.item.fmt === "mcq" ? r.a.choice : r.a.spr, conf: r.a.conf, shown: r.shown, req: r.req, ms: r.a.ms, mistake: r.mistake })) });
