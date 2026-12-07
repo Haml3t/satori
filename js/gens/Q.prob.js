@@ -7,6 +7,7 @@
 import { fr, ftex, m, num, gcd } from "./lib.js";
 import { nmcq, tmcq, table, fracAccept, fracFits, rd } from "./Q.svg.js";
 import { PROB } from "./Q.gaps.js";   // coverage-gap templates
+import { PROB2 } from "./gaps2-c.js";   // coverage gaps batch 2c (area model)
 
 const F = (n, d) => m(ftex(fr(n, d)));
 // MCQ with fraction choices; cands [n, d, why]
@@ -115,4 +116,5 @@ export default [
   },
 },
 ...PROB,
+...PROB2,
 ];

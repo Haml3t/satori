@@ -8,6 +8,7 @@
 import { m, num } from "./lib.js";
 import { nmcq, tmcq, table, dotplot, bars, mean, median, range, sum, rd } from "./Q.svg.js";
 import { ONE } from "./Q.gaps.js";   // coverage-gap templates
+import { ONE2, ONE3 } from "./gaps2-b.js";   // histogram / box-plot gap templates
 
 const fmt = (v) => num(rd(v, 2));
 const CTX = [
@@ -177,4 +178,6 @@ export default [
   },
 },
 ...ONE,
+...ONE2,
+...ONE3,
 ];

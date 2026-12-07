@@ -8,6 +8,7 @@
 import { m, num, money, lin } from "./lib.js";
 import { nmcq, tmcq, table, scatter, rd } from "./Q.svg.js";
 import { TWO } from "./Q.gaps.js";   // coverage-gap templates
+import { TWO2 } from "./gaps2-b.js";   // curved-model scatterplot gap templates
 
 const CTX = [
   { x: "Temperature (°C)", y: "Number of visitors", xs: "the average temperature, in degrees Celsius,", ys: "the number of visitors to a beach", per: "visitors" },
@@ -174,4 +175,5 @@ export default [
   },
 },
 ...TWO,
+...TWO2,
 ];

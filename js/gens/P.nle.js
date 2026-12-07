@@ -4,6 +4,7 @@
 import { m, distract, mcq, fr, ftex, fstr } from "./lib.js";
 import { poly, fac, pmul, sg } from "./alg.js";
 import more from "./P.nle.more.js";
+import { NLE2 } from "./gaps2-b.js";   // rational / factored-polynomial gap templates
 
 export default [
 {
@@ -141,4 +142,5 @@ export default [
   },
 },
 ...more,
+...NLE2,
 ];

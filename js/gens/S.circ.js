@@ -7,6 +7,7 @@
 import { fr, ftex, fstr, m, num, distract, mcq } from "./lib.js";
 import { svg, NOTE, circ, seg, dot, text, piTex } from "./geo.js";
 import { CIRC } from "./S.gaps.js";   // coverage-gap templates
+import { CIRC2 } from "./gaps2-c.js";   // coverage gaps batch 2c (tangents)
 
 const PI = (k) => m(piTex(k));
 const sq = (v, h) => (h === 0 ? `${v}^2` : `(${v} ${h > 0 ? "-" : "+"} ${Math.abs(h)})^2`);   // (x - h)^2
@@ -282,4 +283,5 @@ export default [
   },
 },
 ...CIRC,
+...CIRC2,
 ];
