@@ -70,7 +70,7 @@ function frame(body, { back = true } = {}) {
 }
 
 const tutorBlock = () => `<section class="pv-tutor"><h3>Questions about your student's progress?</h3>
-  <p><b>${esc(TUTOR.name)}</b> · <a href="mailto:${esc(TUTOR.email)}">${esc(TUTOR.email)}</a> · <a href="https://davidsugarman.nyc/tutoring/">davidsugarman.nyc/tutoring</a></p><p class="muted">${esc(TUTOR.pitch)}</p></section>`;
+  <p><b>${esc(TUTOR.name)}</b> · <a href="mailto:${esc(TUTOR.email)}">${esc(TUTOR.email)}</a> · <a href="https://davidsugarman.nyc/tutoring/?src=satori-parent">davidsugarman.nyc/tutoring</a></p><p class="muted">${esc(TUTOR.pitch)}</p></section>`;
 
 // ---------- sign in (same email code as students, but skips the student-profile setup) ----------
 function signin() {

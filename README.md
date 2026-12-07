@@ -2,6 +2,8 @@
 
 Free, open-source SAT math practice. Static web app (no build step, no server): open `index.html` via any web server.
 
+Built by David Sugarman, SAT tutor: https://davidsugarman.nyc/tutoring/?src=github
+
 - **Question generators** (`js/gens/`): deterministic templates per official SAT skill. Same seed, same question. Wrong choices come from named mistakes, so a wrong pick says which mistake was made.
 - **Diagnostic / full section**: two adaptive 22-question modules (35 min each), Bluebook-style screen: timer, mark for review, answer eliminator, Desmos calculator, reference sheet, question navigator.
 - **Scratch pad**: stylus/mouse ink (pressure, palm rejection) or typed lines; counts written steps vs. the steps each template expects.
