@@ -2,6 +2,9 @@
 // One feature vector per item, computed the same way for official College Board items,
 // generated items and OpenSAT items, so they can be compared on equal terms.
 import fs from "fs";
+// The "real-world context" rule lives in js/gens/ctx.js so module assembly (js/bank.js) and this measurement
+// share literally the same detector.
+import { words, isContext } from "../js/gens/ctx.js";
 
 const ENT = { "&nbsp;": " ", "&rsquo;": "'", "&lsquo;": "'", "&ldquo;": '"', "&rdquo;": '"', "&amp;": "&", "&lt;": "<", "&gt;": ">", "&minus;": "-", "&ndash;": "-", "&mdash;": "-", "&#36;": "$" };
 const decode = (s) => s.replace(/&[#a-z0-9]+;/gi, (e) => ENT[e] ?? " ");
@@ -20,9 +23,7 @@ export function splitOurs(s) {
   return { prose, math: math.join(" ; ") };
 }
 
-const words = (p) => (p.match(/[A-Za-z]{2,}/g) || []).filter((w) => w !== "M");
-// Context = a real-world scenario. Proxy: a stem with a unit/actor noun or many prose words.
-const CTX = /\b(dollars?|cents|price|cost|pays?|paid|sold|sells|buy|bought|company|store|students?|school|people|person|survey|miles?|feet|foot|inches?|meters?|kilometers?|centimeters?|gallons?|liters?|pounds?|grams?|kilograms?|hours?|minutes?|seconds?|days?|weeks?|years?|months?|population|bacteria|plants?|trees?|car|truck|train|machine|factory|scientist|researchers?|tickets?|members?|club|team|employees?|workers?|farm|garden|recipe|water|temperature|account|interest|salary|rent|phone|bike|runs?|ran|drives?|drove|walks?|speed|rate of)\b/i;
+// Context = a real-world scenario, decided by the shared detector in js/gens/ctx.js (see import above).
 
 export function features({ stemProse, stemMath, choiceText = "", fmt, figure, stepMath = "" }) {
   const w = words(stemProse).length;
@@ -31,7 +32,7 @@ export function features({ stemProse, stemMath, choiceText = "", fmt, figure, st
   const maxDigits = Math.max(0, ...nums.map((n) => n.replace(/[,.]/g, "").length));
   return {
     words: w,
-    context: CTX.test(stemProse) && w >= 12 ? 1 : 0,
+    context: isContext(stemProse),
     maxDigits,
     nNums: nums.length,
     frac: /StartFraction|\\frac|\d\/\d|Over/.test(all) ? 1 : 0,

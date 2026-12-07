@@ -7,6 +7,14 @@ import PostalMime from "postal-mime";
 //  GET  /api/me             -> {user: {id, email} | null}
 //  GET  /api/progress       -> {data, updated} (data null when the account has none yet)
 //  PUT  /api/progress       {data, updated, force?} -> last write wins on `updated` (409 {stale} if older)
+//  POST /api/link/code      student: new 8-char parent link code (7 days, replaces the old one)
+//  GET  /api/link/parents   student: linked parents/tutor + whether a code is live
+//  POST /api/link/revoke    {parent_id} student removes a parent | {student_id} parent unlinks themself
+//  POST /api/link/cancel    student withdraws the live code
+//  POST /api/parent/link    {code} parent links (10 wrong tries/hour per account, 30 per IP)
+//  GET  /api/parent/students         parent: linked students
+//  GET  /api/parent/student?id=ID    parent: one linked student's progress blob + event summary (403 if not linked)
+//  POST /api/parent/consent {student_id, value}  parent: leaderboard first-name consent (logged)
 //  GET  /api/mail           -> inbox list (requires header X-Mail-Token = MAIL_TOKEN secret)
 //  GET  /api/mail?id=ID     -> one message (full text/html/headers)
 //  POST /api/mail           {id, action:"seen"|"unseen"} -> mark read
@@ -152,6 +160,116 @@ async function progressPut(req, env, s) {
   return json({ ok: true, updated });
 }
 
+// ---------- parent mode (docs/parent-mode.md) ----------
+// A student makes a one-time link code; a parent (or the tutor) signs in and enters it. Every read below checks
+// parent_links server side: a parent sees only students linked to them, a student never sees another student.
+const LINK_TTL = 7 * 24 * 3600 * 1000, LINK_TRIES_HOUR = 10, LINK_TRIES_HOUR_IP = 30;
+const LINK_ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O/1/I
+const linkCode = () => { const b = crypto.getRandomValues(new Uint8Array(8)); return [...b].map((x) => LINK_ALPHA[x & 31]).join(""); };
+const normLink = (c) => String(c ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+const tutorEmails = (env) => String(env.TUTOR_EMAILS || "").split(/[\s,]+/).map(normEmail).filter(Boolean);
+const isTutor = (env, email) => tutorEmails(env).includes(normEmail(email));
+
+async function linkFor(env, parentId, studentId) {
+  return env.DB.prepare("SELECT role, consent_lb, consent_by, consent_at FROM parent_links WHERE parent_id = ? AND student_id = ?").bind(parentId, studentId).first();
+}
+// Effective leaderboard consent = the most recent decision by any linked parent (tutor links can't set it).
+async function consentFor(env, studentId) {
+  const r = await env.DB.prepare("SELECT consent_lb, consent_at, u.email FROM parent_links pl LEFT JOIN users u ON u.id = pl.consent_by WHERE student_id = ? AND consent_at IS NOT NULL ORDER BY consent_at DESC LIMIT 1").bind(studentId).first();
+  return r ? { value: !!r.consent_lb, by: r.email || null, at: Number(r.consent_at) } : { value: false, by: null, at: null };
+}
+async function studentName(env, uid) {
+  const row = await env.DB.prepare("SELECT data, updated FROM progress WHERE user_id = ?").bind(uid).first();
+  if (!row) return { name: null, updated: 0 };
+  try { const d = JSON.parse(typeof row.data === "string" ? row.data : await gunzip(new Uint8Array(row.data))); return { name: String(d.name || "").slice(0, 60), updated: Number(row.updated) || 0 }; }
+  catch { return { name: null, updated: Number(row.updated) || 0 }; }
+}
+
+async function parentApi(req, env, url, s) {
+  const p = url.pathname, m = req.method, now = Date.now();
+  // --- student side
+  if (p === "/api/link/code" && m === "POST") { // new code replaces the old one
+    const code = linkCode();
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM link_codes WHERE student_id = ? OR expires < ?").bind(s.uid, now),
+      env.DB.prepare("INSERT INTO link_codes (hash, student_id, expires) VALUES (?, ?, ?)").bind(await sha256("link:" + code), s.uid, now + LINK_TTL),
+    ]);
+    return json({ ok: true, code: code.slice(0, 4) + "-" + code.slice(4), expires: now + LINK_TTL });
+  }
+  if (p === "/api/link/parents" && m === "GET") {
+    const { results } = await env.DB.prepare("SELECT pl.parent_id AS id, u.email, pl.role, pl.created, pl.consent_lb, pl.consent_at FROM parent_links pl JOIN users u ON u.id = pl.parent_id WHERE pl.student_id = ? ORDER BY pl.created").bind(s.uid).all();
+    const code = await env.DB.prepare("SELECT expires FROM link_codes WHERE student_id = ? AND expires > ?").bind(s.uid, now).first();
+    return json({ ok: true, parents: (results || []).map((r) => ({ ...r, consent_lb: !!r.consent_lb })), codeExpires: code ? Number(code.expires) : null });
+  }
+  if (p === "/api/link/revoke" && m === "POST") { // student removes a parent, or a parent removes themself
+    const b = await readJSON(req, 1024);
+    const pid = typeof b?.parent_id === "string" ? b.parent_id : null, sid = typeof b?.student_id === "string" ? b.student_id : null;
+    if (pid) await env.DB.prepare("DELETE FROM parent_links WHERE parent_id = ? AND student_id = ?").bind(pid, s.uid).run();
+    else if (sid) await env.DB.prepare("DELETE FROM parent_links WHERE parent_id = ? AND student_id = ?").bind(s.uid, sid).run();
+    else return err(400, "Nothing to remove.");
+    return json({ ok: true });
+  }
+  if (p === "/api/link/cancel" && m === "POST") { // student withdraws an unused code
+    await env.DB.prepare("DELETE FROM link_codes WHERE student_id = ?").bind(s.uid).run();
+    return json({ ok: true });
+  }
+  // --- parent side
+  if (p === "/api/parent/link" && m === "POST") {
+    const b = await readJSON(req, 1024), code = normLink(b?.code);
+    const ip = req.headers.get("cf-connecting-ip") || "local";
+    await env.DB.prepare("DELETE FROM auth_rate WHERE ts < ?").bind(now - 3600 * 1000).run();
+    if (!(await rateOK(env, "lk:" + s.uid, LINK_TRIES_HOUR)) || !(await rateOK(env, "lki:" + ip, LINK_TRIES_HOUR_IP)))
+      return err(429, "Too many tries. Try again in an hour.");
+    const row = code.length === 8 ? await env.DB.prepare("SELECT hash, student_id, expires FROM link_codes WHERE hash = ?").bind(await sha256("link:" + code)).first() : null;
+    if (!row || row.expires <= now) {
+      await env.DB.prepare("INSERT INTO auth_rate (k, ts) VALUES (?, ?), (?, ?)").bind("lk:" + s.uid, now, "lki:" + ip, now).run();
+      return err(400, "That link code is wrong or expired. Ask your student for a new one (Settings → Parents).");
+    }
+    if (row.student_id === s.uid) return err(400, "That's your own code. Sign in with the parent's email to use it.");
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM link_codes WHERE hash = ?").bind(row.hash),
+      env.DB.prepare("INSERT INTO parent_links (parent_id, student_id, role, created) VALUES (?, ?, ?, ?) ON CONFLICT(parent_id, student_id) DO NOTHING")
+        .bind(s.uid, row.student_id, isTutor(env, s.email) ? "tutor" : "parent", now),
+    ]);
+    return json({ ok: true, student_id: row.student_id });
+  }
+  if (p === "/api/parent/students" && m === "GET") {
+    const { results } = await env.DB.prepare("SELECT pl.student_id AS id, u.email, pl.role, pl.created, pl.consent_lb, pl.consent_at FROM parent_links pl JOIN users u ON u.id = pl.student_id WHERE pl.parent_id = ? ORDER BY pl.created").bind(s.uid).all();
+    const out = [];
+    for (const r of results || []) out.push({ ...r, consent_lb: !!r.consent_lb, ...(await studentName(env, r.id)) });
+    return json({ ok: true, students: out });
+  }
+  if (p === "/api/parent/student" && m === "GET") { // full read-only view of one linked student
+    const sid = url.searchParams.get("id") || "";
+    const link = await linkFor(env, s.uid, sid);
+    if (!link) return err(403, "You're not linked to that student.");
+    const u = await env.DB.prepare("SELECT email FROM users WHERE id = ?").bind(sid).first();
+    const row = await env.DB.prepare("SELECT data, updated FROM progress WHERE user_id = ?").bind(sid).first();
+    const data = row ? (typeof row.data === "string" ? row.data : await gunzip(new Uint8Array(row.data))) : "null";
+    // events carry data.uid when the student was signed in; summaries only (session ends + last activity)
+    const { results: ends } = await env.DB.prepare("SELECT ts, session, json_extract(data, '$.kind') AS kind, json_extract(data, '$.right') AS nright, json_extract(data, '$.total') AS total, json_extract(data, '$.scale') AS scale FROM events WHERE kind = 'session_end' AND json_extract(data, '$.uid') = ? ORDER BY ts DESC LIMIT 30").bind(sid).all();
+    const last = await env.DB.prepare("SELECT MAX(ts) AS ts FROM events WHERE json_extract(data, '$.uid') = ?").bind(sid).first();
+    const week = await env.DB.prepare("SELECT COUNT(*) AS n FROM events WHERE kind = 'answer' AND ts > ? AND json_extract(data, '$.uid') = ?").bind(now - 7 * 24 * 3600 * 1000, sid).first();
+    const meta = { id: sid, email: u?.email || null, role: link.role, consent: { value: !!link.consent_lb, at: link.consent_at ? Number(link.consent_at) : null },
+      updated: row ? Number(row.updated) || 0 : 0, lastEvent: last?.ts ? Number(last.ts) : null, answersWeek: week?.n || 0, sessionEnds: ends || [] };
+    return new Response(`{"ok":true,"student":${JSON.stringify(meta)},"data":${data}}`,
+      { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+  }
+  if (p === "/api/parent/consent" && m === "POST") {
+    const b = await readJSON(req, 1024), sid = typeof b?.student_id === "string" ? b.student_id : "";
+    const link = await linkFor(env, s.uid, sid);
+    if (!link) return err(403, "You're not linked to that student.");
+    if (link.role !== "parent") return err(403, "Only a parent can change this.");
+    const v = b?.value ? 1 : 0;
+    await env.DB.batch([
+      env.DB.prepare("UPDATE parent_links SET consent_lb = ?, consent_by = ?, consent_at = ? WHERE parent_id = ? AND student_id = ?").bind(v, s.uid, now, s.uid, sid),
+      env.DB.prepare("INSERT INTO consent_log (student_id, parent_id, value, ts) VALUES (?, ?, ?, ?)").bind(sid, s.uid, v, now),
+    ]);
+    return json({ ok: true, value: !!v, at: now });
+  }
+  return null;
+}
+
 async function logEvents(req, env) {
   const body = await req.json();
   const s = await session(req, env).catch(() => null);
@@ -187,7 +305,17 @@ async function api(req, env, url) {
   }
   if (p === "/api/me" && m === "GET") {
     const s = await session(req, env);
-    return withCookie(json({ ok: true, user: s ? { id: s.uid, email: s.email } : null }), s);
+    if (!s) return json({ ok: true, user: null });
+    const kids = await env.DB.prepare("SELECT COUNT(*) AS n FROM parent_links WHERE parent_id = ?").bind(s.uid).first();
+    const parents = await env.DB.prepare("SELECT COUNT(*) AS n FROM parent_links WHERE student_id = ?").bind(s.uid).first();
+    return withCookie(json({ ok: true, user: { id: s.uid, email: s.email, tutor: isTutor(env, s.email) },
+      parentOf: kids?.n || 0, parents: parents?.n || 0, leaderboardConsent: await consentFor(env, s.uid) }), s);
+  }
+  if (p.startsWith("/api/link/") || p.startsWith("/api/parent/")) {
+    const s = await session(req, env);
+    if (!s) return err(401, "Not signed in.");
+    const res = await parentApi(req, env, url, s);
+    return withCookie(res || err(404, "Not found."), s);
   }
   if (p === "/api/progress" && (m === "GET" || m === "PUT")) {
     const s = await session(req, env);

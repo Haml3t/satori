@@ -37,6 +37,29 @@ CREATE TABLE IF NOT EXISTS auth_rate (  -- code requests in the last hour, per e
 );
 CREATE INDEX IF NOT EXISTS rate_k ON auth_rate(k, ts);
 
+-- Parent mode (docs/parent-mode.md). A parent/tutor account links to a student account with a one-time code
+-- the student generates. Every parent endpoint checks this table server side.
+CREATE TABLE IF NOT EXISTS parent_links (
+  parent_id TEXT NOT NULL,      -- users.id of the parent (or tutor)
+  student_id TEXT NOT NULL,     -- users.id of the student
+  role TEXT NOT NULL DEFAULT 'parent',  -- 'parent' | 'tutor' (tutor = email in TUTOR_EMAILS at link time)
+  created INTEGER NOT NULL,     -- ms
+  consent_lb INTEGER NOT NULL DEFAULT 0,  -- 1 = may show the student's first name on leaderboards
+  consent_by TEXT,              -- users.id who last set consent_lb (a parent on this link)
+  consent_at INTEGER,           -- ms
+  PRIMARY KEY (parent_id, student_id)
+);
+CREATE INDEX IF NOT EXISTS pl_student ON parent_links(student_id);
+CREATE TABLE IF NOT EXISTS link_codes (
+  hash TEXT PRIMARY KEY,        -- sha256('link:' + code); the code itself is never stored
+  student_id TEXT NOT NULL,     -- one live code per student; a new one replaces it
+  expires INTEGER NOT NULL      -- ms (7 days); deleted when used
+);
+CREATE INDEX IF NOT EXISTS lc_student ON link_codes(student_id);
+CREATE TABLE IF NOT EXISTS consent_log (  -- audit trail of leaderboard consent changes
+  student_id TEXT NOT NULL, parent_id TEXT NOT NULL, value INTEGER NOT NULL, ts INTEGER NOT NULL
+);
+
 -- Inbound mail for the professional address (Cloudflare Email Routing -> email handler below).
 CREATE TABLE IF NOT EXISTS mail (
   id TEXT PRIMARY KEY,          -- resend-free: our own uuid

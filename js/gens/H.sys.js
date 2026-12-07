@@ -3,6 +3,7 @@
 // constants (H).
 import { fr, ftex, fstr, lin, lin2, coef, m, distract, mcq, money } from "./lib.js";
 import more from "./H.sys.more.js";
+import { H_SYS } from "./gaps3-hp.js";
 const sys = (e1, e2) => `$\\begin{aligned} ${e1} \\\\ ${e2} \\end{aligned}$`;
 
 export default [
@@ -16,7 +17,8 @@ export default [
       e1 = `${a}x = ${a * x}`; e2 = `y = ${lin(1, y - x)}`;
       ask = "x + y"; ans = 2 * x + (y - x);
       cands = [[x, "stopped at x"], [y, "gave y only"], [x - y, "subtracted instead of adding"], [a * x + y, "used a·x instead of x"], [a * x, "gave the right side of the first equation"],
-        [2 * x - (y - x), "subtracted the constant when substituting"], [2 * x, "dropped the constant in y = x + b"], [ans + 1, "arithmetic slip"]];
+        [2 * x - (y - x), "subtracted the constant when substituting"], [2 * x, "dropped the constant in y = x + b"], [ans + 1, "arithmetic slip"],
+        [ans - 1, "arithmetic slip"], [ans + 2, "arithmetic slip"], [ans - 3, "arithmetic slip"], [ans + 3, "arithmetic slip"]];
       steps = ["Solve the one-variable equation", "Substitute into the other", "Add x + y"];
       void b;
     } else {
@@ -37,7 +39,8 @@ export default [
         [small(solve(a1, b1, -c1, a2, b2, c2)), "flipped the sign of a constant when rearranging"], [small(solve(a1, b1, c1, a2, -b2, c2)), "sign error on a y-coefficient"],
         [small(solve(a1, b1, c1, a2 + a1, b2 + b1, c2 - c1)), "added the equations but subtracted the constants"], [small(solve(a1, -b1, c1, a2, b2, c2)), "sign error when substituting"],
         [small(solve(a1, b1, c1, b2, a2, c2)), "swapped the x- and y-coefficients in one equation"],
-        [fr(ask === "x + y" ? x : x + y), ask === "x + y" ? "stopped at x" : "gave x + y"], [fr(ans + 1), "arithmetic slip"], [fr(ans - 2), "arithmetic slip"]];
+        [fr(ask === "x + y" ? x : x + y), ask === "x + y" ? "stopped at x" : "solved for the wrong variable"], [fr(ans + 1), "arithmetic slip"], [fr(ans - 2), "arithmetic slip"],
+        [fr(ans + 2), "arithmetic slip"], [fr(ans - 1), "arithmetic slip"], [fr(ans + 3), "arithmetic slip"], [fr(ans - 3), "arithmetic slip"]];
       steps = d === "M" ? ["Substitute the solved equation into the other", "Solve for one variable", "Back-substitute"]
         : ["Scale an equation to match a coefficient", "Add/subtract to eliminate a variable", "Solve, then back-substitute"];
     }
@@ -84,4 +87,5 @@ export default [
   },
 },
 ...more,
+...H_SYS,
 ];

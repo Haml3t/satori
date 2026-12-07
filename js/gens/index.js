@@ -1,13 +1,15 @@
 // Registry of generator templates + item factory.
 import { rng, hash } from "../rng.js";
 import { SKILLS } from "../taxonomy.js";
+import { weightOf } from "./weights.js";
+import { withOverrides } from "./difficulty.js";
 
 export const FILES = Object.keys(SKILLS); // one generator file per skill: js/gens/<skill>.js
 const loaded = {};
 
 export async function loadAll(base = new URL(".", import.meta.url).href) {
   await Promise.all(FILES.map(async (k) => {
-    try { loaded[k] = (await import(`${base}${k}.js`)).default; }
+    try { loaded[k] = withOverrides((await import(`${base}${k}.js`)).default); }
     catch { loaded[k] = []; } // skill has no templates yet
   }));
   return loaded;
@@ -46,13 +48,40 @@ export function make(t, diff, seed) {
   };
 }
 
+// Weighted choice over the candidates, deterministic in `key`.
+// Weights are relative within a skill (see ./weights.js), so renormalize over whatever subset is on offer
+// (difficulty/format filters, avoid-set) instead of assuming the table sums to 1 for that subset.
+function weightedPick(ts, key) {
+  const ws = ts.map((t) => Math.max(0, weightOf(t.skill, t.id)));
+  const tot = ws.reduce((a, b) => a + b, 0);
+  if (!(tot > 0)) return ts[hash(key) % ts.length];
+  let x = (hash(key) / 4294967296) * tot;
+  for (let i = 0; i < ts.length; i++) { x -= ws[i]; if (x < 0) return ts[i]; }
+  return ts[ts.length - 1];
+}
+
 // Pick a template for a skill that supports the difficulty, then make an item.
-export function generate(skill, diff, seed, fmt = null, avoid = new Set()) {
+// `accept` (optional) is a predicate the item must satisfy; the picker retries with fresh seeds a few times
+// and returns the first accepted item, else the first one made. Module assembly uses it to hold the
+// context quota without needing to know in advance which template produces a word problem.
+export function generate(skill, diff, seed, fmt = null, avoid = new Set(), accept = null) {
   let ts = templates(skill).filter((t) => t.diffs.includes(diff) && (!fmt || t.fmt === fmt));
   const fresh = ts.filter((t) => !avoid.has(t.id)); if (fresh.length) ts = fresh;
   else { const any = templates(skill).filter((t) => !avoid.has(t.id) && (!fmt || t.fmt === fmt)); if (any.length) ts = any; }
   if (!ts.length) ts = templates(skill).filter((t) => !fmt || t.fmt === fmt);
   if (!ts.length) return null;
-  const t = ts[hash(`${skill}${diff}${seed}`) % ts.length];
-  return make(t, t.diffs.includes(diff) ? diff : t.diffs[0], seed);
+  // A single broken template must not take a whole module down: drop it for this call and draw again.
+  const draw = (i) => {
+    while (ts.length) {
+      const t = weightedPick(ts, `${skill}${diff}${seed}` + (i ? `:${i}` : ""));
+      try { return make(t, t.diffs.includes(diff) ? diff : t.diffs[0], i ? `${seed}:${i}` : seed); }
+      catch { ts = ts.filter((x) => x !== t); }
+    }
+    return null;
+  };
+  const first = draw(0);
+  if (!first) return null;
+  if (!accept || accept(first)) return first;
+  for (let i = 1; i < 6; i++) { const it = draw(i); if (!it) break; if (accept(it)) return it; }
+  return first;
 }

@@ -2,10 +2,10 @@
 // Assessment Framework for the digital SAT Math section, scaled from 44 questions to our 22-question module.
 //   domains: Algebra 13-15, Advanced Math 13-15, PSDA 5-7, Geometry & Trig 5-7 of 44  -> per 22: 6-8, 6-8, 2-4, 2-4
 //   formats: four-option MCQ ~75%, SPR ~25%                                            -> per 22: 4-7 SPR
-//   context: ~30% of questions in context (10-14 of 44)                                 -> per 22: 4-8 (proxy detector)
+//   context: word problems are matched to the official share as measured by our own detector (see below) -> +-0.03
 //   order:   easiest to hardest within a module
 // Sources: CB "The Math Section: Overview" (satsuite.collegeboard.org/sat/whats-on-the-test/math/overview) and the
-// Assessment Framework for the Digital SAT Suite (Table: Math section specifications).
+// SAT Suite Question Bank conventions. Template mix itself is weighted per skill (js/gens/weights.js).
 // Usage: node tools/test_blueprint.mjs [modules=200]   exit 1 on any violation
 globalThis.fetch = async (u) => ({ json: async () => JSON.parse((await import("fs")).readFileSync(new URL(u))) });
 const { initBank, buildModule } = await import("../js/bank.js");
@@ -30,12 +30,13 @@ const share = (x) => (x / agg.n).toFixed(3);
 console.log(JSON.stringify({ modules: M, sprShare: share(agg.spr), contextShare: share(agg.ctx),
   domainShare: Object.fromEntries(Object.entries(agg.dom).map(([d, v]) => [d, share(v)])) }));
 // Context: the detector is a proxy, so compare our share with the share the SAME detector finds on the official
-// sample (0.37 on 540 items, where CB says ~30%), aggregate only: per-module counts are too noisy for a proxy.
-{ const os = await import("os"), { loadOfficial } = await import("./fidelity_lib.mjs");
+// sample (0.357 on 2,095 items). Module assembly holds a quota at that rate (bank.js), so anything beyond a
+// 3-point gap means the quota is not working. Aggregate only: per-module counts are too coarse for a proxy.
+{ const os = await import('os'), { loadOfficial } = await import("./fidelity_lib.mjs");
   const off = loadOfficial(`${os.homedir()}/work/satori-private/cb-survey/items`);
   const ref = off.reduce((a, o) => a + o.f.context, 0) / off.length, ours = agg.ctx / agg.n;
-  console.log(`context proxy: ours ${ours.toFixed(3)} vs official sample ${ref.toFixed(3)}`);
-  if (Math.abs(ours - ref) > 0.08) bad(`context share ${ours.toFixed(3)} differs from official ${ref.toFixed(3)} by > 0.08`, "all"); }
+  console.log(`context proxy: ours ${ours.toFixed(3)} vs official sample ${ref.toFixed(3)} (tolerance 0.03)`);
+  if (Math.abs(ours - ref) > 0.03) bad(`context share ${ours.toFixed(3)} differs from official ${ref.toFixed(3)} by > 0.03`, "all"); }
 const keys = Object.keys(fails);
 for (const k of keys) console.log(`FAIL ${k}: ${fails[k].length}/${M} modules (e.g. ${fails[k].slice(0, 5)})`);
 if (!keys.length) console.log("ok: all modules within blueprint");

@@ -7,6 +7,7 @@
 import { fr, ftex, m, distract, mcq, num } from "./lib.js";
 import { fit, centroid, poly, dashed, rightMark, sideLabel, fig, text, piTex, polyLabels } from "./geo.js";
 import { AV } from "./S.gaps.js";   // coverage-gap templates
+import { SAV } from "./gaps3-qs.js";   // composite-region MCQ variant
 
 const N = (v) => (Math.abs(v) >= 1000 ? num(v) : m(v));           // choice text for a number
 const PI = (k) => m(piTex(k));                                       // choice text for k*pi
@@ -186,4 +187,5 @@ export default [
   },
 },
 ...AV,
+...SAV,
 ];

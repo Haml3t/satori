@@ -1,5 +1,7 @@
 // Question supply: generators first (public, unlimited), fixed bank items (OpenSAT public) as extras.
-import { loadAll, generate, templates } from "./gens/index.js";
+import { loadAll, generate, templates, make } from "./gens/index.js";
+import { itemContext } from "./gens/ctx.js";
+import { OFFICIAL_CTX_SHARE } from "./gens/weights.js";
 import { SKILLS, DIFFS } from "./taxonomy.js";
 import { rng } from "./rng.js";
 
@@ -32,10 +34,10 @@ export const hasGen = (skill) => templates(skill).length > 0;
 export const coveredSkills = () => Object.keys(SKILLS).filter(hasGen);
 
 // One item for a skill+difficulty. Prefers generators; falls back to fixed bank (any QA state for practice).
-export function pick(skill, diff, seed, { exclude = new Set(), allowFixed = true, fmt = null, verifiedOnly = false } = {}) {
+export function pick(skill, diff, seed, { exclude = new Set(), allowFixed = true, fmt = null, verifiedOnly = false, accept = null } = {}) {
   if (hasGen(skill)) {
     for (let i = 0; i < 20; i++) {
-      const it = generate(skill, diff, `${seed}:${i}`, fmt, exclude);
+      const it = generate(skill, diff, `${seed}:${i}`, fmt, exclude, accept);
       if (it && !exclude.has(it.stem)) { exclude.add(it.tpl); return it; }
     }
   }
@@ -53,7 +55,20 @@ export function blueprint(n = 22) {
   return { H: Math.round(n * 0.35), P: Math.round(n * 0.35), Q: Math.round(n * 0.15), S: n - 3 * Math.round(n * 0.35) + Math.round(n * 0.35) - Math.round(n * 0.15) };
 }
 
-// Build a module: domain blueprint, difficulty mix, ~25% SPR where templates allow.
+// Context quota support: how often a template produces a word problem, sampled once per template+difficulty
+// with the shared detector (js/gens/ctx.js) that also measures the official sample.
+const ctxCap = new Map();
+function ctxRate(t, diff) {
+  const k = `${t.id}|${diff}`;
+  if (ctxCap.has(k)) return ctxCap.get(k);
+  let n = 0, c = 0;
+  for (let s = 0; s < 4; s++) { try { const it = make(t, t.diffs.includes(diff) ? diff : t.diffs[0], `cap:${s}`); n++; if (itemContext(it)) c++; } catch { /* template can't make this diff */ } }
+  const v = n ? c / n : 0; ctxCap.set(k, v); return v;
+}
+// Can this skill yield a word problem at that difficulty (and format)? >=50% of its qualifying templates count.
+const ctxFits = (skill, diff, fmt) => templates(skill).some((t) => t.diffs.includes(diff) && (!fmt || t.fmt === fmt) && ctxRate(t, diff) >= 0.5);
+
+// Build a module: domain blueprint, difficulty mix, ~25% SPR and ~36% context where templates allow.
 // mix = share of E/M/H, e.g. routing module {E:.33,M:.34,H:.33}; harder module 2 {E:.15,M:.4,H:.45}
 export function buildModule(seed, { n = 22, mix = { E: 0.33, M: 0.34, H: 0.33 }, skills = null, publicOnly = false } = {}) {
   const r = rng(`mod:${seed}`);
@@ -68,21 +83,44 @@ export function buildModule(seed, { n = 22, mix = { E: 0.33, M: 0.34, H: 0.33 },
   // Greedy: each slot asks for SPR with p = quota left / slots left; a skill that has no template in the wanted
   // format at that difficulty takes the other one, and the quota absorbs it.
   let sprLeft = Math.floor(n * 0.25) + (r.next() < 0.5 ? 1 : 0), slotsLeft = n;
+  // Context quota: our generators already make word problems ~28% of the time, official is ~36%, so each slot
+  // is *steered* to a context-producing template/skill with the constant probability that closes the gap:
+  // p = (target - natural) / (1 - natural). "Natural" is the context rate of unsteered slots in this module,
+  // self-calibrating so the quota keeps holding when templates change. Steering only moves to another skill
+  // when the slot's own skill cannot make a word problem at that difficulty.
+  let ctxNat = 0, ctxNatSlots = 0;
   let k = 0;
   for (const [dom, cnt] of Object.entries(bp)) {
     let pool = Object.keys(SKILLS).filter((s) => SKILLS[s].domain === dom && (!skills || skills.includes(s)));
     if (!pool.length) continue;
     const gen = pool.filter(hasGen);
     for (let i = 0; i < cnt; i++) {
-      const skill = (gen.length && r.next() < 0.85 ? r.pick(gen) : r.pick(pool));
-      const slot = k++ % n, opt = { exclude: seen, allowFixed: !publicOnly, verifiedOnly: true };
+      const slot = k++ % n;
+      let skill = (gen.length && r.next() < 0.85 ? r.pick(gen) : r.pick(pool));
+      const opt = { exclude: seen, allowFixed: !publicOnly, verifiedOnly: true };
       // wanted format first; skills without a template in that format (e.g. Q.stat has no SPR) fall back to any
       const want = sprLeft > 0 && r.next() < sprLeft / slotsLeft ? "spr" : "mcq", alt = want === "spr" ? "mcq" : "spr";
       const fits = (f) => templates(skill).some((t) => t.fmt === f && t.diffs.includes(order[slot]) && !seen.has(t.id));
       const fmt = fits(want) ? want : fits(alt) ? alt : null;
-      const it = (fmt ? pick(skill, order[slot], `${seed}:${dom}:${i}`, { ...opt, fmt }) : null) || pick(skill, order[slot], `${seed}:${dom}:${i}`, opt);
+      const qNat = (ctxNat + 0.28 * 6) / (ctxNatSlots + 6);
+      const pForce = Math.max(0, Math.min(1, (OFFICIAL_CTX_SHARE - qNat) / (1 - qNat)));
+      // ...and the mirror case: if the template pool ever gets more contextual than official, steer the other way.
+      const pPlain = qNat > OFFICIAL_CTX_SHARE ? Math.min(1, (qNat - OFFICIAL_CTX_SHARE) / qNat) : 0;
+      const wantCtx = r.next() < pForce;
+      const wantPlain = !wantCtx && pPlain > 0 && r.next() < pPlain;
+      if (wantCtx && !ctxFits(skill, order[slot], fmt)) {
+        const altSkills = pool.filter((s) => s !== skill && hasGen(s) && ctxFits(s, order[slot], fmt));
+        if (altSkills.length) skill = r.pick(altSkills);
+      }
+      const accept = wantCtx ? itemContext : wantPlain ? (it) => !itemContext(it) : null;
+      const it = (fmt ? pick(skill, order[slot], `${seed}:${dom}:${i}`, { ...opt, fmt, accept }) : null) || pick(skill, order[slot], `${seed}:${dom}:${i}`, { ...opt, accept });
       slotsLeft--;
-      if (it) { seen.add(it.stem); items.push(it); if (it.fmt === "spr") sprLeft--; }
+      if (it) {
+        seen.add(it.stem); items.push(it);
+        if (it.fmt === "spr") sprLeft--;
+        const isCtx = itemContext(it);
+        if (!accept) { ctxNatSlots++; if (isCtx) ctxNat++; }
+      }
     }
   }
   // SAT orders by difficulty within a module (roughly easy -> hard)

@@ -6,6 +6,7 @@
 //     percent of mixed groups (weighted), multiplier constant for a percent increase
 import { m, num, money } from "./lib.js";
 import { nmcq, tmcq, rd, fracAccept } from "./Q.svg.js";
+import { QB } from "./gaps3-qs.js";   // percent-from-table/graph gap templates
 
 const P = (x) => `${rd(x, 2)}%`;
 // SPR-safe answer string (<= 5 chars, leading 0 dropped)
@@ -139,4 +140,5 @@ export default [
       steps: [`The rest is ${100 - A}%`, `Part of all land: ${rd(A * b / 100, 2)}% + ${rd((100 - A) * c / 100, 2)}%`, "Add (do NOT average the two percents)"] };
   },
 },
+...QB,
 ];

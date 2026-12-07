@@ -3,6 +3,7 @@
 // point/table satisfies inequality (M); constant from solution set (H).
 import { fr, ftex, fstr, lin, lin2, coef, m, distract, mcq, money, num } from "./lib.js";
 import more from "./H.ineq.more.js";
+import { H_INEQ } from "./gaps3-hp.js";
 
 export default [
 {
@@ -88,4 +89,5 @@ export default [
   },
 },
 ...more,
+...H_INEQ,
 ];

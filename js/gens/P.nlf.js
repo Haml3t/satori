@@ -4,6 +4,7 @@
 import { m, distract, mcq, money, num } from "./lib.js";
 import { poly, fac, pmul, sg } from "./alg.js";
 import more from "./P.nlf.more.js";
+import { P_NLF } from "./gaps3-hp.js";
 import { NLF as GAPS2C } from "./gaps2-c.js";   // coverage gaps batch 2c
 
 export default [
@@ -131,4 +132,5 @@ export default [
 },
 ...more,
 ...GAPS2C,
+...P_NLF,
 ];

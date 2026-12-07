@@ -5,6 +5,7 @@
 //  H: number of solutions; constant that makes no solution; decimals; distribute-then-solve
 import { fr, sfr, ftex, fstr, lin, coef, m, distract, mcq, num, money } from "./lib.js";
 import more from "./H.lin1.more.js";
+import { H_LIN1 } from "./gaps3-hp.js";
 
 export default [
 {
@@ -218,4 +219,5 @@ export default [
   },
 },
 ...more,
+...H_LIN1,
 ];

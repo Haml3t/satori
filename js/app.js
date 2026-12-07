@@ -7,6 +7,7 @@ import { createScratch } from "./scratch.js";
 import { logEvent } from "./log.js";
 import { make, templates } from "./gens/index.js";
 import * as A from "./account.js";
+import * as P from "./parent.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const app = $("#app");
@@ -48,14 +49,14 @@ export function applyTheme() {
 }
 applyTheme(); matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", applyTheme);
 function go(view, ...args) { clearInterval(timerId); VIEWS[view](...args); window.scrollTo(0, 0); }
-const VIEWS = { paperMark, home, dashboard, startTest, results, settings, browse, custom, signin, linkDevice };
+const VIEWS = { paperMark, home, dashboard, startTest, results, settings, browse, custom, signin, linkDevice, parent: (sid) => P.parentView(go, sid) };
 
 async function boot() {
   app.innerHTML = `<div class="loading">Loading question bank…</div>`;
   const [info, acct] = await Promise.all([initBank(), A.init().catch(() => "anon")]);
   bankInfo = info;
   A.onRemoteUpdate(() => { if (!test) go(S.current() ? "dashboard" : "home"); });
-  if (acct === "first") return go("linkDevice");
+  if (acct === "first") return go((await P.isParent()) ? "parent" : "linkDevice");
   S.current() ? go("dashboard") : go("home");
 }
 
@@ -129,11 +130,13 @@ function home() {
     <div class="cards">${list.map((s) => `<button class="card pick" data-id="${s.id}"><b>${esc(s.name)}</b><span>${s.attempts.length} answers</span></button>`).join("")}</div>
     <form class="row" id="new"><input name="n" placeholder="Your name" required maxlength="40"><button class="btn primary">Start</button></form>
     <label class="filebtn">Import progress file<input type="file" accept=".json" id="imp" hidden></label>
+    ${location.protocol.startsWith("http") ? `<p class="small"><a href="#" id="parentlink">Parent or tutor? See a student's progress</a></p>` : ""}
     <p class="small muted">${bankInfo.templates} question generators · ${bankInfo.fixed} fixed questions</p>
   </div>`;
   app.querySelectorAll(".pick").forEach((b) => b.onclick = () => { S.select(b.dataset.id); go("dashboard"); });
   $("#signin")?.addEventListener("click", () => go("signin"));
   $("#new").onsubmit = (e) => { e.preventDefault(); S.create(e.target.n.value.trim()); go("dashboard"); };
+  $("#parentlink")?.addEventListener("click", (e) => { e.preventDefault(); go("parent"); });
   $("#imp").onchange = async (e) => { try { await S.importJSON(e.target.files[0]); go("dashboard"); } catch (err) { alert(err.message); } };
 }
 
@@ -184,7 +187,7 @@ function dashboard() {
     </section>
     <table class="skills"><thead><tr><th>Skill</th><th>Mastery</th><th>Answers</th><th>Confident errors</th><th>Steps shown</th><th>Guesses right</th><th></th></tr></thead><tbody>${rows}</tbody></table>
     <section class="history"><h3>History</h3>${st.sessions.slice(-12).reverse().map((x) => `<a href="#" class="hist" data-sid="${x.id}">${new Date(x.start).toLocaleDateString()} · ${x.kind} · ${x.right}/${x.total}${x.scale ? ` · ~${x.scale}` : ""}</a>`).join("") || '<p class="muted">Nothing yet.</p>'}</section>
-    <p class="small muted"><a href="#" id="browse">Browse question generators</a> · <a href="#" id="exp">Export progress</a></p>
+    <p class="small muted"><a href="#" id="browse">Browse question generators</a> · <a href="#" id="exp">Export progress</a>${A.signedIn() ? ` · <a href="#" id="parentlink">Parent view</a>` : ""}</p>
   </div>`;
   app.querySelectorAll("[data-go]").forEach((b) => b.onclick = () => go("startTest", b.dataset.go));
   app.querySelectorAll("[data-focus]").forEach((b) => b.onclick = () => go("custom", { skills: [b.dataset.focus], auto: true, n: 10 }));
@@ -197,6 +200,7 @@ function dashboard() {
   $("#set").onclick = (e) => { e.preventDefault(); go("settings"); };
   $("#exp").onclick = (e) => { e.preventDefault(); S.exportJSON(st); };
   $("#browse").onclick = (e) => { e.preventDefault(); go("browse"); };
+  $("#parentlink")?.addEventListener("click", (e) => { e.preventDefault(); go("parent"); });
 }
 
 // ---------- test runner (Bluebook-style) ----------
@@ -544,6 +548,7 @@ function settings() {
         <p><button class="btn" id="signout">Sign out</button></p>`
       : location.protocol.startsWith("http") ? `<p class="small muted">Not signed in: progress is saved in this browser only.</p><p><button class="btn primary" id="signin">Sign in with email</button></p>` : `<p class="small muted">Accounts work on the hosted site only.</p>`}
     </section>
+    <section class="setsec" id="parents"></section>
     <section class="setsec"><h3>Data</h3><p><button class="btn" id="exp">Export progress file</button> ${A.signedIn() ? "" : `<button class="btn danger" id="del">Delete this student</button>`}</p></section></div>`;
   app.querySelectorAll("input[name=theme]").forEach((x) => x.onchange = () => { localStorage.setItem("satori.theme", x.value); applyTheme(); });
   $("#f").onsubmit = (e) => { e.preventDefault(); for (const [k, v] of new FormData(e.target)) st.settings[k] = +v; S.persist(); go("dashboard"); };
@@ -552,6 +557,7 @@ function settings() {
   $("#nm")?.addEventListener("submit", (e) => { e.preventDefault(); st.name = e.target.n.value.trim() || st.name; S.persist(); go("settings"); });
   $("#signin")?.addEventListener("click", () => go("signin"));
   $("#signout")?.addEventListener("click", signOut);
+  if (location.protocol.startsWith("http")) P.mountStudentSection($("#parents")); else $("#parents").remove();
   $("#del")?.addEventListener("click", () => { if (confirm(`Delete ${st.name} and all progress?`)) { S.remove(st.id); go("home"); } });
 }
 

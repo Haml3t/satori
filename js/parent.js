@@ -1,0 +1,254 @@
+// Parent mode (docs/parent-mode.md): a parent or the tutor signs in with the same email code, enters a link code
+// the student made in Settings, and gets a READ-ONLY view of that student's progress. All numbers are computed
+// here with the same model.js code the student's dashboard uses, from the student's server copy.
+// The server checks the parent<->student link on every request (worker/index.js parentApi).
+import { SKILLS, DOMAINS, skillsIn } from "./taxonomy.js";
+import * as M from "./model.js";
+import * as A from "./account.js";
+
+// Tutor contact shown to parents. David: edit these three lines.
+export const TUTOR = {
+  name: "David Sugarman",
+  email: "david@davidsugarman.nyc",
+  pitch: "SAT math tutoring, one-on-one, built around exactly what this page shows.",
+};
+
+const PFLAG = "satori.parentMode"; // this device signed in through the parent page (skip the student setup)
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const pct = (x) => (x == null ? "–" : Math.round(x * 100) + "%");
+const day = (t) => (t ? new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "–");
+const dayTime = (t) => (t ? new Date(t).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "–");
+const dur = (ms) => { if (!ms || ms < 0) return "–"; const m = Math.round(ms / 60000); return m < 1 ? "<1 min" : m < 90 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
+const KIND = { diagnostic: "diagnostic", full: "test", hw: "homework", paper: "homework", focus: "practice", custom: "practice", wide: "practice" };
+const KIND_DETAIL = { diagnostic: "Diagnostic", full: "Full math section", hw: "Homework (in app)", paper: "Homework (paper, self-marked)", focus: "Recommended set", custom: "Custom set", wide: "Mixed review" };
+const kindOf = (k) => KIND[k] || "practice";
+const answered = (a) => a && (a.choice != null || String(a.spr ?? "").trim() !== "");
+
+async function api(path, opts = {}) {
+  try {
+    const r = await fetch(path, { credentials: "same-origin", ...opts, headers: opts.body ? { "content-type": "application/json" } : {} });
+    let body = {}; try { body = await r.json(); } catch { /* not json */ }
+    return { status: r.status, ok: r.ok && body.ok !== false, body };
+  } catch { return { status: 0, ok: false, body: { error: "Can't reach the server. Check your connection." } }; }
+}
+const post = (path, b) => api(path, { method: "POST", body: JSON.stringify(b || {}) });
+
+// app.js boot: a signed-in account with no student on this device -> parent page instead of the student setup?
+export async function isParent() {
+  if (localStorage.getItem(PFLAG)) return true;
+  const r = await api("/api/me");
+  return !!(r.body?.parentOf > 0);
+}
+
+let go = null;
+const state = { get sid() { return sessionStorage.getItem("satori.parentSid"); },
+  set sid(v) { v ? sessionStorage.setItem("satori.parentSid", v) : sessionStorage.removeItem("satori.parentSid"); } };
+const app = () => $("#app");
+
+// ---------- entry ----------
+export function parentView(goFn, sid = null) {
+  go = goFn; if (sid) state.sid = sid;
+  if (!A.signedIn()) return signin();
+  return state.sid ? student(state.sid) : list();
+}
+
+function frame(body, { back = true } = {}) {
+  app().innerHTML = `<div class="page pv">
+    <header class="top"><h1 class="brand">satori <small>parent view</small></h1>
+      <span class="who">${A.signedIn() ? `<span class="acct">${esc(A.user.email)}</span> · <a href="#" id="pvout">sign out</a> · ` : ""}<a href="#" id="pvapp">practice app</a></span></header>
+    ${body}
+    ${tutorBlock()}
+  </div>`;
+  $("#pvapp").onclick = (e) => { e.preventDefault(); state.sid = null; go("home"); };
+  $("#pvout")?.addEventListener("click", async (e) => {
+    e.preventDefault(); if (!confirm("Sign out on this device?")) return;
+    await A.signOut(); localStorage.removeItem(PFLAG); state.sid = null; go("home");
+  });
+  $("#pvback")?.addEventListener("click", (e) => { e.preventDefault(); state.sid = null; list(); });
+  void back;
+}
+
+const tutorBlock = () => `<section class="pv-tutor"><h3>Questions about your student's progress?</h3>
+  <p><b>${esc(TUTOR.name)}</b> · <a href="mailto:${esc(TUTOR.email)}">${esc(TUTOR.email)}</a></p><p class="muted">${esc(TUTOR.pitch)}</p></section>`;
+
+// ---------- sign in (same email code as students, but skips the student-profile setup) ----------
+function signin() {
+  frame(`<div class="narrowin"><h2>Parent or tutor sign-in</h2>
+    <p class="muted">Sign in with <b>your own</b> email (not your student's). Then enter the link code your student makes in satori under Settings → Parents.</p>
+    <form id="ef" class="row"><input name="email" type="email" autocomplete="email" placeholder="you@example.com" required maxlength="254"><button class="btn primary">Email me a code</button></form>
+    <form id="cf" class="row" hidden><input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" placeholder="6-digit code" required><button class="btn primary">Sign in</button></form>
+    <p id="amsg" class="small"></p></div>`);
+  const msg = (t, bad) => { const m = $("#amsg"); m.textContent = t; m.className = "small " + (bad ? "bad" : "muted"); };
+  let addr = "";
+  $("#ef").onsubmit = async (e) => {
+    e.preventDefault(); addr = e.target.email.value.trim();
+    const b = e.target.querySelector("button"); b.disabled = true; msg("Sending…");
+    const r = await A.startCode(addr); b.disabled = false;
+    if (!r.ok) return msg(r.body.error || "Something went wrong. Try again.", true);
+    $("#cf").hidden = false; $("#cf input").focus();
+    if (r.body.dev_code) $("#cf input").dataset.dev = r.body.dev_code; // local dev only
+    msg(`Code sent to ${addr}. It expires in 10 minutes. Check spam if it doesn't arrive.`);
+  };
+  $("#cf").onsubmit = async (e) => {
+    e.preventDefault();
+    const r = await A.verify(addr, e.target.code.value);
+    if (!r.ok) { if (r.body.locked) $("#cf").hidden = true; return msg(r.body.error || "That code didn't work.", true); }
+    localStorage.setItem(PFLAG, "1"); list();
+  };
+}
+
+// ---------- linked students ----------
+async function list() {
+  frame(`<div class="loading">Loading…</div>`);
+  const r = await api("/api/parent/students");
+  if (r.status === 401) return signin();
+  const kids = r.body.students || [];
+  frame(`<h2>Your students</h2>
+    ${kids.length ? `<div class="cards">${kids.map((k) => `<button class="card pick" data-sid="${esc(k.id)}"><b>${esc(k.name || k.email)}</b>
+      <span>${k.name ? esc(k.email) + " · " : ""}${k.updated ? "last saved " + day(k.updated) : "no practice saved yet"}${k.role === "tutor" ? " · tutor link" : ""}</span></button>`).join("")}</div>`
+      : `<p class="muted">No students linked yet.</p>`}
+    <h3>Link a student</h3>
+    <p class="small muted">Your student opens satori, signs in, and goes to Settings → Parents → <i>Make a link code</i>. The code works once and expires after 7 days.</p>
+    <form id="lf" class="row"><input name="code" placeholder="e.g. K7QM-4XRT" maxlength="12" autocomplete="off" autocapitalize="characters" required><button class="btn primary">Link</button></form>
+    <p id="lmsg" class="small"></p>`);
+  app().querySelectorAll("[data-sid]").forEach((b) => b.onclick = () => student(b.dataset.sid));
+  $("#lf").onsubmit = async (e) => {
+    e.preventDefault();
+    const res = await post("/api/parent/link", { code: e.target.code.value });
+    if (!res.ok) { const m = $("#lmsg"); m.textContent = res.body.error || "That didn't work."; m.className = "small bad"; return; }
+    student(res.body.student_id);
+  };
+}
+
+// ---------- one student, read only ----------
+async function student(sid) {
+  state.sid = sid;
+  frame(`<div class="loading">Loading…</div>`);
+  const r = await api(`/api/parent/student?id=${encodeURIComponent(sid)}`);
+  if (r.status === 401) return signin();
+  if (!r.ok) { frame(`<p><a href="#" id="pvback">← All students</a></p><p class="bad">${esc(r.body.error || "Couldn't load this student.")}</p>`); return; }
+  const meta = r.body.student, st = r.body.data;
+  const head = `<p><a href="#" id="pvback">← All students</a></p>`;
+  const consent = consentBlock(meta, st);
+  if (!st || !Array.isArray(st.attempts)) {
+    frame(`${head}<h2>${esc(meta.email)}</h2>
+      <p class="pv-empty">This student hasn't saved any practice to their account yet. Practice done while signed out stays on that device only, so it doesn't show here. Once they sign in on the device they use and answer a few questions, it will.</p>${consent}`);
+    wireConsent(meta); return;
+  }
+  st.settings ??= { ...M.DEFAULTS }; st.skills ??= {}; st.sessions ??= [];
+  const est = M.estimateScore(st), ce = M.confidentErrors(st), cal = M.calibration(st);
+  const lastActive = Math.max(meta.lastEvent || 0, meta.updated || 0, ...st.sessions.map((x) => x.end || 0), st.attempts.at(-1)?.t || 0);
+  const acc = st.attempts.length ? st.attempts.filter((a) => a.ok).length / st.attempts.length : null;
+  frame(`${head}
+    <h2 class="pv-name">${esc(st.name)} <span class="small muted">${esc(meta.email)}</span></h2>
+    <p class="small muted">Read-only. Last active ${dayTime(lastActive)} · ${meta.answersWeek} answers in the last 7 days · ${st.attempts.length} answers in total.</p>
+    <section class="stats">
+      <div class="stat big"><b>${est.measured ? est.score : "?"}</b><span>estimated math score${est.measured < 10 ? ` <em>(${est.measured}/19 skills measured)</em>` : ""}<br><em>rough estimate, not College Board scoring</em></span></div>
+      <div class="stat"><b>${pct(acc)}</b><span>accuracy<br><em>all answers</em></span></div>
+      <div class="stat ${ce.rate > 0.15 ? "warn" : ""}"><b>${pct(ce.rate)}</b><span>confident errors<br><em>wrong when they said "Sure" (last 50)</em></span></div>
+      <div class="stat"><b>${ce.streak}</b><span>streak<br><em>"Sure" answers right in a row</em></span></div>
+    </section>
+    <p class="small muted pv-explain">Students mark every answer <i>Sure</i>, <i>Educated guess</i> or <i>Weak guess</i>. A <b>confident error</b> is a wrong answer marked Sure: the habit that costs the most points on test day. Guessing honestly is encouraged. Guess accuracy: Sure ${pct(cal.sure.acc)} (${cal.sure.n}), Educated ${pct(cal.educated.acc)} (${cal.educated.n}), Weak ${pct(cal.weak.acc)} (${cal.weak.n}).</p>
+    ${homeworkBlock(st)}
+    ${diagnosticBlock(st)}
+    ${sessionsBlock(st, meta)}
+    ${skillsBlock(st)}
+    ${consent}`);
+  wireConsent(meta);
+}
+
+function skillsBlock(st) {
+  const rows = Object.entries(DOMAINS).map(([d, D]) => `<tr class="dom"><th colspan="5">${esc(D.name)}</th></tr>${skillsIn(d).map((k) => {
+    const s = M.skillState(st, k), ms = M.mastery(st, k), cek = M.confidentErrors(st, { skill: k });
+    const at = st.attempts.filter((a) => a.skill === k), right = at.filter((a) => a.ok).length;
+    return `<tr><td>${esc(SKILLS[k].name)}</td><td><div class="bar"><i style="width:${s.n ? ms : 0}%"></i></div><span class="small">${s.n ? ms : "–"}</span></td>
+      <td>${at.length ? `${pct(right / at.length)} <span class="small muted">${right}/${at.length}</span>` : "–"}</td>
+      <td class="${cek.errors ? "bad" : ""}">${cek.n ? `${cek.errors}/${cek.n}` : "–"}</td><td>${s.n}</td></tr>`;
+  }).join("")}`).join("");
+  return `<section><h3>Skills</h3><p class="small muted">Mastery (0-100) = predicted chance of getting a medium-difficulty question right, the same number the student sees. Confident errors = wrong "Sure" answers out of "Sure" answers (last 50 in that skill).</p>
+    <div class="pv-scroll"><table class="skills"><thead><tr><th>Skill</th><th>Mastery</th><th>Accuracy</th><th>Confident errors</th><th>Answers</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+}
+
+function sessionsBlock(st, meta) {
+  const ses = st.sessions.slice(-20).reverse();
+  if (!ses.length) {
+    const ev = meta.sessionEnds || [];
+    return `<section><h3>Recent sessions</h3>${ev.length ? `<p class="small muted">From the activity log:</p><ul>${ev.slice(0, 10).map((e) => `<li>${dayTime(e.ts)} · ${kindOf(e.kind)} · ${e.nright ?? "?"}/${e.total ?? "?"}</li>`).join("")}</ul>` : `<p class="muted">No sessions yet.</p>`}</section>`;
+  }
+  return `<section><h3>Recent sessions</h3><div class="pv-scroll"><table class="skills pv-ses"><thead><tr><th>Date</th><th>Kind</th><th>Questions</th><th>Score</th><th>Confident errors</th><th>Time</th></tr></thead><tbody>
+    ${ses.map((x) => {
+      const cerr = (x.snapshot || []).filter((r) => r.a?.conf === "sure" && !r.ok && (r.a.choice != null || r.a.spr || r.a.paper)).length;
+      return `<tr><td>${dayTime(x.start)}</td><td><span class="tag k-${kindOf(x.kind)}">${kindOf(x.kind)}</span> <span class="small muted">${esc(KIND_DETAIL[x.kind] || "Skill practice")}</span></td>
+      <td>${x.total ?? "–"}</td><td><b>${x.right ?? "–"}/${x.total ?? "–"}</b> <span class="small muted">${x.total ? pct(x.right / x.total) : ""}${x.scale ? ` · ~${x.scale}` : ""}</span></td>
+      <td class="${cerr ? "bad" : ""}">${x.snapshot ? cerr : "–"}</td><td>${x.kind === "paper" ? "on paper" : dur((x.end || 0) - (x.start || 0))}</td></tr>`;
+    }).join("")}</tbody></table></div></section>`;
+}
+
+function diagnosticBlock(st) {
+  const diags = st.sessions.filter((x) => x.kind === "diagnostic");
+  if (!diags.length) return `<section><h3>Diagnostic</h3><p class="muted">Not taken yet.</p></section>`;
+  return `<section><h3>Diagnostic</h3>${diags.slice(-3).reverse().map((x) => {
+    const by = {}; for (const r of x.snapshot || []) { const d = SKILLS[r.item?.skill]?.domain; if (!d) continue; (by[d] ??= [0, 0])[1]++; if (r.ok) by[d][0]++; }
+    return `<div class="pv-diag"><b>${day(x.start)}: ${x.right}/${x.total}${x.scale ? ` · estimated ${x.scale}` : ""}</b>${x.route ? ` <span class="small muted">(module 2: ${x.route === "hard" ? "harder" : "easier"} route)</span>` : ""}
+      <div class="pv-doms">${Object.entries(DOMAINS).map(([d, D]) => by[d] ? `<span>${esc(D.name)}: <b>${by[d][0]}/${by[d][1]}</b></span>` : "").join("")}</div></div>`;
+  }).join("")}</section>`;
+}
+
+function homeworkBlock(st) {
+  const hw = st.assigned;
+  if (!hw || !hw.items?.length) return `<section><h3>Homework</h3><p class="muted">No homework assigned in the app.</p></section>`;
+  const n = hw.items.length;
+  let status;
+  if (hw.doneAt) {
+    const ses = [...st.sessions].reverse().find((x) => (x.kind === "hw" || x.kind === "paper") && Math.abs((x.end || 0) - hw.doneAt) < 60000);
+    status = `<span class="tag ok">done</span> ${day(hw.doneAt)}${ses ? ` · ${ses.right}/${ses.total}` : ""}`;
+  } else if (hw.draft) status = `<span class="tag warn">in progress</span> ${(hw.draft.ans || []).filter(answered).length} of ${n} answered`;
+  else status = `<span class="tag">not started</span>`;
+  return `<section><h3>Homework</h3><p><b>${esc(hw.title || "Homework")}</b> · ${n} questions${hw.kind === "paper" ? " · paper packet" : ""}${hw.at ? ` · assigned ${day(hw.at)}` : ""}<br>${status}</p></section>`;
+}
+
+function consentBlock(meta) {
+  const canSet = meta.role === "parent";
+  return `<section class="pv-consent setsec"><h3>Leaderboards</h3>
+    <label class="pv-toggle"><input type="checkbox" id="lbc" ${meta.consent.value ? "checked" : ""} ${canSet ? "" : "disabled"}> May show my child's first name on satori leaderboards</label>
+    <p class="small muted" id="lbmsg">${meta.consent.at ? `Last changed ${dayTime(meta.consent.at)}.` : "Off unless you turn it on."} Leaderboards aren't live yet; this records your choice now.${canSet ? "" : " Only a parent can change this."}</p></section>`;
+}
+function wireConsent(meta) {
+  const cb = $("#lbc"); if (!cb || cb.disabled) return;
+  cb.onchange = async () => {
+    const r = await post("/api/parent/consent", { student_id: meta.id, value: cb.checked });
+    const m = $("#lbmsg");
+    if (!r.ok) { cb.checked = !cb.checked; m.textContent = r.body.error || "Couldn't save."; m.className = "small bad"; return; }
+    m.textContent = `Saved ${dayTime(r.body.at)}: ${r.body.value ? "first name may be shown" : "not shown"}.`; m.className = "small muted";
+  };
+}
+
+// ---------- student side: Settings → Parents ----------
+export async function mountStudentSection(el) {
+  if (!el) return;
+  if (!A.signedIn()) {
+    el.innerHTML = `<h3>Parents</h3><p class="small muted">Sign in first; then you can link a parent or your tutor so they can see your progress (read-only).</p>`;
+    return;
+  }
+  el.innerHTML = `<h3>Parents</h3><p class="small muted">Loading…</p>`;
+  const [r, me] = await Promise.all([api("/api/link/parents"), api("/api/me")]);
+  const ps = r.body.parents || [], lb = me.body.leaderboardConsent;
+  el.innerHTML = `<h3>Parents</h3>
+    <p class="small muted">A linked parent or tutor can see your skills, scores and session history. They can't answer questions or change anything. You can remove them any time.</p>
+    ${ps.length ? `<ul class="pv-plist">${ps.map((p) => `<li><span><b>${esc(p.email)}</b> <span class="small muted">${p.role === "tutor" ? "tutor" : "parent"} · since ${day(p.created)}</span></span><button class="btn tiny danger" data-rm="${esc(p.id)}">Remove</button></li>`).join("")}</ul>` : `<p class="small">No one is linked.</p>`}
+    <p><button class="btn" id="mkcode">Make a link code</button> ${r.body.codeExpires ? `<span class="small muted">A code is active until ${day(r.body.codeExpires)}; a new one replaces it.</span>` : ""}</p>
+    <p id="codeout"></p>
+    <p class="small muted">Leaderboards: ${lb?.value ? `your parent allowed showing your first name${lb.by ? ` (${esc(lb.by)}, ${day(lb.at)})` : ""}.` : "not allowed (a linked parent decides)."}</p>`;
+  el.querySelectorAll("[data-rm]").forEach((b) => b.onclick = async () => {
+    if (!confirm("Remove this person? They lose access right away.")) return;
+    await post("/api/link/revoke", { parent_id: b.dataset.rm }); mountStudentSection(el);
+  });
+  $("#mkcode", el).onclick = async () => {
+    const c = await post("/api/link/code");
+    const out = $("#codeout", el);
+    if (!c.ok) { out.className = "bad"; out.textContent = c.body.error || "Couldn't make a code."; return; }
+    out.className = "pv-code";
+    out.innerHTML = `<b data-code>${esc(c.body.code)}</b><span class="small">Give this to your parent. They sign in at <b>${esc(location.host)}</b> → <i>Parent or tutor</i> and enter it. Works once, expires ${day(c.body.expires)}.</span>`;
+  };
+}
