@@ -10,7 +10,7 @@ import * as A from "./account.js";
 export const TUTOR = {
   name: "David Sugarman",
   email: "david@davidsugarman.nyc",
-  pitch: "SAT math tutoring, one-on-one, built around exactly what this page shows.",
+  pitch: "SAT tutoring, one-on-one and groups, tailored to your student's needs and skills.",
 };
 
 const PFLAG = "satori.parentMode"; // this device signed in through the parent page (skip the student setup)
@@ -70,7 +70,7 @@ function frame(body, { back = true } = {}) {
 }
 
 const tutorBlock = () => `<section class="pv-tutor"><h3>Questions about your student's progress?</h3>
-  <p><b>${esc(TUTOR.name)}</b> · <a href="mailto:${esc(TUTOR.email)}">${esc(TUTOR.email)}</a></p><p class="muted">${esc(TUTOR.pitch)}</p></section>`;
+  <p><b>${esc(TUTOR.name)}</b> · <a href="mailto:${esc(TUTOR.email)}">${esc(TUTOR.email)}</a> · <a href="https://davidsugarman.nyc/tutoring/">davidsugarman.nyc/tutoring</a></p><p class="muted">${esc(TUTOR.pitch)}</p></section>`;
 
 // ---------- sign in (same email code as students, but skips the student-profile setup) ----------
 function signin() {
