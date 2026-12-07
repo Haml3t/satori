@@ -11,7 +11,11 @@ const items = [], seen = new Set();
 for (const [si, sec] of spec.sections.entries()) for (const [k, x] of sec.items.entries()) {
   let it = null;
   if (x.fixed) {
-    const f = x.fixed;
+    const f = { ...x.fixed };
+    if (f.fmt === "mcq") { // shuffle hand-written choices deterministically (else the key is always A)
+      const { rng } = await import("../js/rng.js"); const r = rng(`fixed|${seed}|${items.length}`);
+      const order = r.shuffle(f.choices.map((_, i) => i)); f.answer = order.indexOf(f.answer); f.choices = order.map((i) => x.fixed.choices[i]);
+    }
     it = { id: `t:${seed}:${items.length}`, src: "tutor", tpl: null, skill: f.skill, domain: SKILLS[f.skill].domain, diff: f.diff, fmt: f.fmt,
       tags: [], passage: f.passage || "", stem: f.stem, choices: f.choices, answer: f.answer, mistakes: {}, value: f.value,
       accepted: f.fmt === "spr" ? [String(f.value)] : undefined, expl: f.expl, steps: [] };
