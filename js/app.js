@@ -8,6 +8,8 @@ import { logEvent } from "./log.js";
 import { make, templates } from "./gens/index.js";
 import * as A from "./account.js";
 import * as P from "./parent.js";
+import * as BU from "./bluebook-ui.js";
+import * as B from "./bluebook.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const app = $("#app");
@@ -49,7 +51,7 @@ export function applyTheme() {
 }
 applyTheme(); matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", applyTheme);
 function go(view, ...args) { clearInterval(timerId); VIEWS[view](...args); window.scrollTo(0, 0); }
-const VIEWS = { paperMark, home, dashboard, startTest, results, settings, browse, custom, signin, linkDevice, parent: (sid) => P.parentView(go, sid) };
+const VIEWS = { paperMark, home, dashboard, startTest, results, settings, browse, custom, signin, linkDevice, parent: (sid) => P.parentView(go, sid), bluebook: () => BU.entryView(go) };
 
 async function boot() {
   app.innerHTML = `<div class="loading">Loading question bank…</div>`;
@@ -145,7 +147,7 @@ function home() {
 function dashboard() {
   const st = S.current(); if (!st) return go("home");
   const est = M.estimateScore(st), ce = M.confidentErrors(st), cal = M.calibration(st);
-  const pri = M.priorities(st);
+  const pri = M.priorities(st), bbLast = B.latest(st);
   const hasDiag = st.sessions.some((x) => x.kind === "diagnostic");
   const paper = st.assigned?.kind === "paper" && !st.assigned.doneAt ? st.assigned : null;
   const hw = st.assigned?.kind !== "paper" && st.assigned?.items?.length ? st.assigned : null; // tutor-assigned set (written into the profile by the tutor)
@@ -166,7 +168,7 @@ function dashboard() {
   <div class="page">
     <header class="top"><h1 class="brand">SATori</h1><span class="who">${esc(st.name)}${A.signedIn() ? ` · <span class="acct">${esc(A.user.email)}</span> · <a href="#" id="signout">sign out</a>` : ` · <a href="#" id="switch">switch</a> · <a href="#" id="signin">sign in</a>`} · <a href="#" id="set">settings</a></span></header>
     <section class="stats">
-      <div class="stat big"><b>${est.measured ? est.score : "?"}</b><span>est. math score${est.measured < 10 ? ` <em>(${est.measured}/19 skills measured)</em>` : ""}</span></div>
+      <div class="stat big"><b>${est.measured ? est.score : "?"}</b><span>est. math score${est.measured < 10 ? ` <em>(${est.measured}/19 skills measured)</em>` : ""}${bbLast ? `<br><em class="bb-real">latest Bluebook math: <b>${bbLast.math}</b> (${esc(bbLast.test)}, ${B.fmtDate(bbLast.date)})</em>` : ""}</span></div>
       <div class="stat ${ce.rate > 0.15 ? "warn" : ""}"><b>${pct(ce.rate)}</b><span>confident errors<br><em>wrong when you said Sure (last 50)</em></span></div>
       <div class="stat"><b>${ce.streak}</b><span>streak<br><em>Sure answers right in a row</em></span></div>
       <div class="stat"><b>${ce.points}</b><span>points (last 50)</span></div>
@@ -181,6 +183,7 @@ function dashboard() {
       <button class="btn xl" data-go="wide">Mixed review<small>15 questions from every area</small></button>
       <button class="btn xl ${suggestFull ? "primary" : ""}" data-go="full">Full math section${suggestFull ? " (due)" : ""}<small>Bluebook format, adaptive, timed</small></button>
     </section>
+    ${BU.dashboardSection(st)}
     <section class="calib">
       <h3>How good are your guesses?</h3>
       <div class="calrow">${["sure", "educated", "weak"].map((c) => `<div><b>${pct(cal[c].acc)}</b><span>${CONF_LABEL[c]} · ${cal[c].n} answers</span></div>`).join("")}<div><b>25%</b><span>random guess (4 choices)</span></div></div>
@@ -195,6 +198,7 @@ function dashboard() {
   app.querySelectorAll("[data-focus]").forEach((b) => b.onclick = () => go("custom", { skills: [b.dataset.focus], auto: true, n: 10 }));
   app.querySelectorAll(".hist").forEach((a) => a.onclick = (e) => { e.preventDefault(); const ses = st.sessions.find((x) => x.id === a.dataset.sid); if (ses?.snapshot) go("results", ses); });
   $("#custombtn").onclick = () => go("custom");
+  BU.wireDashboard(go);
   $("#paperbtn")?.addEventListener("click", () => go("paperMark"));
   $("#switch")?.addEventListener("click", (e) => { e.preventDefault(); go("home"); });
   $("#signin")?.addEventListener("click", (e) => { e.preventDefault(); go("signin"); });

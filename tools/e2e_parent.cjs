@@ -88,7 +88,13 @@ const masteryTable = (page) => page.$$eval("table.skills tbody tr:not(.dom)", (r
       draft: { i: 1, ans: [{ choice: 1, conf: "sure" }, { conf: "sure" }, { conf: "sure" }] } };
     S.persist();
   });
+  // Bluebook score typed in through the dashboard form (js/bluebook-ui.js), synced with the rest of the progress
+  await K.page.reload(); await K.page.waitForSelector("#bbadd"); await K.page.click("#bbadd"); await K.page.waitForSelector("#bbf");
+  await K.page.selectOption("#bbtest", "Practice Test 7"); await K.page.fill("#bbf [name=date]", "2026-11-20");
+  await K.page.fill("#bbf [name=total]", "1250"); await K.page.fill("#bbf [name=rw]", "640"); await K.page.fill("#bbf [name=math]", "610");
+  await K.page.selectOption("#bbf [name=dom_S]", "2"); await K.page.click("#bbf button.primary"); await K.page.waitForSelector("#bbsec .bb-latest");
   await K.page.waitForTimeout(2500);
+  ok("student: Bluebook score synced", (await call(K.page, "GET", "/api/progress")).b.data.bluebook?.[0]?.math === 610);
   const kidMe = await call(K.page, "GET", "/api/me");
   const kidId = kidMe.b.user.id;
   ok("student synced to server", (await call(K.page, "GET", "/api/progress")).b.data.attempts.length === nq, `q=${nq}`);
@@ -121,6 +127,8 @@ const masteryTable = (page) => page.$$eval("table.skills tbody tr:not(.dom)", (r
   ok("parent: diagnostic 'not taken yet'", pv.includes("Not taken yet"));
   ok("parent: confident-error stat present", pv.includes("confident errors"));
   ok("parent: tutor contact", pv.includes("david@davidsugarman.nyc"));
+  ok("parent: Bluebook history read-only", pv.includes("Bluebook practice tests") && pv.includes("Practice Test 7") && /latest Bluebook math: 610/.test(pv)
+    && (await P.page.$$(".pv-bb .bb-hist tbody tr")).length === 1 && !(await P.page.$("#bbadd, [data-bbdel]")));
   // events table feeds last active + 7-day count
   const det = await call(P.page, "GET", `/api/parent/student?id=${kidId}`);
   ok("parent api: events summary", det.b.student.answersWeek >= nq && det.b.student.sessionEnds.length === 2 && det.b.student.lastEvent > T, JSON.stringify({ w: det.b.student.answersWeek, e: det.b.student.sessionEnds.length }));

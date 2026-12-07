@@ -5,6 +5,7 @@
 import { SKILLS, DOMAINS, skillsIn } from "./taxonomy.js";
 import * as M from "./model.js";
 import * as A from "./account.js";
+import * as B from "./bluebook.js";
 
 // Tutor contact shown to parents. David: edit these three lines.
 export const TUTOR = {
@@ -144,13 +145,14 @@ async function student(sid) {
     <h2 class="pv-name">${esc(st.name)} <span class="small muted">${esc(meta.email)}</span></h2>
     <p class="small muted">Read-only. Last active ${dayTime(lastActive)} · ${meta.answersWeek} answers in the last 7 days · ${st.attempts.length} answers in total.</p>
     <section class="stats">
-      <div class="stat big"><b>${est.measured ? est.score : "?"}</b><span>estimated math score${est.measured < 10 ? ` <em>(${est.measured}/19 skills measured)</em>` : ""}<br><em>rough estimate, not College Board scoring</em></span></div>
+      <div class="stat big"><b>${est.measured ? est.score : "?"}</b><span>estimated math score${est.measured < 10 ? ` <em>(${est.measured}/19 skills measured)</em>` : ""}<br><em>rough estimate, not College Board scoring</em>${B.latest(st) ? `<br><em class="bb-real">latest Bluebook math: <b>${B.latest(st).math}</b> (${esc(B.latest(st).test)})</em>` : ""}</span></div>
       <div class="stat"><b>${pct(acc)}</b><span>accuracy<br><em>all answers</em></span></div>
       <div class="stat ${ce.rate > 0.15 ? "warn" : ""}"><b>${pct(ce.rate)}</b><span>confident errors<br><em>wrong when they said "Sure" (last 50)</em></span></div>
       <div class="stat"><b>${ce.streak}</b><span>streak<br><em>"Sure" answers right in a row</em></span></div>
     </section>
     <p class="small muted pv-explain">Students mark every answer <i>Sure</i>, <i>Educated guess</i> or <i>Weak guess</i>. A <b>confident error</b> is a wrong answer marked Sure: the habit that costs the most points on test day. Guessing honestly is encouraged. Guess accuracy: Sure ${pct(cal.sure.acc)} (${cal.sure.n}), Educated ${pct(cal.educated.acc)} (${cal.educated.n}), Weak ${pct(cal.weak.acc)} (${cal.weak.n}).</p>
     ${homeworkBlock(st)}
+    ${bluebookBlock(st)}
     ${diagnosticBlock(st)}
     ${sessionsBlock(st, meta)}
     ${skillsBlock(st)}
@@ -193,6 +195,18 @@ function diagnosticBlock(st) {
     return `<div class="pv-diag"><b>${day(x.start)}: ${x.right}/${x.total}${x.scale ? ` · estimated ${x.scale}` : ""}</b>${x.route ? ` <span class="small muted">(module 2: ${x.route === "hard" ? "harder" : "easier"} route)</span>` : ""}
       <div class="pv-doms">${Object.entries(DOMAINS).map(([d, D]) => by[d] ? `<span>${esc(D.name)}: <b>${by[d][0]}/${by[d][1]}</b></span>` : "").join("")}</div></div>`;
   }).join("")}</section>`;
+}
+
+function bluebookBlock(st) {
+  const bl = B.list(st);
+  if (!bl.length) return `<section class="pv-bb"><h3>Bluebook practice tests</h3><p class="muted">No official practice test scores recorded yet. Students add them from their dashboard after taking a Bluebook practice test.</p></section>`;
+  const last = bl.at(-1);
+  return `<section class="pv-bb"><h3>Bluebook practice tests</h3>
+    <p class="small muted">Official College Board practice tests taken in Bluebook, entered by the student (typed, or read from the score report PDF or the Score Details page). Read-only.</p>
+    ${bl.length > 1 ? `<p class="bb-trendbox">${B.trendSvg(bl, "math")} <span class="small muted">Math: ${bl.map((e) => e.math).join(" → ")} · Total: ${bl.map((e) => e.total).join(" → ")}</span></p>` : ""}
+    ${B.historyTable(bl)}
+    ${B.latestWithBars(st) ? `<h4>Domain bars from ${esc(B.latestWithBars(st).test)}, ${B.fmtDate(B.latestWithBars(st).date)}, next to SATori mastery</h4>${B.domainRows(B.latestWithBars(st), M.domainMastery(st))}` : `<p class="small muted">No domain bars entered.</p>`}
+    ${B.missedList(last)}</section>`;
 }
 
 function homeworkBlock(st) {

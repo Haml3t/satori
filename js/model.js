@@ -7,6 +7,7 @@
 //    and whether the answer was right. "Skip unlocked" when accuracy over the window >= bar.
 // 3. Guess tracker: per skill, guesses made and guesses right vs chance (1/choices).
 import { SKILLS, DOMAINS, DIFF_RATING } from "./taxonomy.js";
+import { boost as bluebookBoost } from "./bluebook.js";
 
 export const DEFAULTS = {
   skipBar: 0.9,          // accuracy needed to unlock skipping steps (tutor sets 0.90-0.98)
@@ -127,6 +128,7 @@ export function guessStats(st, k, choices = 4) {
 // Weakness score drives focus sets: low mastery, weighted by how much the domain counts on the test,
 // boosted for skills with little data (we need to measure them) and for shaky step accuracy.
 export function priorities(st) {
+  const attemptsSince = attemptsSinceFor(st);
   return Object.keys(SKILLS).map((k) => {
     const s = skillState(st, k), m = mastery(st, k) / 100;
     const ss = stepStats(st, k);
@@ -139,9 +141,25 @@ export function priorities(st) {
     const confErrShare = recent.length ? recent.filter((h) => h.confErr).length / recent.length : 0;
     // tutor focus (st.focus = skill ids from missed items): boost that fades as the skill gets practised
     const focus = st.focus?.includes(k) ? 0.6 / (1 + s.n / 15) : 0;
-    const score = (1 - m) * (0.5 + w) + 0.35 * uncertainty + stepPenalty + 0.25 * guessShare + 0.4 * confErrShare + focus;
-    return { skill: k, score, mastery: Math.round(m * 100), n: s.n, guessShare, confErrShare };
+    // official Bluebook results (js/bluebook.js): weak domain bar / missed questions, fading with practice since then
+    const bluebook = st.bluebook?.length ? bluebookBoost(st, k, attemptsSince) : 0;
+    const score = (1 - m) * (0.5 + w) + 0.35 * uncertainty + stepPenalty + 0.25 * guessShare + 0.4 * confErrShare + focus + bluebook;
+    return { skill: k, score, mastery: Math.round(m * 100), n: s.n, guessShare, confErrShare, bluebook };
   }).sort((a, b) => b.score - a.score);
+}
+
+function attemptsSinceFor(st) {
+  return (k, t) => st.attempts.reduce((n, a) => n + (a.skill === k && a.t >= t ? 1 : 0), 0);
+}
+
+// Mean SATori mastery (0-100) per math domain over measured skills (null when nothing measured yet).
+export function domainMastery(st) {
+  const out = {};
+  for (const d of Object.keys(DOMAINS)) {
+    const ks = Object.keys(SKILLS).filter((k) => SKILLS[k].domain === d && skillState(st, k).n > 0);
+    out[d] = ks.length ? Math.round(ks.reduce((x, k) => x + mastery(st, k), 0) / ks.length) : null;
+  }
+  return out;
 }
 
 // Rough digital-SAT math scale score (200-800) from estimated abilities.
