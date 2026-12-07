@@ -173,10 +173,19 @@ const isTutor = (env, email) => tutorEmails(env).includes(normEmail(email));
 async function linkFor(env, parentId, studentId) {
   return env.DB.prepare("SELECT role, consent_lb, consent_by, consent_at FROM parent_links WHERE parent_id = ? AND student_id = ?").bind(parentId, studentId).first();
 }
-// Effective leaderboard consent = the most recent decision by any linked parent (tutor links can't set it).
+// Leaderboard consent (David, 2026-12-07): a student takes part in leaderboards only if a linked parent said yes and
+// no linked parent said no. Without consent the student is neither shown to others NOR shown leaderboards.
+// Unset (no decision) counts as no. Tutor links can't set it. Any future leaderboard endpoint must call
+// leaderboardAllowed() for the viewer and filter every listed student through it.
 async function consentFor(env, studentId) {
-  const r = await env.DB.prepare("SELECT consent_lb, consent_at, u.email FROM parent_links pl LEFT JOIN users u ON u.id = pl.consent_by WHERE student_id = ? AND consent_at IS NOT NULL ORDER BY consent_at DESC LIMIT 1").bind(studentId).first();
-  return r ? { value: !!r.consent_lb, by: r.email || null, at: Number(r.consent_at) } : { value: false, by: null, at: null };
+  const { results } = await env.DB.prepare("SELECT pl.consent_lb, pl.consent_at, u.email FROM parent_links pl LEFT JOIN users u ON u.id = pl.consent_by WHERE pl.student_id = ? AND pl.role = 'parent' ORDER BY pl.consent_at DESC").bind(studentId).all();
+  const rows = results || [], decided = rows.filter((r) => r.consent_at != null);
+  const no = decided.find((r) => !r.consent_lb), yes = decided.find((r) => r.consent_lb);
+  const value = !!yes && !no && decided.length === rows.length; // every linked parent has said yes
+  const last = no || yes || null;
+  return { value, by: last?.email || null, at: last ? Number(last.consent_at) : null, parents: rows.length, pending: rows.length - decided.length };
+}
+export async function leaderboardAllowed(env, studentId) { return (await consentFor(env, studentId)).value;
 }
 async function studentName(env, uid) {
   const row = await env.DB.prepare("SELECT data, updated FROM progress WHERE user_id = ?").bind(uid).first();

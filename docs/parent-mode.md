@@ -25,7 +25,7 @@ Parents can't answer questions, start sets or change the student's data. A stude
 
 ## Leaderboard consent
 
-Each parent link has a toggle "May show my child's first name on satori leaderboards" (off by default). The server stores the value, who set it and when (`parent_links.consent_*`) and appends every change to `consent_log`. The student's `/api/me` returns `leaderboardConsent {value, by, at}` = the most recent decision by a currently linked parent. Tutor links can't set it. If the deciding parent is removed, their decision stops counting. Leaderboards don't exist yet; any future leaderboard must show a student's first name only when this is true.
+Each parent link has a toggle "May show my child's first name on satori leaderboards" (off by default). The server stores the value, who set it and when (`parent_links.consent_*`) and appends every change to `consent_log`. The student's `/api/me` returns `leaderboardConsent {value, by, at, parents, pending}`. **Rule (David, 2026-12-07): a student takes part in leaderboards only if every linked parent has said yes.** Any "no", or a linked parent who hasn't decided, keeps them out, and "out" means both ways: the student is not shown to other students and does not see leaderboards. Tutor links can't set it and don't count. A removed parent's decision stops counting. Leaderboards don't exist yet; the future leaderboard endpoint must check `leaderboardAllowed()` for the viewer and for every student it lists.
 
 ## Privacy rules (enforced server side)
 

@@ -182,6 +182,13 @@ const masteryTable = (page) => page.$$eval("table.skills tbody tr:not(.dom)", (r
   ok("tutor link role=tutor, can read", tuDet.s === 200 && tuDet.b.student.role === "tutor" && tuDet.b.data.name === "Maya");
   ok("tutor can't set consent", (await call(TU.page, "POST", "/api/parent/consent", { student_id: kidId, value: false })).s === 403);
   ok("tutor /api/me flags tutor", (await call(TU.page, "GET", "/api/me")).b.user.tutor === true);
+  // consent rule: every linked parent must say yes; any no (or an undecided parent) keeps the student off leaderboards
+  const lb = async () => (await call(K.page, "GET", "/api/me")).b.leaderboardConsent;
+  ok("2nd parent undecided -> consent off", (await lb()).value === false && (await lb()).pending === 1);
+  await call(D.page, "POST", "/api/parent/consent", { student_id: kidId, value: true });
+  ok("both parents yes -> consent on (tutor link doesn't count)", (await lb()).value === true);
+  await call(D.page, "POST", "/api/parent/consent", { student_id: kidId, value: false });
+  ok("one parent no -> consent off even though the other said yes", (await lb()).value === false);
   // student who never saved anything
   const E = await newPage(browser); await E.page.goto(BASE); await apiSignIn(E.page, EM.empty);
   const c5 = (await call(E.page, "POST", "/api/link/code")).b.code;

@@ -131,6 +131,7 @@ function home() {
     <form class="row" id="new"><input name="n" placeholder="Your name" required maxlength="40"><button class="btn primary">Start</button></form>
     <label class="filebtn">Import progress file<input type="file" accept=".json" id="imp" hidden></label>
     ${location.protocol.startsWith("http") ? `<p class="small"><a href="#" id="parentlink">Parent or tutor? See a student's progress</a></p>` : ""}
+    <p class="small tutorline">Want 1-on-1 help? This app is made by <b>${esc(P.TUTOR.name)}</b>, SAT tutor: <a href="mailto:${esc(P.TUTOR.email)}">${esc(P.TUTOR.email)}</a></p>
     <p class="small muted">${bankInfo.templates} question generators · ${bankInfo.fixed} fixed questions</p>
   </div>`;
   app.querySelectorAll(".pick").forEach((b) => b.onclick = () => { S.select(b.dataset.id); go("dashboard"); });
@@ -187,6 +188,7 @@ function dashboard() {
     </section>
     <table class="skills"><thead><tr><th>Skill</th><th>Mastery</th><th>Answers</th><th>Confident errors</th><th>Steps shown</th><th>Guesses right</th><th></th></tr></thead><tbody>${rows}</tbody></table>
     <section class="history"><h3>History</h3>${st.sessions.slice(-12).reverse().map((x) => `<a href="#" class="hist" data-sid="${x.id}">${new Date(x.start).toLocaleDateString()} · ${x.kind} · ${x.right}/${x.total}${x.scale ? ` · ~${x.scale}` : ""}</a>`).join("") || '<p class="muted">Nothing yet.</p>'}</section>
+    <p class="small tutorline">Want 1-on-1 help? This app is made by <b>${esc(P.TUTOR.name)}</b>, SAT tutor: <a href="mailto:${esc(P.TUTOR.email)}">${esc(P.TUTOR.email)}</a></p>
     <p class="small muted"><a href="#" id="browse">Browse question generators</a> · <a href="#" id="exp">Export progress</a>${A.signedIn() ? ` · <a href="#" id="parentlink">Parent view</a>` : ""}</p>
   </div>`;
   app.querySelectorAll("[data-go]").forEach((b) => b.onclick = () => go("startTest", b.dataset.go));

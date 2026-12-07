@@ -1107,11 +1107,38 @@ export const P_NLF = [
         expl: `At ${m("x = 0")}: ${m(`y = ${num(a)}(2.4)^{0} = ${num(a)}`)}, so ${num(a)} bacteria.`,
         steps: ["Substitute x = 0", "Any nonzero number to the 0 power is 1"] };
     }
-    const k = r.pick([12, 15, 20, 25, 30, 40]), n = r.pick([3, 4]);
-    return { stem: `The number of bacteria in a culture doubles every ${k} hours. How many hours does it take for the number of bacteria to increase by a factor of ${2 ** n}?`,
-      accepted: [String(k * n)], value: k * n,
-      expl: `A factor of ${2 ** n} requires ${n} doublings, and each doubling takes ${k} hours: ${m(`${n}(${k}) = ${k * n}`)}.`,
-      steps: ["Write the factor as a power of 2", "Multiply the number of doublings by the doubling time"] };
+    // H: time to reach a multiple, for doubling/tripling growth or halving decay, in varied contexts
+    const kind = r.pick(["double", "double", "triple", "half"]);
+    const ctx = r.pick([
+      ["The number of bacteria in a culture", "hours"], ["The number of users of a new app", "weeks"],
+      ["The value of an investment", "years"], ["The population of a colony of insects", "days"],
+      ["The number of cells in a sample", "hours"], ["The area covered by an algae bloom", "days"]]);
+    const decay = kind === "half";
+    const base = kind === "triple" ? 3 : 2, word = { double: "doubles", triple: "triples", half: "is cut in half" }[kind];
+    const thing = decay ? r.pick([["The mass of a radioactive substance", "years"], ["The amount of a medication in a patient's bloodstream", "hours"], ["The number of atoms of an unstable isotope", "days"]]) : ctx;
+    const k = r.pick(decay ? [3, 4, 5, 6, 8, 10, 12] : [2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40]);
+    const n = r.int(base === 3 ? 2 : 3, base === 3 ? 4 : 6), f = base ** n;
+    const askStart = r.next() < 0.4;
+    let stem, val, expl;
+    if (decay) {
+      const A0 = f * r.int(2, 9) * (r.next() < 0.5 ? 1 : 10), A = A0 / f;
+      stem = askStart
+        ? `${thing[0]} ${word} every ${k} ${thing[1]}. After ${k * n} ${thing[1]}, ${num(A)} units remain. How many units were there at the start?`
+        : `${thing[0]} ${word} every ${k} ${thing[1]}. How many ${thing[1]} does it take for the amount to decrease to ${m(`\\frac{1}{${f}}`)} of its original value?`;
+      val = askStart ? A0 : k * n;
+      expl = askStart ? `${k * n} ${thing[1]} is ${n} halvings, so the start was ${m(`${num(A)} \\cdot 2^{${n}} = ${num(A0)}`)}.`
+        : `${m(`\\frac{1}{${f}} = \\left(\\frac{1}{2}\\right)^{${n}}`)}: ${n} halvings of ${k} ${thing[1]} each, ${m(`${n}(${k}) = ${k * n}`)}.`;
+    } else {
+      const S0 = r.int(2, 12) * r.pick([10, 25, 100]), S = S0 * f;
+      stem = askStart
+        ? `${thing[0]} ${word} every ${k} ${thing[1]}. After ${k * n} ${thing[1]} it is ${num(S)}. What was it at the start?`
+        : `${thing[0]} ${word} every ${k} ${thing[1]}. How many ${thing[1]} does it take to increase by a factor of ${num(f)}?`;
+      val = askStart ? S0 : k * n;
+      expl = askStart ? `${k * n} ${thing[1]} is ${n} periods, so the start was ${m(`${num(S)} \\div ${base}^{${n}} = ${num(S0)}`)}.`
+        : `${m(`${num(f)} = ${base}^{${n}}`)}: ${n} periods of ${k} ${thing[1]}, ${m(`${n}(${k}) = ${k * n}`)}.`;
+    }
+    return { stem, accepted: [String(val)], value: val, expl,
+      steps: askStart ? ["Count the periods in the time span", `Undo the growth once per period`] : ["Write the factor as a power of the growth factor", "Multiply the number of periods by the period length"] };
   },
 },
 {
