@@ -137,7 +137,9 @@ export function priorities(st) {
     const recent = s.hist.slice(-20);
     const guessShare = recent.length ? recent.filter((h) => h.conf && h.conf !== "sure").length / recent.length : 0;
     const confErrShare = recent.length ? recent.filter((h) => h.confErr).length / recent.length : 0;
-    const score = (1 - m) * (0.5 + w) + 0.35 * uncertainty + stepPenalty + 0.25 * guessShare + 0.4 * confErrShare;
+    // tutor focus (st.focus = skill ids from missed items): boost that fades as the skill gets practised
+    const focus = st.focus?.includes(k) ? 0.6 / (1 + s.n / 15) : 0;
+    const score = (1 - m) * (0.5 + w) + 0.35 * uncertainty + stepPenalty + 0.25 * guessShare + 0.4 * confErrShare + focus;
     return { skill: k, score, mastery: Math.round(m * 100), n: s.n, guessShare, confErrShare };
   }).sort((a, b) => b.score - a.score);
 }

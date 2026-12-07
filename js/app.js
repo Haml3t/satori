@@ -5,6 +5,7 @@ import * as S from "./store.js";
 import { initBank, buildModule, buildFocus, buildCustom, coveredSkills, fixedCount } from "./bank.js";
 import { createScratch } from "./scratch.js";
 import { logEvent } from "./log.js";
+import { make, templates } from "./gens/index.js";
 import * as A from "./account.js";
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -142,6 +143,7 @@ function dashboard() {
   const est = M.estimateScore(st), ce = M.confidentErrors(st), cal = M.calibration(st);
   const pri = M.priorities(st);
   const hasDiag = st.sessions.some((x) => x.kind === "diagnostic");
+  const hw = st.assigned?.items?.length ? st.assigned : null; // tutor-assigned set (written into the profile by the tutor)
   const sinceFull = st.sessions.length - 1 - st.sessions.map((x) => x.kind).lastIndexOf("full");
   const suggestFull = hasDiag && sinceFull >= 6;
   const rows = Object.entries(DOMAINS).map(([d, D]) => `
@@ -165,7 +167,8 @@ function dashboard() {
       <div class="stat"><b>${ce.points}</b><span>points (last 50)</span></div>
     </section>
     <section class="actions">
-      ${hasDiag ? "" : `<button class="btn primary xl" data-go="diagnostic">Take the diagnostic<small>2 adaptive modules · 22 questions · 35 min each</small></button>`}
+      ${hw ? `<button class="btn primary xl" data-go="hw">${esc(hw.title || "Homework from your tutor")}<small>${hw.items.length} questions${hw.note ? ` · ${esc(hw.note)}` : ""}${hw.doneAt ? ` · done ${new Date(hw.doneAt).toLocaleDateString()}, take it again for fresh numbers` : ""}</small></button>` : ""}
+      ${hasDiag ? "" : `<button class="btn ${hw && !hw.doneAt ? "" : "primary"} xl" data-go="diagnostic">Take the diagnostic<small>2 adaptive modules · 22 questions · 35 min each</small></button>`}
       <button class="btn ${hasDiag ? "primary" : ""} xl" data-go="focus">Recommended set<small>10 questions picked for you: ${pri.slice(0, 3).map((p) => esc(shortSkill(p.skill))).join(", ")} + review · difficulty matched to your level</small></button>
       <button class="btn xl" id="custombtn">Build your own set<small>pick topics, difficulty and length</small></button>
       <button class="btn xl" data-go="wide">Mixed review<small>15 questions from every area</small></button>
@@ -202,6 +205,13 @@ function startTest(kind, skill) {
     title = skill.skills.length === 1 ? SKILLS[skill.skills[0]].name : "Custom set"; minutes = 0; }
   else if (adaptive) { items = buildModule(seed + ":m1", { mix: MIX.route }); title = "Section 2, Module 1: Math"; minutes = 35; }
   else if (kind === "focus") { items = buildFocus(seed, M.priorities(st), 10, (k) => M.skillState(st, k).theta); title = "Recommended set"; minutes = 0; }
+  else if (kind === "hw") { // tutor homework: exact templates + difficulties, fresh numbers each attempt
+    const all = templates();
+    items = st.assigned.items.map((x, i) => { const t = all.find((u) => u.id === x.tpl); if (!t) return null;
+      const d = t.diffs.includes(x.diff) ? x.diff : t.diffs.at(-1), re = x.match ? new RegExp(x.match, "i") : null;
+      for (let j = 0; j < 80; j++) { try { const it = make(t, d, `${seed}:hw:${i}:${j}`); if (!re || re.test(it.passage + " " + it.stem)) return it; } catch { /* next seed */ } }
+      return null; }).filter(Boolean);
+    title = st.assigned.title || "Homework"; minutes = 0; }
   else if (kind === "wide") { items = buildModule(seed, { n: 15, mix: MIX.route }); title = "Mixed review"; minutes = 0; }
   else { // one skill, 10 questions pitched at the student's level
     items = buildFocus(seed, [{ skill }, { skill }, { skill }, { skill }], 10, () => M.skillState(st, skill).theta);
@@ -372,6 +382,7 @@ function finish() {
     const top = route === "hard" ? 800 : 650; scale = Math.round((200 + (raw / rows.length) * (top - 200)) / 10) * 10;
   }
   const ses = { id: sid, kind: test.kind, start: test.start, end: Date.now(), total: rows.length, right, route: test.route ?? null, scale, snapshot: rows };
+  if (test.kind === "hw" && st.assigned) st.assigned.doneAt = Date.now();
   st.sessions.push(ses); S.persist();
   logEvent(st, "session_end", test.sid, { kind: test.kind, right, total: rows.length, route: test.route ?? null, scale,
     rows: rows.map((r, k) => ({ q: k + 1, ...brief(r.item), ok: r.ok, ans: r.item.fmt === "mcq" ? r.a.choice : r.a.spr, conf: r.a.conf, shown: r.shown, req: r.req, ms: r.a.ms, mistake: r.mistake })) });
