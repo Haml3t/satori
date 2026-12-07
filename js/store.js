@@ -34,6 +34,6 @@ export function exportJSON(st) {
 }
 export async function importJSON(file) {
   const st = JSON.parse(await file.text());
-  if (!st.id || !st.attempts) throw new Error("not a satori student file");
+  if (!st.id || !st.attempts) throw new Error("not a SATori student file");
   db.students[st.id] = st; db.current = st.id; save(); return st;
 }

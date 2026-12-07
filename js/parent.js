@@ -55,7 +55,7 @@ export function parentView(goFn, sid = null) {
 
 function frame(body, { back = true } = {}) {
   app().innerHTML = `<div class="page pv">
-    <header class="top"><h1 class="brand">satori <small>parent view</small></h1>
+    <header class="top"><h1 class="brand">SATori <small>parent view</small></h1>
       <span class="who">${A.signedIn() ? `<span class="acct">${esc(A.user.email)}</span> · <a href="#" id="pvout">sign out</a> · ` : ""}<a href="#" id="pvapp">practice app</a></span></header>
     ${body}
     ${tutorBlock()}
@@ -75,7 +75,7 @@ const tutorBlock = () => `<section class="pv-tutor"><h3>Questions about your stu
 // ---------- sign in (same email code as students, but skips the student-profile setup) ----------
 function signin() {
   frame(`<div class="narrowin"><h2>Parent or tutor sign-in</h2>
-    <p class="muted">Sign in with <b>your own</b> email (not your student's). Then enter the link code your student makes in satori under Settings → Parents.</p>
+    <p class="muted">Sign in with <b>your own</b> email (not your student's). Then enter the link code your student makes in SATori under Settings → Parents.</p>
     <form id="ef" class="row"><input name="email" type="email" autocomplete="email" placeholder="you@example.com" required maxlength="254"><button class="btn primary">Email me a code</button></form>
     <form id="cf" class="row" hidden><input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" placeholder="6-digit code" required><button class="btn primary">Sign in</button></form>
     <p id="amsg" class="small"></p></div>`);
@@ -109,7 +109,7 @@ async function list() {
       <span>${k.name ? esc(k.email) + " · " : ""}${k.updated ? "last saved " + day(k.updated) : "no practice saved yet"}${k.role === "tutor" ? " · tutor link" : ""}</span></button>`).join("")}</div>`
       : `<p class="muted">No students linked yet.</p>`}
     <h3>Link a student</h3>
-    <p class="small muted">Your student opens satori, signs in, and goes to Settings → Parents → <i>Make a link code</i>. The code works once and expires after 7 days.</p>
+    <p class="small muted">Your student opens SATori, signs in, and goes to Settings → Parents → <i>Make a link code</i>. The code works once and expires after 7 days.</p>
     <form id="lf" class="row"><input name="code" placeholder="e.g. K7QM-4XRT" maxlength="12" autocomplete="off" autocapitalize="characters" required><button class="btn primary">Link</button></form>
     <p id="lmsg" class="small"></p>`);
   app().querySelectorAll("[data-sid]").forEach((b) => b.onclick = () => student(b.dataset.sid));
@@ -211,7 +211,7 @@ function homeworkBlock(st) {
 function consentBlock(meta) {
   const canSet = meta.role === "parent";
   return `<section class="pv-consent setsec"><h3>Leaderboards</h3>
-    <label class="pv-toggle"><input type="checkbox" id="lbc" ${meta.consent.value ? "checked" : ""} ${canSet ? "" : "disabled"}> May show my child's first name on satori leaderboards</label>
+    <label class="pv-toggle"><input type="checkbox" id="lbc" ${meta.consent.value ? "checked" : ""} ${canSet ? "" : "disabled"}> May show my child's first name on SATori leaderboards</label>
     <p class="small muted" id="lbmsg">${meta.consent.at ? `Last changed ${dayTime(meta.consent.at)}.` : "Off unless you turn it on."} Leaderboards aren't live yet; this records your choice now.${canSet ? "" : " Only a parent can change this."}</p></section>`;
 }
 function wireConsent(meta) {

@@ -1,4 +1,4 @@
-// Tutor log: send events to /api/log when the app is served by the satori worker.
+// Tutor log: send events to /api/log when the app is served by the SATori worker.
 // Batched, fire-and-forget; failures are queued in localStorage and retried later.
 const Q = "satori.logq";
 let queue = (() => { try { return JSON.parse(localStorage.getItem(Q)) || []; } catch { return []; } })();

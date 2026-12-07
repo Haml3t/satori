@@ -1,4 +1,4 @@
-# satori
+# SATori
 
 Free, open-source SAT math practice. Static web app (no build step, no server): open `index.html` via any web server.
 

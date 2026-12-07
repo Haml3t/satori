@@ -1,4 +1,4 @@
-// satori worker: static assets, small API, and the david@ mailbox email handler.
+// SATori worker: static assets, small API, and the david@ mailbox email handler.
 import PostalMime from "postal-mime";
 //  POST /api/log            tutor event log (no read endpoint by design; tutor queries D1 with wrangler)
 //  POST /api/auth/start     {email}        -> emails a 6-digit code (10 min, 5 attempts)
@@ -25,7 +25,7 @@ const CODE_TTL = 10 * 60 * 1000, MAX_ATTEMPTS = 5, CODES_PER_HOUR = 5, CODES_PER
 const RENEW_AFTER = 24 * 3600 * 1000;           // re-extend the session at most once a day
 const MAX_PROGRESS = 8 * 1024 * 1024, MAX_STORED = 1900 * 1000; // raw JSON / gzip blob (D1 row limit ~2 MB)
 const COOKIE = "satori_sid";
-const FROM = "satori <login@mail.davidsugarman.nyc>";
+const FROM = "SATori <login@mail.davidsugarman.nyc>";
 
 const json = (obj, status = 200, headers = {}) => new Response(JSON.stringify(obj), {
   status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers } });
@@ -83,9 +83,9 @@ async function sendCode(env, email, code) {
   const r = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json", "user-agent": "satori-worker/1" },
-    body: JSON.stringify({ from: FROM, to: [email], subject: `${code} is your satori sign-in code`,
-      text: `Your satori sign-in code is ${code}\n\nIt expires in 10 minutes. If you didn't ask for it, you can ignore this email.\n\nhttps://sat.davidsugarman.nyc`,
-      html: `<p>Your satori sign-in code is</p><p style="font-size:28px;font-weight:700;letter-spacing:4px">${code}</p><p>It expires in 10 minutes. If you didn't ask for it, you can ignore this email.</p>` }),
+    body: JSON.stringify({ from: FROM, to: [email], subject: `${code} is your SATori sign-in code`,
+      text: `Your SATori sign-in code is ${code}\n\nIt expires in 10 minutes. If you didn't ask for it, you can ignore this email.\n\nhttps://sat.davidsugarman.nyc`,
+      html: `<p>Your SATori sign-in code is</p><p style="font-size:28px;font-weight:700;letter-spacing:4px">${code}</p><p>It expires in 10 minutes. If you didn't ask for it, you can ignore this email.</p>` }),
   });
   if (!r.ok) throw new Error(`resend ${r.status}`);
 }
@@ -149,7 +149,7 @@ async function progressPut(req, env, s) {
   const body = await readJSON(req, MAX_PROGRESS);
   const data = body?.data, updated = Number(body?.updated);
   if (!data || typeof data !== "object" || Array.isArray(data) || typeof data.id !== "string" || !Array.isArray(data.attempts))
-    return err(400, "Not a satori student record.");
+    return err(400, "Not a SATori student record.");
   if (!Number.isFinite(updated) || updated <= 0 || updated > Date.now() + 7 * 24 * 3600 * 1000) return err(400, "Bad updated timestamp.");
   const cur = await env.DB.prepare("SELECT updated FROM progress WHERE user_id = ?").bind(s.uid).first();
   if (cur && !body.force && Number(cur.updated) >= updated) return json({ ok: false, stale: true, updated: Number(cur.updated) }, 409);

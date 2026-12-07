@@ -1,6 +1,6 @@
 # SAT fidelity protocol
 
-Goal: every question satori uses in a test, and every difficulty label it shows, matches the current digital SAT
+Goal: every question SATori uses in a test, and every difficulty label it shows, matches the current digital SAT
 Math section as closely as we can measure. Nothing counts as "SAT-like" because it looks right to one reader. It
 counts when it passes these checks, which are recorded and can be rerun.
 

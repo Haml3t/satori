@@ -1,4 +1,4 @@
-# Coverage map: official digital SAT Math spec vs satori templates
+# Coverage map: official digital SAT Math spec vs SATori templates
 
 Last built 2026-12-07 (private tooling; this page carries only counts and our own paraphrases).
 
@@ -10,7 +10,7 @@ Last built 2026-12-07 (private tooling; this page carries only counts and our ow
 
 ## How to read this
 
-- Each skill lists the SAT-column testing points of the Framework (paraphrased, with table and page), the satori templates that generate that kind of question, and how many official Question Bank items test it.
+- Each skill lists the SAT-column testing points of the Framework (paraphrased, with table and page), the SATori templates that generate that kind of question, and how many official Question Bank items test it.
 - *Official share* = share of that skill's official items whose question type falls under the bullet (types can sit under more than one bullet, so shares within a skill can add to more than 100%).
 - **GAP** = no template yet. *in progress* = templates being built now (some already in the working tree, not yet reviewed).
 - A template is listed if it generates at least one variant of that question type; it need not cover every variant.
@@ -46,7 +46,7 @@ Last built 2026-12-07 (private tooling; this page carries only counts and our ow
 
 ## H.A. Linear equations in one variable (`H.lin1`), 121 official items
 
-| Framework v4 testing point (our paraphrase) | source | official share | satori templates |
+| Framework v4 testing point (our paraphrase) | source | official share | SATori templates |
 |---|---|---|---|
 | Build and use a one-variable linear equation to solve a problem in context | Framework v4 Table A35 p.183 | 16% (19) | `H.lin1.word` |
 | Pick or write a one-variable linear equation that represents a situation | Framework v4 Table A35 p.183 | 12% (14) | `H.lin1.choose` |
@@ -59,7 +59,7 @@ Official question types in this skill with no template yet (share of skill): sam
 
 ## H.B. Linear functions (`H.linf`), 190 official items
 
-| Framework v4 testing point (our paraphrase) | source | official share | satori templates |
+| Framework v4 testing point (our paraphrase) | source | official share | SATori templates |
 |---|---|---|---|
 | Build and use a linear function to solve a problem in context | Framework v4 Table A35 p.184 | 27% (52) | `H.linf.change`, `H.linf.choose`, `H.linf.context`, `H.linf.extrapolate`, `H.linf.rental` |
 | Pick or write the linear function that models a relationship | Framework v4 Table A35 p.184 | 14% (27) | `H.linf.choose`, `H.linf.rental` |
@@ -75,7 +75,7 @@ Official question types in this skill with no template yet (share of skill): tab
 
 ## H.C. Linear equations in two variables (`H.lin2`), 145 official items
 
-| Framework v4 testing point (our paraphrase) | source | official share | satori templates |
+| Framework v4 testing point (our paraphrase) | source | official share | SATori templates |
 |---|---|---|---|
 | Build and use a two-variable linear equation to solve a problem in context | Framework v4 Table A35 p.185 | 21% (30) | `H.lin2.substitute` |
 | Pick or write a two-variable linear equation for a constraint | Framework v4 Table A35 p.185 | 11% (16) | `H.lin2.choose` |
@@ -91,7 +91,7 @@ Official question types in this skill with no template yet (share of skill): lin
 
 ## H.D. Systems of two linear equations in two variables (`H.sys`), 137 official items
 
-| Framework v4 testing point (our paraphrase) | source | official share | satori templates |
+| Framework v4 testing point (our paraphrase) | source | official share | SATori templates |
 |---|---|---|---|
 | Build and use a system of two linear equations to solve a problem in context | Framework v4 Table A35 p.186 | 11% (15) | `H.sys.word` |
 | Pick or write the system that models two constraints | Framework v4 Table A35 p.186 | 9% (13) | `H.sys.choose` |
@@ -105,7 +105,7 @@ Official question types in this skill with no template yet (share of skill): num
 
 ## H.E. Linear inequalities in one or two variables (`H.ineq`), 86 official items
 
-| Framework v4 testing point (our paraphrase) | source | official share | satori templates |
+| Framework v4 testing point (our paraphrase) | source | official share | SATori templates |
 |---|---|---|---|
 | Build and use linear inequalities to solve a problem in context | Framework v4 Table A35 p.186 | 23% (20) | `H.ineq.budget`, `H.ineq.optimize` |
 | Pick or write inequalities that model constraints | Framework v4 Table A35 p.186 | 42% (36) | `H.ineq.choose`, `H.ineq.translate` |
@@ -117,7 +117,7 @@ Official question types in this skill with no template yet (share of skill): int
 
 ## P.A. Equivalent expressions (`P.eqx`), 122 official items
 
-| Framework v4 testing point (our paraphrase) | source | official share | satori templates |
+| Framework v4 testing point (our paraphrase) | source | official share | SATori templates |
 |---|---|---|---|
 | Factor: common factor, difference of squares, trinomial as two binomials | Framework v4 Table A36 p.187 | 20% (25) | `P.eqx.factor`, `P.eqx.factor-which` |
 | Rewrite simple rational expressions and rational exponents/radicals; other factoring | Framework v4 Table A36 p.187 | 41% (50) | `P.eqx.coef-spr`, `P.eqx.exponents`, `P.eqx.factor-which`, `P.eqx.multivar`, `P.eqx.rational`, `P.eqx.structure-spr` |
@@ -125,7 +125,7 @@ Official question types in this skill with no template yet (share of skill): int
 
 ## P.B. Nonlinear equations in one variable and systems of equations in two variables (`P.nle`), 179 official items
 
-| Framework v4 testing point (our paraphrase) | source | official share | satori templates |
+| Framework v4 testing point (our paraphrase) | source | official share | SATori templates |
 |---|---|---|---|
 | Solve quadratic equations given in many forms | Framework v4 Table A36 p.187 | 18% (33) | `P.nle.quad-solve` |
 | Solve absolute value, simple rational and radical equations | Framework v4 Table A36 p.187 | 14% (25) | `P.nle.abs`, `P.nle.radical`; in progress: `P.nle.rational-extraneous`, `P.nle.rational-solve` |
@@ -140,7 +140,7 @@ Official question types in this skill with no template yet (share of skill): rat
 
 ## P.C. Nonlinear functions (`P.nlf`), 284 official items
 
-| Framework v4 testing point (our paraphrase) | source | official share | satori templates |
+| Framework v4 testing point (our paraphrase) | source | official share | SATori templates |
 |---|---|---|---|
 | Build and use quadratic or exponential functions in context | Framework v4 Table A36 p.188 | 14% (39) | **GAP** |
 | Pick or write the quadratic or exponential model for a relationship | Framework v4 Table A36 p.188 | 21% (61) | `P.nlf.exp-words` |
@@ -161,7 +161,7 @@ Official question types in this skill with no template yet (share of skill): qua
 
 ## Q.A. Ratios, rates, proportional relationships, and units (`Q.rat`), 107 official items
 
-| Framework v4 testing point (our paraphrase) | source | official share | satori templates |
+| Framework v4 testing point (our paraphrase) | source | official share | SATori templates |
 |---|---|---|---|
 | Use proportional relationships, ratios and rates in context (incl. scale drawings) | Framework v4 Table A37 p.190 | 48% (51) | `Q.rat.proportion`, `Q.rat.rate`, `Q.rat.ratio-mcq` |
 | Work with derived units (products such as kWh, quotients such as density) | Framework v4 Table A37 p.190 | 15% (16) | `Q.rat.proportion`, `Q.rat.ratio-mcq` |
@@ -171,7 +171,7 @@ Official question types in this skill with no template yet (share of skill): qua
 
 ## Q.B. Percentages (`Q.pct`), 93 official items
 
-| Framework v4 testing point (our paraphrase) | source | official share | satori templates |
+| Framework v4 testing point (our paraphrase) | source | official share | SATori templates |
 |---|---|---|---|
 | Percent problems: discounts, interest, taxes, tips | Framework v4 Table A37 p.190 | 54% (50) | `Q.pct.change`, `Q.pct.of`, `Q.pct.reverse` |
 | Percent increase and decrease, including chains of changes | Framework v4 Table A37 p.190 | 32% (30) | `Q.pct.change`, `Q.pct.of`, `Q.pct.reverse`, `Q.pct.weighted` |
@@ -181,7 +181,7 @@ Official question types in this skill with no template yet (share of skill): tab
 
 ## Q.C. One-variable data: Distributions and measures of center and spread (`Q.one`), 92 official items
 
-| Framework v4 testing point (our paraphrase) | source | official share | satori templates |
+| Framework v4 testing point (our paraphrase) | source | official share | SATori templates |
 |---|---|---|---|
 | Read frequency tables, histograms, dot plots and box plots | Framework v4 Table A37 p.191 | 40% (37) | `Q.one.read`; in progress: `Q.one.boxplot`, `Q.one.boxplot-compare`, `Q.one.boxplot-match`, `Q.one.hist-compare`, `Q.one.histogram` |
 | Compute, compare and interpret mean, median and range | Framework v4 Table A37 p.191 | 43% (40) | `Q.one.compare`, `Q.one.mean-spr`, `Q.one.read` |
@@ -193,7 +193,7 @@ Official question types in this skill with no template yet (share of skill): his
 
 ## Q.D. Two-variable data: Models and scatterplots (`Q.two`), 79 official items
 
-| Framework v4 testing point (our paraphrase) | source | official share | satori templates |
+| Framework v4 testing point (our paraphrase) | source | official share | SATori templates |
 |---|---|---|---|
 | Analyze a scatterplot without predicting | Framework v4 Table A37 p.191 | 25% (20) | `Q.two.above-line`, `Q.two.interpret` |
 | Use a scatterplot to make predictions | Framework v4 Table A37 p.191 | 15% (12) | `Q.two.fit-eq`, `Q.two.predict` |
@@ -206,21 +206,21 @@ Official question types in this skill with no template yet (share of skill): rea
 
 ## Q.E. Probability and conditional probability (`Q.prob`), 52 official items
 
-| Framework v4 testing point (our paraphrase) | source | official share | satori templates |
+| Framework v4 testing point (our paraphrase) | source | official share | SATori templates |
 |---|---|---|---|
 | Probability and conditional probability from a frequency display, two-way table, area model or description | Framework v4 Table A37 p.191 | 88% (46) | `Q.prob.cond-mcq`, `Q.prob.given`, `Q.prob.groups`, `Q.prob.integer-set`, `Q.prob.simple`; in progress: `Q.prob.area-model` |
 | Infrequently: given a probability, find an unknown count | Framework v4 Table A37 p.191 | 12% (6) | `Q.prob.groups`, `Q.prob.simple` |
 
 ## Q.F. Inference from sample statistics and margin of error (`Q.inf`), 29 official items
 
-| Framework v4 testing point (our paraphrase) | source | official share | satori templates |
+| Framework v4 testing point (our paraphrase) | source | official share | SATori templates |
 |---|---|---|---|
 | Use a sample mean or proportion to estimate the population value | Framework v4 Table A37 p.192 | 34% (10) | `Q.inf.estimate`, `Q.inf.parcels`, `Q.inf.table-spr` |
 | Interpret margin of error; larger samples generally give smaller margins | Framework v4 Table A37 p.192 | 66% (19) | `Q.inf.moe` |
 
 ## Q.G. Evaluating statistical claims: Observational studies and experiments (`Q.stat`), 12 official items
 
-| Framework v4 testing point (our paraphrase) | source | official share | satori templates |
+| Framework v4 testing point (our paraphrase) | source | official share | SATori templates |
 |---|---|---|---|
 | Which population a random-sample result extends to; whether a study supports a causal claim | Framework v4 Table A37 p.192 | 50% (6) | `Q.stat.generalize` |
 | Why random assignment supports causal conclusions | Framework v4 Table A37 p.192 | 0% (0) | **GAP** |
@@ -228,7 +228,7 @@ Official question types in this skill with no template yet (share of skill): rea
 
 ## S.A. Area and volume (`S.av`), 118 official items
 
-| Framework v4 testing point (our paraphrase) | source | official share | satori templates |
+| Framework v4 testing point (our paraphrase) | source | official share | SATori templates |
 |---|---|---|---|
 | Area or perimeter of a figure or an object modeled by one | Framework v4 Table A38 p.193 | 45% (53) | `S.av.composite`, `S.av.rect-tri`, `S.circ.measure` |
 | Surface area or volume of a solid from given measurements | Framework v4 Table A38 p.193 | 34% (40) | `S.av.prism`, `S.av.round`, `S.av.solid-sa` |
@@ -238,7 +238,7 @@ Official question types in this skill with no template yet (share of skill): rea
 
 ## S.B. Lines, angles, and triangles (`S.lat`), 109 official items
 
-| Framework v4 testing point (our paraphrase) | source | official share | satori templates |
+| Framework v4 testing point (our paraphrase) | source | official share | SATori templates |
 |---|---|---|---|
 | Use congruent and similar triangles to solve problems | Framework v4 Table A38 p.193 | 34% (37) | `S.lat.bowtie`, `S.lat.dilate-angle`, `S.lat.similar` |
 | Decide which statements are needed to prove a relationship | Framework v4 Table A38 p.193 | 11% (12) | `S.lat.sufficient` |
@@ -248,7 +248,7 @@ Official question types in this skill with no template yet (share of skill): rea
 
 ## S.C. Right triangles and trigonometry (`S.trig`), 73 official items
 
-| Framework v4 testing point (our paraphrase) | source | official share | satori templates |
+| Framework v4 testing point (our paraphrase) | source | official share | SATori templates |
 |---|---|---|---|
 | Pythagorean theorem in context | Framework v4 Table A38 p.194 | 32% (23) | `S.trig.between`, `S.trig.pyth` |
 | Special right triangles | Framework v4 Table A38 p.194 | 19% (14) | `S.trig.special` |
@@ -260,7 +260,7 @@ Official question types in this skill with no template yet (share of skill): mul
 
 ## S.D. Circles (`S.circ`), 67 official items
 
-| Framework v4 testing point (our paraphrase) | source | official share | satori templates |
+| Framework v4 testing point (our paraphrase) | source | official share | SATori templates |
 |---|---|---|---|
 | Circle facts: radii, diameters, tangents, angles, arc length, sector area | Framework v4 Table A38 p.194 | 25% (17) | `S.circ.arc`, `S.circ.spr`; in progress: `S.circ.tangent-angle`, `S.circ.tangent-length`, `S.circ.tangent-line` |
 | Radian measure and unit-circle trigonometry | Framework v4 Table A38 p.194 | 19% (13) | `S.circ.spr`, `S.circ.unit-trig`, `S.trig.spr` |

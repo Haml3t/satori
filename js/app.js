@@ -1,4 +1,4 @@
-// satori: SAT math practice. Static app, no build step, no server needed.
+// SATori: SAT math practice. Static app, no build step, no server needed.
 import { SKILLS, DOMAINS, DIFF_NAME, skillsIn, shortSkill } from "./taxonomy.js";
 import * as M from "./model.js";
 import * as S from "./store.js";
@@ -123,7 +123,7 @@ function home() {
   const list = S.students();
   app.innerHTML = `
   <div class="page narrow">
-    <h1 class="brand">satori <small>SAT math practice</small></h1>
+    <h1 class="brand">SATori <small>SAT math practice</small></h1>
     <p class="muted">Free and open source. Without an account, progress is saved in this browser only.</p>
     ${location.protocol.startsWith("http") ? `<p><button class="btn primary" id="signin">Sign in with email</button> <span class="small muted">saves progress across devices</span></p>` : ""}
     <h2>Who's practicing?</h2>
@@ -164,7 +164,7 @@ function dashboard() {
     }).join("")}`).join("");
   app.innerHTML = `
   <div class="page">
-    <header class="top"><h1 class="brand">satori</h1><span class="who">${esc(st.name)}${A.signedIn() ? ` · <span class="acct">${esc(A.user.email)}</span> · <a href="#" id="signout">sign out</a>` : ` · <a href="#" id="switch">switch</a> · <a href="#" id="signin">sign in</a>`} · <a href="#" id="set">settings</a></span></header>
+    <header class="top"><h1 class="brand">SATori</h1><span class="who">${esc(st.name)}${A.signedIn() ? ` · <span class="acct">${esc(A.user.email)}</span> · <a href="#" id="signout">sign out</a>` : ` · <a href="#" id="switch">switch</a> · <a href="#" id="signin">sign in</a>`} · <a href="#" id="set">settings</a></span></header>
     <section class="stats">
       <div class="stat big"><b>${est.measured ? est.score : "?"}</b><span>est. math score${est.measured < 10 ? ` <em>(${est.measured}/19 skills measured)</em>` : ""}</span></div>
       <div class="stat ${ce.rate > 0.15 ? "warn" : ""}"><b>${pct(ce.rate)}</b><span>confident errors<br><em>wrong when you said Sure (last 50)</em></span></div>
@@ -306,7 +306,7 @@ function render() {
       alert("Your answers are saved. Tap \"Do your homework here\" to pick up where you left off."); test = null; return go("dashboard");
     }
     if (confirm("Exit without saving this test?")) { test = null; go("dashboard"); } };
-  $("#dirs").onclick = () => popup(`<h3>Directions</h3><p>The questions in this section address a number of important math skills. Use of a calculator is permitted for all questions. A reference sheet, calculator, and these directions can be accessed throughout the test.</p><p>Unless otherwise indicated: all variables represent real numbers, figures are drawn to scale, and the domain of a function is all real x for which f(x) is real.</p><p><b>For student-produced responses:</b> if you find more than one correct answer, enter only one. You can enter up to 5 characters for a positive answer and up to 6 (including the negative sign) for a negative answer. Fractions that don't fit: enter the decimal equivalent.</p><p><b>satori extras:</b> use the scratch pad on the left, one step per line. Mark each answer Sure, Educated guess or Weak guess.</p>`);
+  $("#dirs").onclick = () => popup(`<h3>Directions</h3><p>The questions in this section address a number of important math skills. Use of a calculator is permitted for all questions. A reference sheet, calculator, and these directions can be accessed throughout the test.</p><p>Unless otherwise indicated: all variables represent real numbers, figures are drawn to scale, and the domain of a function is all real x for which f(x) is real.</p><p><b>For student-produced responses:</b> if you find more than one correct answer, enter only one. You can enter up to 5 characters for a positive answer and up to 6 (including the negative sign) for a negative answer. Fractions that don't fit: enter the decimal equivalent.</p><p><b>SATori extras:</b> use the scratch pad on the left, one step per line. Mark each answer Sure, Educated guess or Weak guess.</p>`);
   $("#hideclock").onclick = () => { test.hideClock = !test.hideClock; tick(); };
   tick(); timerId = setInterval(tick, 1000);
   if (test.calcOpen) toggleCalc(true);

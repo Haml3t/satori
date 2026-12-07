@@ -21,7 +21,7 @@ for (const skill of Object.values(CB2OURS)) for (const d of ["E", "M", "H"]) for
 }
 const order = r.shuffle(items.map((_, i) => i));
 const key = order.map((i, n) => ({ n: n + 1, src: items[i].src, id: items[i].id, skill: items[i].skill, diff: items[i].diff }));
-let html = `<!doctype html><meta charset=utf-8><title>satori blind check ${seed}</title>
+let html = `<!doctype html><meta charset=utf-8><title>SATori blind check ${seed}</title>
 <link rel=stylesheet href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'$',right:'$',display:false}]})"></script>

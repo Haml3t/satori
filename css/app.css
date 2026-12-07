@@ -1,4 +1,4 @@
-/* satori: plain CSS. Test screen imitates Bluebook's layout (header tools, split pane, footer nav). */
+/* SATori: plain CSS. Test screen imitates Bluebook's layout (header tools, split pane, footer nav). */
 :root { --ink:#1b2b48; --mut:#5b6678; --line:#d6dce5; --blue:#324dc7; --blue2:#e8edff; --ok:#1d7a46; --bad:#b3261e; --warn:#b26a00; --bg:#f6f7f9; }
 * { box-sizing: border-box; }
 html, body { margin: 0; color: var(--ink); font: 16px/1.5 "Noto Sans", "Segoe UI", system-ui, sans-serif; background: #fff; }
