@@ -43,7 +43,8 @@ table.skills { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .gmeta { font-size: .8rem; color: var(--mut); margin-bottom: .4rem; }
 li.right { color: var(--ok); font-weight: 700; } li.wrong { color: var(--bad); text-decoration: line-through; }
 .why { font-weight: 400; color: var(--mut); font-size: .8rem; }
-table.data { border-collapse: collapse; margin: .5rem 0; } table.data th, table.data td { border: 1px solid #999; padding: .25rem .9rem; text-align: center; }
+table.data { border-collapse: collapse; margin: .5rem 0; max-width: 100%; }
+.passage > svg, .stem > svg, .passage > div > svg { max-width: 100%; height: auto; } /* figure SVGs only: KaTeX draws radicals as inline svg, which height:auto collapses */ table.data th, table.data td { border: 1px solid #999; padding: .25rem .9rem; text-align: center; }
 
 /* ---------- Bluebook-style test ---------- */
 .bb { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
@@ -58,9 +59,13 @@ table.data { border-collapse: collapse; margin: .5rem 0; } table.data th, table.
 .bb-main.with-sp { grid-template-columns: minmax(300px, 1fr) 6px minmax(340px, 1fr); }
 .bb-main.with-sp::before { content: ""; grid-column: 2; grid-row: 1; background: #e3e6ec; }
 .bb-left { grid-column: 1; grid-row: 1; overflow: auto; padding: 1rem; display: flex; flex-direction: column; gap: .8rem; }
-.bb-main:not(.with-sp) .bb-left { display: none; }
+.bb-main:not(.with-sp) { overflow: auto; align-content: start; grid-template-rows: none; grid-auto-rows: max-content; }
+/* scratch pad off: hide only the pad, keep the passage (figures/tables) above the question */
+.bb-main:not(.with-sp) .sp-host { display: none; }
+.bb-main:not(.with-sp) .bb-left { grid-row: 1; overflow: visible; max-width: 760px; width: 100%; margin: 0 auto; padding: 1rem 2rem 0; }
+.bb-main:not(.with-sp) .bb-left:not(:has(.passage)) { display: none; }
 .bb-right { grid-column: 3; grid-row: 1; overflow: auto; padding: 1.2rem 2rem; max-width: 760px; }
-.bb-main:not(.with-sp) .bb-right { grid-column: 1; margin: 0 auto; width: 100%; }
+.bb-main:not(.with-sp) .bb-right { grid-column: 1; grid-row: 2; overflow: visible; margin: 0 auto; width: 100%; }
 .qhead { display: flex; align-items: center; gap: .8rem; background: #eef0f4; border-bottom: 2px dashed #9aa4b5; padding: .2rem .5rem .2rem 0; margin-bottom: 1rem; }
 .qnum { background: #000; color: #fff; font-weight: 700; padding: .15rem .6rem; }
 .flag { border: 0; background: none; font-size: .9rem; } .flag.on { color: #c0392b; font-weight: 700; }
@@ -128,6 +133,8 @@ table.data { border-collapse: collapse; margin: .5rem 0; } table.data th, table.
 canvas.ink { border: 1px solid var(--line); border-radius: 8px; max-width: 100%; }
 
 @media (max-width: 820px) {
+  .bb-main:not(.with-sp) .bb-left { padding: 1rem 1rem 0; min-height: auto; }
+  table.data { font-size: .85rem; } table.data th, table.data td { padding: .2rem .35rem; }
   .bb-main.with-sp { grid-template-columns: 1fr; grid-template-rows: auto 1fr; overflow: auto; }
   .bb-main.with-sp::before { display: none; }
   .bb-right { grid-column: 1; grid-row: 1; padding: 1rem; } .bb-left { grid-column: 1; grid-row: 2; min-height: 340px; }
@@ -182,6 +189,15 @@ fieldset.dom legend { padding: 0 .3rem; } label.sk { display: block; padding: .1
 .pcell.guess{border-color:#d68910;background:#fef5e7;color:#9a6400}
 .pcell.gwrong{border-color:#c0392b;background:#fef5e7;color:#c0392b}
 @media (max-width:520px){.pgrid{grid-template-columns:repeat(5,1fr)}}
+.pcell.sel{outline:3px solid #2e86de;outline-offset:1px}
+.pedit{border:2px solid #2e86de;border-radius:12px;padding:10px 12px;margin:8px 0}
+.prow{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+.prow .pch{min-width:56px;font-size:20px}
+.prow .on{border-color:#2e86de;background:#e8f1fb}
+.prow .pch.on.bad{border-color:#c0392b;background:#fdecea;color:#c0392b}
+.prow .pch.on.ok{border-color:#1e8449;background:#e9f7ef;color:#1e8449}
+.prow input{font-size:18px;padding:6px 8px;width:9em}
+
 
 /* ---------- parent view (js/parent.js) ---------- */
 .pv section { margin: 1.2rem 0; } .pv h3 { margin: .2rem 0 .5rem; }

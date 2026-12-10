@@ -175,7 +175,7 @@ function dashboard() {
     </section>
     <section class="actions">
       ${paper ? `<button class="btn primary xl" data-go="paper">${paper.draft ? "Continue your homework" : "Do your homework here"}<small>${paper.draft ? `${paper.draft.ans.filter(answered).length} of ${paper.items.length} answered · ` : ""}${esc(paper.title)} · the same ${paper.items.length} questions as the paper packet, graded for you · no timer</small></button>
-      <button class="btn xl" id="paperbtn">Already did it on paper? Mark it<small>check with the answer key, then tap the numbers you got wrong</small></button>` : ""}
+      <button class="btn xl" id="paperbtn">Already did it on paper? Enter it<small>tap each number that was wrong or guessed: the answer put + how sure</small></button>` : ""}
       ${hw ? `<button class="btn primary xl" data-go="hw">${esc(hw.title || "Homework from your tutor")}<small>${hw.items.length} questions${hw.note ? ` · ${esc(hw.note)}` : ""}${hw.doneAt ? ` · done ${new Date(hw.doneAt).toLocaleDateString()}, take it again for fresh numbers` : ""}</small></button>` : ""}
       ${hasDiag ? "" : `<button class="btn ${(hw && !hw.doneAt) || paper ? "" : "primary"} xl" data-go="diagnostic">Take the diagnostic<small>2 adaptive modules · 22 questions · 35 min each</small></button>`}
       <button class="btn ${hasDiag ? "primary" : ""} xl" data-go="focus">Recommended set<small>10 questions picked for you: ${pri.slice(0, 3).map((p) => esc(shortSkill(p.skill))).join(", ")} + review · difficulty matched to your level</small></button>
@@ -412,32 +412,64 @@ function finish() {
 }
 
 
-// ---------- paper homework: student self-grades with the key, then taps the numbers she got wrong ----------
+// ---------- paper homework: enter what she wrote on paper (answer + certainty per number) ----------
+// Default for every number = right + Sure. Tap a number, tap her letter (or type her answer), tap her certainty.
+// Right/wrong comes from the answer key, and a wrong MCQ letter records its named mistake.
 function paperMark() {
   const st = S.current(), hw = st.assigned, items = hw.items;
-  const mark = items.map(() => "ok"); // ok | wrong | guess (guessed and right) | gwrong (guessed and wrong)
-  const next = { ok: "wrong", wrong: "guess", guess: "gwrong", gwrong: "ok" };
-  const LBL = { ok: "", wrong: "✗", guess: "G", gwrong: "G✗" };
+  const ent = hw.markDraft?.length === items.length ? hw.markDraft : items.map(() => ({ choice: null, spr: "", conf: "sure", set: false }));
+  let open = null;
+  const CONF = { sure: "Sure", educated: "Educated guess", weak: "Weak guess" };
+  const CS = { sure: "", educated: "E", weak: "W" };
+  const okOf = (i) => !ent[i].set || isCorrect(items[i], ent[i]);
+  const blank = (i) => ent[i].set && !answered(ent[i]);
+  const keyTxt = (it) => it.fmt === "mcq" ? LETTERS[it.answer] : (it.accepted || [String(it.value)]).join(" or ");
+  const cellLbl = (i) => { const e = ent[i]; if (!e.set) return ""; if (blank(i)) return "—";
+    const a = items[i].fmt === "mcq" ? LETTERS[e.choice] : esc(e.spr).slice(0, 5); return `${a}${okOf(i) ? "" : "✗"}${CS[e.conf] ? " " + CS[e.conf] : ""}`; };
+  const cls = (i) => blank(i) ? "wrong" : !okOf(i) ? (ent[i].conf === "sure" ? "wrong" : "gwrong") : ent[i].conf !== "sure" ? "guess" : "";
+  const save = () => { hw.markDraft = ent; S.persist(); };
+  const editor = (i) => { const it = items[i], e = ent[i];
+    return `<div class="pedit" id="pedit"><p><b>#${i + 1}</b> <span class="muted small">${esc(shortSkill(it.skill))} · key: <b>${esc(keyTxt(it))}</b></span></p>
+      <p class="small muted">Answer on paper:</p>
+      ${it.fmt === "mcq" ? `<div class="prow">${it.choices.map((c, j) => `<button class="btn pch ${e.set && e.choice === j ? (j === it.answer ? "on ok" : "on bad") : ""}" data-ch="${j}">${LETTERS[j]}</button>`).join("")}</div>`
+        : `<div class="prow"><input id="pspr" inputmode="decimal" autocomplete="off" value="${esc(e.spr)}" placeholder="answer on paper"> <button class="btn" id="psprok">OK</button></div>`}
+      <p class="small muted">How sure?</p>
+      <div class="prow">${Object.keys(CONF).map((c) => `<button class="btn pcf ${e.conf === c ? "on" : ""}" data-cf="${c}">${CONF[c]}</button>`).join("")}</div>
+      <div class="prow"><button class="btn" id="pblank">Left blank</button> <button class="btn" id="preset">Reset to right + Sure</button> <button class="btn primary" id="pdone">Done</button></div></div>`; };
   const draw = () => {
+    const nWrong = items.filter((_, i) => !okOf(i)).length, nGuess = ent.filter((e) => e.set && e.conf !== "sure").length;
     app.innerHTML = `<div class="page narrow"><h1 class="brand">${esc(hw.title)}</h1>
-      <p class="muted">Check your answers with the key at the end of the packet. Then tap each number: once = <b>wrong</b>, twice = <b>guessed, right</b>, three times = <b>guessed, wrong</b>. Leave the ones you got right.</p>
-      <div class="pgrid">${items.map((it, i) => `<button class="pcell ${mark[i]}" data-i="${i}"><b>${i + 1}</b><span>${LBL[mark[i]]}</span></button>`).join("")}</div>
-      <p class="small">${mark.filter((m) => m === "ok" || m === "guess").length}/${items.length} right · ${mark.filter((m) => m !== "ok" && m !== "guess").length} wrong · ${mark.filter((m) => m === "guess" || m === "gwrong").length} guessed</p>
+      <p class="muted">Every number starts as <b>right, Sure</b>. For each one that was wrong or guessed: tap the number, tap the answer on paper, then how sure. Right/wrong is checked against the key.</p>
+      <div class="pgrid">${items.map((it, i) => `<button class="pcell ${cls(i)} ${open === i ? "sel" : ""}" data-i="${i}"><b>${i + 1}</b><span>${cellLbl(i)}</span></button>`).join("")}</div>
+      ${open != null ? editor(open) : ""}
+      <p class="small">${items.length - nWrong}/${items.length} right · ${nWrong} wrong · ${nGuess} guessed</p>
       <p><button class="btn primary" id="psave">Save results</button> <button class="btn" id="pback">Back</button></p></div>`;
-    app.querySelectorAll(".pcell").forEach((b) => b.onclick = () => { mark[+b.dataset.i] = next[mark[+b.dataset.i]]; draw(); });
-    $("#pback").onclick = () => go("dashboard");
+    app.querySelectorAll(".pcell").forEach((b) => b.onclick = () => { open = open === +b.dataset.i ? null : +b.dataset.i; draw(); if (open != null) $("#pedit")?.scrollIntoView({ block: "nearest" }); $("#pspr")?.focus(); });
+    if (open != null) { const e = ent[open], it = items[open];
+      app.querySelectorAll(".pch").forEach((b) => b.onclick = () => { e.choice = +b.dataset.ch; e.set = true; save(); draw(); });
+      app.querySelectorAll(".pcf").forEach((b) => b.onclick = () => { e.conf = b.dataset.cf; e.set = true; if (it.fmt === "mcq" && e.choice == null) e.choice = it.answer; if (it.fmt !== "mcq" && !e.spr) e.spr = $("#pspr")?.value || (it.accepted?.[0] ?? String(it.value)); save(); open = null; draw(); });
+      const sprSet = () => { e.spr = $("#pspr").value.trim(); e.set = true; save(); draw(); };
+      $("#psprok") && ($("#psprok").onclick = sprSet);
+      $("#pspr") && $("#pspr").addEventListener("keydown", (ev) => { if (ev.key === "Enter") sprSet(); });
+      $("#pblank").onclick = () => { e.choice = null; e.spr = ""; e.conf = "weak"; e.set = true; save(); open = null; draw(); };
+      $("#preset").onclick = () => { ent[open] = { choice: null, spr: "", conf: "sure", set: false }; save(); open = null; draw(); };
+      $("#pdone").onclick = () => { if (it.fmt !== "mcq" && $("#pspr").value.trim() !== e.spr) { e.spr = $("#pspr").value.trim(); e.set = !!e.spr || e.set; } save(); open = null; draw(); };
+    }
+    $("#pback").onclick = () => { save(); go("dashboard"); };
     $("#psave").onclick = () => {
-      if (!confirm("Save these results? They update your skill levels.")) return;
+      if (!confirm("Save these results? They update the skill levels.")) return;
       const sid = Date.now().toString(36), rows = [];
       items.forEach((it, i) => {
-        const ok = mark[i] === "ok" || mark[i] === "guess", conf = mark[i] === "guess" || mark[i] === "gwrong" ? "educated" : "sure";
-        M.record(st, { item: it, ok, conf, session: sid });
-        rows.push({ item: it, a: { conf, paper: true }, ok, module: 1 });
+        const e = ent[i], ok = okOf(i), conf = e.conf;
+        const a = !e.set ? (it.fmt === "mcq" ? { choice: it.answer } : { spr: it.accepted?.[0] ?? String(it.value) }) : { choice: e.choice, spr: e.spr };
+        const mistake = it.fmt === "mcq" && !ok && a.choice != null ? it.mistakes?.[a.choice] ?? null : null;
+        M.record(st, { item: it, ok, conf, session: sid, mistake });
+        rows.push({ item: it, a: { choice: it.fmt === "mcq" ? a.choice : undefined, spr: it.fmt === "mcq" ? undefined : a.spr, conf, paper: true }, ok, mistake, module: 1 });
       });
       const ses = { id: sid, kind: "paper", start: hw.at || Date.now(), end: Date.now(), total: rows.length, right: rows.filter((r) => r.ok).length, snapshot: rows };
-      hw.doneAt = Date.now(); st.sessions.push(ses); S.persist();
+      hw.doneAt = Date.now(); delete hw.markDraft; st.sessions.push(ses); S.persist();
       logEvent(st, "session_end", sid, { kind: "paper", title: hw.title, right: ses.right, total: ses.total,
-        rows: rows.map((r, k) => ({ q: k + 1, ...brief(r.item), ok: r.ok, conf: r.a.conf })) });
+        rows: rows.map((r, k) => ({ q: k + 1, ...brief(r.item), ok: r.ok, ans: r.item.fmt === "mcq" ? r.a.choice : r.a.spr, conf: r.a.conf, mistake: r.mistake })) });
       go("results", ses);
     };
   };
