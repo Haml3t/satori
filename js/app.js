@@ -5,6 +5,7 @@ import * as S from "./store.js";
 import { initBank, buildModule, buildFocus, buildCustom, coveredSkills, fixedCount } from "./bank.js";
 import { createScratch } from "./scratch.js";
 import { logEvent } from "./log.js";
+import { openReport } from "./report.js";
 import { make, templates } from "./gens/index.js";
 import * as A from "./account.js";
 import * as P from "./parent.js";
@@ -237,7 +238,7 @@ function startTest(kind, skill) {
   if (kind === "paper" && st.assigned.draft?.ans?.length === items.length) { test.ans = st.assigned.draft.ans; test.i = st.assigned.draft.i || 0; }
   test.deadline = minutes ? Date.now() + minutes * 60000 : 0;
   test.sid = Date.now().toString(36);
-  logEvent(st, "session_start", test.sid, { kind, skill: skill || null, items: items.map(brief) });
+  logEvent(st, "session_start", test.sid, { kind, skill: skill || null, set: seed, module: 1, items: items.map(brief) });
   render();
 }
 
@@ -264,6 +265,7 @@ function render() {
         <div class="qhead"><span class="qnum">${test.i + 1}</span>
           <button class="flag ${a.flag ? "on" : ""}" id="flag">${a.flag ? "⚑" : "⚐"} Mark for Review</button>
           ${it.fmt === "mcq" ? `<button class="abc ${test.elimMode ? "on" : ""}" id="elimmode" title="Answer eliminator">A̶B̶C̶</button>` : ""}
+          <button class="rpbtn" id="report" title="Report a problem with this question">${a.reported ? "Reported ✓" : "⚠ Report"}</button>
         </div>
         <div class="stem">${it.stem}</div>
         ${it.fmt === "mcq" ? `<div class="choices">${it.choices.map((c, k) => `
@@ -297,6 +299,8 @@ function render() {
   const spr = $("#spr"); if (spr) spr.oninput = () => { spr.value = spr.value.replace(/[^0-9./-]/g, ""); a.spr = spr.value; $("#sprprev").textContent = spr.value; };
   app.querySelectorAll("[data-conf]").forEach((b) => b.onclick = () => { a.conf = b.dataset.conf; app.querySelectorAll("[data-conf]").forEach((x) => x.classList.toggle("on", x === b)); });
   $("#flag").onclick = () => { a.flag = !a.flag; render(); };
+  $("#report").onclick = () => openReport(it, { student: S.current(), session: test.sid, given: it.fmt === "mcq" ? a.choice ?? null : a.spr || null, place: "test" },
+    () => { a.reported = true; const b = $("#report"); if (b) b.textContent = "Reported ✓"; });
   const em = $("#elimmode"); if (em) em.onclick = () => { test.elimMode = !test.elimMode; render(); };
   $("#back").onclick = () => move(test.i - 1);
   $("#next").onclick = () => (test.i === test.items.length - 1 ? reviewPage() : move(test.i + 1));
@@ -315,7 +319,8 @@ function render() {
   tick(); timerId = setInterval(tick, 1000);
   if (test.calcOpen) toggleCalc(true);
 }
-const brief = (it) => ({ id: it.id, tpl: it.tpl || null, skill: it.skill, diff: it.diff, fmt: it.fmt });
+// Every logged item carries template + seed + diff: make(template, diff, seed) rebuilds it exactly (tools/regen_item.mjs).
+const brief = (it) => ({ id: it.id, tpl: it.tpl || null, seed: it.seed == null ? null : String(it.seed), skill: it.skill, diff: it.diff, fmt: it.fmt });
 function logAnswer(k) {
   const it = test.items[k], a = test.ans[k]; if (!answered(a)) return;
   const key = JSON.stringify([a.choice, a.spr, a.conf, a.scratch?.lines, a.scratch?.text]);
@@ -375,6 +380,7 @@ function submitModule() {
     test.items = buildModule(test.seed + ":m2:" + test.route, { mix: MIX[test.route] });
     test.ans = test.items.map(() => ({ conf: "sure", flag: false, elim: [] }));
     test.i = 0; test.deadline = Date.now() + 35 * 60000; test.qStart = Date.now();
+    logEvent(S.current(), "module_start", test.sid, { kind: test.kind, set: test.seed, module: 2, route: test.route, items: test.items.map(brief) });
     app.innerHTML = `<div class="page narrow center"><h2>Module 1 complete</h2><p>Take a short breath. Module 2 starts when you're ready (35 minutes).</p><button class="btn primary" id="go">Start Module 2</button></div>`;
     $("#go").onclick = () => { test.deadline = Date.now() + 35 * 60000; test.qStart = Date.now(); render(); };
     return;
@@ -402,7 +408,7 @@ function finish() {
     const raw = right, route = test.route;
     const top = route === "hard" ? 800 : 650; scale = Math.round((200 + (raw / rows.length) * (top - 200)) / 10) * 10;
   }
-  const ses = { id: sid, kind: test.kind, start: test.start, end: Date.now(), total: rows.length, right, route: test.route ?? null, scale, snapshot: rows };
+  const ses = { id: sid, log: test.sid, kind: test.kind, start: test.start, end: Date.now(), total: rows.length, right, route: test.route ?? null, scale, snapshot: rows };
   if ((test.kind === "hw" || test.kind === "paper") && st.assigned) { st.assigned.doneAt = Date.now(); delete st.assigned.draft; }
   st.sessions.push(ses); S.persist();
   logEvent(st, "session_end", test.sid, { kind: test.kind, right, total: rows.length, route: test.route ?? null, scale,
@@ -471,10 +477,16 @@ function results(ses) {
             <span class="small">Counted ${r.shown}/${r.req} from your ${r.a.mode === "type" ? "typed lines" : "handwriting"}. Tutor fix: <input type="number" min="0" max="${r.req}" value="${r.shown}" data-fix="${k}" class="fix"></span></div>` : ""}
           ${r.a.text ? `<pre class="typed">${esc(r.a.text)}</pre>` : ""}
           <canvas class="ink" data-ink="${ses.id}:${k}" width="600" height="200" hidden></canvas>
+          <p class="rprow"><button class="btn tiny rpbtn" data-rep="${k}">${r.reported ? "Reported ✓" : "⚠ Report a problem with this question"}</button></p>
         </div></details>`;
     }).join("")}</div></div>`;
   tex(app);
   $("#home").onclick = () => go("dashboard");
+  app.querySelectorAll("[data-rep]").forEach((b) => b.onclick = () => {
+    const r = ses.snapshot[+b.dataset.rep], it = r.item;
+    openReport(it, { student: st, session: ses.log || null, given: r.a.paper ? null : it.fmt === "mcq" ? r.a.choice ?? null : r.a.spr || null, place: "review" },
+      () => { r.reported = true; b.textContent = "Reported ✓"; S.persist(); });
+  });
   app.querySelectorAll("canvas.ink").forEach((cv) => {
     const strokes = S.loadInk(cv.dataset.ink); if (!strokes?.length) return;
     cv.hidden = false; const ctx = cv.getContext("2d");

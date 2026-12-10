@@ -1,6 +1,7 @@
 // SATori worker: static assets, small API, and the david@ mailbox email handler.
 import PostalMime from "postal-mime";
 //  POST /api/log            tutor event log (no read endpoint by design; tutor queries D1 with wrangler)
+//  POST /api/report         "Report a problem" on a question -> D1 reports (no auth; 20/hour per IP; no read endpoint)
 //  POST /api/auth/start     {email}        -> emails a 6-digit code (10 min, 5 attempts)
 //  POST /api/auth/verify    {email, code}  -> sets the session cookie (1 year, sliding)
 //  POST /api/auth/logout
@@ -295,6 +296,34 @@ async function logEvents(req, env) {
   return new Response("ok");
 }
 
+// ---------- report a problem ----------
+// No auth (anonymous students can report). Rate limit per IP in auth_rate ('rp:<ip>'). The IP itself is not stored.
+const REPORT_KINDS = ["answer_key", "cant_solve", "figure", "typo", "other"];
+const REPORTS_PER_HOUR_IP = 20;
+const strOr = (v, n) => (typeof v === "string" && v.length ? v.slice(0, n) : typeof v === "number" ? String(v).slice(0, n) : null);
+const jsonOr = (v, n) => (v === undefined || v === null ? null : JSON.stringify(v).slice(0, n));
+async function reportProblem(req, env) {
+  const b = await readJSON(req, 160 * 1024);
+  if (!b || typeof b !== "object" || Array.isArray(b)) return err(400, "Bad report.");
+  const kind = REPORT_KINDS.includes(b.kind) ? b.kind : null;
+  const itemId = strOr(b.item_id, 160);
+  if (!kind) return err(400, "Pick what's wrong.");
+  if (!itemId || typeof b.stem !== "string") return err(400, "Missing question details.");
+  const ip = req.headers.get("cf-connecting-ip") || "local", now = Date.now();
+  await env.DB.prepare("DELETE FROM auth_rate WHERE ts < ?").bind(now - 3600 * 1000).run();
+  if (!(await rateOK(env, "rp:" + ip, REPORTS_PER_HOUR_IP))) return err(429, "Too many reports from this network. Try again in an hour.");
+  const s = await session(req, env).catch(() => null);
+  const res = await env.DB.batch([
+    env.DB.prepare("INSERT INTO auth_rate (k, ts) VALUES (?, ?)").bind("rp:" + ip, now),
+    env.DB.prepare(`INSERT INTO reports (ts, student_id, student, uid, session, item_id, template, seed, difficulty, skill, fmt, stem, passage, choices, answer_key, given, kind, note, place)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(now, strOr(b.student_id, 40), strOr(b.student, 60), s?.uid || null, strOr(b.session, 60),
+      itemId, strOr(b.template, 120), strOr(b.seed, 200), strOr(b.difficulty, 4), strOr(b.skill, 20), strOr(b.fmt, 8),
+      b.stem.slice(0, 20000), strOr(b.passage, 120000), Array.isArray(b.choices) ? jsonOr(b.choices.slice(0, 8), 20000) : null,
+      jsonOr(b.answer_key, 2000), jsonOr(b.given, 200), kind, strOr(b.note, 1000), ["test", "review"].includes(b.place) ? b.place : null),
+  ]);
+  return json({ ok: true, id: res[1]?.meta?.last_row_id ?? null });
+}
+
 async function api(req, env, url) {
   const p = url.pathname, m = req.method;
   // CSRF: state-changing calls must come from this origin (SameSite=Lax already blocks most of it).
@@ -302,6 +331,7 @@ async function api(req, env, url) {
     const origin = req.headers.get("origin");
     if (origin && origin !== "null" && new URL(origin).host !== url.host) return err(403, "Bad origin.");
   }
+  if (p === "/api/report" && m === "POST") return reportProblem(req, env);
   if (p === "/api/log" && m === "POST") {
     try { return await logEvents(req, env); } catch { return new Response("bad", { status: 400 }); }
   }

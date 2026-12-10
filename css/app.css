@@ -66,6 +66,11 @@ table.data { border-collapse: collapse; margin: .5rem 0; } table.data th, table.
 .flag { border: 0; background: none; font-size: .9rem; } .flag.on { color: #c0392b; font-weight: 700; }
 .abc { margin-left: auto; border: 1px solid var(--ink); background: #fff; border-radius: 4px; font-size: .75rem; padding: 0 .4rem; }
 .abc.on { background: var(--blue); color: #fff; border-color: var(--blue); }
+.qhead .rpbtn { margin-left: auto; border: 0; background: none; font-size: .8rem; color: var(--mut); white-space: nowrap; } .qhead .abc + .rpbtn { margin-left: .3rem; }
+.qhead .rpbtn:hover { color: var(--bad); text-decoration: underline; }
+.rprow { margin: .6rem 0 0; } .rprow .rpbtn { color: var(--mut); }
+.modal-in.report fieldset { border: 0; padding: 0; margin: 0 0 .6rem; } .modal-in.report fieldset label { display: block; padding: .25rem 0; }
+.modal-in.report .rpnote { display: block; } .modal-in.report textarea { display: block; width: 100%; box-sizing: border-box; margin-top: .3rem; font: inherit; }
 .stem { font-size: 1.05rem; margin-bottom: 1rem; }
 .choices { display: flex; flex-direction: column; gap: .6rem; }
 .choice-row { display: flex; gap: .5rem; align-items: center; }

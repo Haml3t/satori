@@ -60,6 +60,29 @@ CREATE TABLE IF NOT EXISTS consent_log (  -- audit trail of leaderboard consent 
   student_id TEXT NOT NULL, parent_id TEXT NOT NULL, value INTEGER NOT NULL, ts INTEGER NOT NULL
 );
 
+-- "Report a problem" on a question (POST /api/report, no auth, rate-limited per IP via auth_rate 'rp:<ip>').
+-- template + seed + difficulty rebuild a generated item exactly: make(templates().find(t => t.id === template), difficulty, seed)
+-- (see tools/regen_item.mjs). Fixed bank items have template/seed NULL and are found by item_id.
+CREATE TABLE IF NOT EXISTS reports (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ts INTEGER NOT NULL,          -- server time (ms)
+  student_id TEXT, student TEXT, -- local student profile id + name (as typed by the student)
+  uid TEXT,                     -- account id when signed in (from the session cookie)
+  session TEXT,                 -- event-log session id (events.session) when reported during/after a set
+  item_id TEXT NOT NULL,
+  template TEXT, seed TEXT, difficulty TEXT, skill TEXT, fmt TEXT,
+  stem TEXT, passage TEXT,      -- snapshot as shown (passage may hold the figure SVG)
+  choices TEXT,                 -- JSON array (MCQ) or null
+  answer_key TEXT,              -- JSON: correct choice index (MCQ) or accepted list (SPR)
+  given TEXT,                   -- JSON: the student's answer at report time, if any
+  kind TEXT NOT NULL,           -- answer_key | cant_solve | figure | typo | other
+  note TEXT,
+  place TEXT,                   -- test | review
+  status TEXT NOT NULL DEFAULT 'open'  -- open | fixed | wontfix (set by hand)
+);
+CREATE INDEX IF NOT EXISTS rep_ts ON reports(ts DESC);
+CREATE INDEX IF NOT EXISTS rep_tpl ON reports(template, ts);
+
 -- Inbound mail for the professional address (Cloudflare Email Routing -> email handler below).
 CREATE TABLE IF NOT EXISTS mail (
   id TEXT PRIMARY KEY,          -- resend-free: our own uuid
