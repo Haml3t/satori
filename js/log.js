@@ -7,6 +7,7 @@ let uid = null;                 // account id while signed in (set by account.js
 export function setLogUser(id) { uid = id || null; }
 
 export function logEvent(st, kind, session, data) {
+  if (location.hash === "#demo-paper") return; // demo: nothing is logged
   queue.push({ sid: st?.id, name: st?.name, kind, session, data, t: Date.now(), ...(uid ? { uid } : {}) });
   if (queue.length > 500) queue = queue.slice(-500);
   localStorage.setItem(Q, JSON.stringify(queue));

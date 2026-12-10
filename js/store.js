@@ -2,7 +2,9 @@
 // the account's one student is cached here too and synced to the server after each persist().
 import { newStudent } from "./model.js";
 
-const KEY = "satori.v1";
+// #demo-paper: a throwaway demo profile in its own storage key, never synced to an account
+export const DEMO = location.hash === "#demo-paper";
+const KEY = DEMO ? "satori.demo" : "satori.v1";
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || { students: {}, current: null }; } catch { return { students: {}, current: null }; } };
 let db = load();
 const save = () => localStorage.setItem(KEY, JSON.stringify(db));

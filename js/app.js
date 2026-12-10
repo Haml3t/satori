@@ -55,6 +55,15 @@ const VIEWS = { paperMark, home, dashboard, startTest, results, settings, browse
 
 async function boot() {
   app.innerHTML = `<div class="loading">Loading question bank…</div>`;
+  if (S.DEMO) { // demo of the paper-homework entry screen: fresh profile each load, no account, no logging
+    bankInfo = await initBank();
+    const d = await (await fetch("demo/paper-demo.json")).json();
+    for (const s of S.students()) S.remove(s.id);
+    const st = S.create("Demo student");
+    st.assigned = { kind: "paper", title: d.title, at: Date.now(), items: d.items }; S.persist();
+    document.body.insertAdjacentHTML("afterbegin", `<div style="background:#fef5e7;color:#7a4b00;padding:6px 10px;font-size:14px;text-align:center">Demo: nothing here is saved to any account. Reload to start over.</div>`);
+    return go("dashboard");
+  }
   const [info, acct] = await Promise.all([initBank(), A.init().catch(() => "anon")]);
   bankInfo = info;
   A.onRemoteUpdate(() => { if (!test) go(S.current() ? "dashboard" : "home"); });
