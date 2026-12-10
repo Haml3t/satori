@@ -488,7 +488,7 @@ function paperMark() {
         M.record(st, { item: it, ok, conf, session: sid, mistake });
         rows.push({ item: it, a: { choice: it.fmt === "mcq" ? a.choice : undefined, spr: it.fmt === "mcq" ? undefined : a.spr, conf, paper: true }, ok, mistake, module: 1 });
       });
-      const ses = { id: sid, kind: "paper", start: hw.at || Date.now(), end: Date.now(), total: rows.length, right: rows.filter((r) => r.ok).length, snapshot: rows };
+      const ses = { id: sid, kind: "paper", start: hw.at || Date.now(), end: Date.now(), total: rows.length, right: rows.filter((r) => r.ok).length, snapshot: rows, ...(hw.offset ? { offset: hw.offset } : {}) };
       hw.doneAt = Date.now(); delete hw.markDraft; st.sessions.push(ses); S.persist();
       logEvent(st, "session_end", sid, { kind: "paper", title: hw.title, right: ses.right, total: ses.total,
         rows: rows.map((r, k) => ({ q: (hw.offset || 0) + k + 1, ...brief(r.item), ok: r.ok, ans: r.item.fmt === "mcq" ? r.a.choice : r.a.spr, conf: r.a.conf, mistake: r.mistake })) });
@@ -515,14 +515,14 @@ function results(ses) {
       const it = r.item, yours = r.a.paper ? "on paper" : it.fmt === "mcq" ? (r.a.choice != null ? LETTERS[r.a.choice] : "—") : (r.a.spr || "—");
       const right = it.fmt === "mcq" ? LETTERS[it.answer] : (it.accepted || []).join(" or ");
       return `<details class="ritem ${r.ok ? "ok" : "no"} ${r.a.conf === "sure" && !r.ok ? "confERR" : ""}">
-        <summary><span class="n">${k + 1}</span><span class="mark">${r.ok ? "✓" : "✗"}</span><span class="sk">${esc(SKILLS[it.skill]?.name || it.skill)} · ${DIFF_NAME[it.diff]}</span>
+        <summary><span class="n">${(ses.offset || 0) + k + 1}</span><span class="mark">${r.ok ? "✓" : "✗"}</span><span class="sk">${esc(SKILLS[it.skill]?.name || it.skill)} · ${DIFF_NAME[it.diff]}</span>
           <span class="cf">${CONF_LABEL[r.a.conf]}${r.a.conf === "sure" && !r.ok ? " ⚠" : ""}</span><span class="st">${r.req ? `steps ${r.shown}/${r.req}` : ""}</span><span class="tm">${r.a.ms ? Math.round(r.a.ms / 1000) + "s" : ""}</span></summary>
         <div class="rbody">${it.passage || ""}<div class="stem">${it.stem}</div>
           ${it.fmt === "mcq" ? `<ol class="rch" type="A">${it.choices.map((c, j) => `<li class="${j === it.answer ? "right" : j === r.a.choice ? "wrong" : ""}">${c}${it.mistakes?.[j] && j !== it.answer ? ` <span class="why">(${esc(it.mistakes[j])})</span>` : ""}</li>`).join("")}</ol>` : ""}
           <p>Your answer: <b>${esc(yours)}</b> · Correct: <b>${esc(right)}</b>${r.mistake ? ` · Likely mistake: <b>${esc(r.mistake)}</b>` : ""}</p>
           <div class="expl"><b>Explanation.</b> ${it.expl || ""}</div>
           ${it.steps?.length ? `<div class="steps"><b>Steps to show:</b><ol>${it.steps.map((s) => `<li>${s}</li>`).join("")}</ol>
-            <span class="small">Counted ${r.shown}/${r.req} from your ${r.a.mode === "type" ? "typed lines" : "handwriting"}. Tutor fix: <input type="number" min="0" max="${r.req}" value="${r.shown}" data-fix="${k}" class="fix"></span></div>` : ""}
+            ${r.a.paper || !r.req ? "" : `<span class="small">Counted ${r.shown}/${r.req} from your ${r.a.mode === "type" ? "typed lines" : "handwriting"}. Tutor fix: <input type="number" min="0" max="${r.req}" value="${r.shown}" data-fix="${k}" class="fix"></span>`}</div>` : ""}
           ${r.a.text ? `<pre class="typed">${esc(r.a.text)}</pre>` : ""}
           <canvas class="ink" data-ink="${ses.id}:${k}" width="600" height="200" hidden></canvas>
         </div></details>`;
