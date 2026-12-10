@@ -335,7 +335,16 @@ function logAnswer(k) {
     steps: { lines: a.scratch?.lines ?? 0, required: it.steps?.length || 0, mode: a.scratch?.mode || null, text: a.scratch?.text || null },
     mistake: it.fmt === "mcq" && !ok ? it.mistakes?.[a.choice] ?? null : null });
 }
-function move(j) { stamp(); logAnswer(test.i); test.i = Math.max(0, Math.min(test.items.length - 1, j)); test.qStart = Date.now(); render(); }
+function move(j) { stamp(); logAnswer(test.i); test.i = Math.max(0, Math.min(test.items.length - 1, j)); test.qStart = Date.now(); saveDraft(); render(); }
+// Paper homework autosave: keep the draft on every move and when the tab is hidden/closed, so a reload, app switch or
+// closed tab never loses answers (2026-12-10: Cece lost 12 answers because the draft was only saved on Exit).
+function saveDraft() {
+  if (!test || test.kind !== "paper") return;
+  const st = S.current(); if (!st?.assigned || st.assigned.doneAt) return;
+  st.assigned.draft = { i: test.i, ans: test.ans.map(({ scratch, _logged, ...a }) => a) }; S.persist();
+}
+addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { try { if (test) stamp(); saveDraft(); } catch { /* ignore */ } } });
+addEventListener("pagehide", () => { try { saveDraft(); } catch { /* ignore */ } });
 function stamp() { const a = test.ans[test.i]; a.ms = (a.ms || 0) + (Date.now() - test.qStart); test.qStart = Date.now(); }
 function tick() {
   const el = $("#clock"); if (!el) return;
@@ -369,7 +378,11 @@ function reviewPage() {
   <footer class="bb-bot"><span class="who">${esc(S.current().name)}</span><span></span><span><button class="btn" id="back">Back</button><button class="btn primary" id="next">Next</button></span></footer></div>`;
   app.querySelectorAll("[data-j]").forEach((b) => b.onclick = () => move(+b.dataset.j));
   $("#back").onclick = () => move(test.items.length - 1);
-  $("#next").onclick = submitModule;
+  $("#next").onclick = () => {
+    const un = test.items.filter((_, k) => !answered(test.ans[k])).length;
+    if (test.kind === "paper" && un && !confirm(`${un} of ${test.items.length} questions are unanswered. Submit and finish the homework anyway?\n\nTap Cancel to keep working (your answers are saved).`)) return;
+    submitModule();
+  };
   tick(); timerId = setInterval(tick, 1000);
 }
 
