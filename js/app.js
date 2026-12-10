@@ -18,6 +18,9 @@ const tex = (el) => window.renderMathInElement?.(el, { delimiters: [{ left: "$",
 const pct = (x) => (x == null ? "–" : Math.round(x * 100) + "%");
 const LETTERS = "ABCD";
 const CONF_LABEL = { sure: "Sure", educated: "Educated guess", weak: "Weak guess" };
+// Practice sets check each answer right away (David, 2026-12-10); diagnostics/full sections and the in-app paper homework
+// keep test-style grading at the end.
+const instant = () => !!test && !test.adaptive && test.kind !== "paper";
 
 let bankInfo = null;
 let test = null;           // active test state
@@ -250,6 +253,13 @@ function startTest(kind, skill) {
   render();
 }
 
+function feedback(it, a) {
+  const ok = isCorrect(it, a), right = it.fmt === "mcq" ? LETTERS[it.answer] : (it.accepted || []).join(" or ");
+  const mistake = it.fmt === "mcq" && !ok ? it.mistakes?.[a.choice] : null;
+  return `<div class="fb ${ok ? "ok" : "no"}"><b>${ok ? "✓ Correct" : "✗ Not quite"}</b>${ok ? "" : ` · Correct answer: <b>${esc(right)}</b>`}${mistake ? ` · Likely mistake: ${esc(mistake)}` : ""}${!ok && a.conf === "sure" ? ` <span class="small">(you said Sure)</span>` : ""}
+    ${it.expl ? `<div class="expl"><b>Explanation.</b> ${it.expl}</div>` : ""}</div>`;
+}
+
 function render() {
   const it = test.items[test.i], a = test.ans[test.i];
   app.innerHTML = `
@@ -277,18 +287,19 @@ function render() {
         <div class="stem">${it.stem}</div>
         ${it.fmt === "mcq" ? `<div class="choices">${it.choices.map((c, k) => `
           <div class="choice-row ${a.elim.includes(k) ? "elim" : ""}">
-            <button class="choice ${a.choice === k ? "sel" : ""}" data-k="${k}"><span class="letter">${LETTERS[k]}</span><span class="ctext">${c}</span></button>
+            <button class="choice ${a.choice === k ? "sel" : ""} ${a.checked ? (k === it.answer ? "is-right" : a.choice === k ? "is-wrong" : "") : ""}" data-k="${k}" ${a.checked ? "disabled" : ""}><span class="letter">${LETTERS[k]}</span><span class="ctext">${c}</span></button>
             ${test.elimMode ? `<button class="x" data-x="${k}">${a.elim.includes(k) ? "Undo" : LETTERS[k]}</button>` : ""}
           </div>`).join("")}</div>`
-        : `<div class="spr"><input id="spr" inputmode="decimal" autocomplete="off" maxlength="6" value="${esc(a.spr ?? "")}" placeholder=" "><div class="preview">Answer Preview: <b id="sprprev">${esc(a.spr ?? "")}</b></div>
+        : `<div class="spr"><input id="spr" inputmode="decimal" autocomplete="off" maxlength="6" value="${esc(a.spr ?? "")}" placeholder=" " ${a.checked ? "disabled" : ""}><div class="preview">Answer Preview: <b id="sprprev">${esc(a.spr ?? "")}</b></div>
             <p class="small muted">Enter a number, fraction (like 3/4) or decimal. If there's more than one right answer, enter just one.</p></div>`}
-        <div class="conf"><span>How sure are you?</span>${["sure", "educated", "weak"].map((c) => `<button data-conf="${c}" class="${a.conf === c ? "on" : ""}">${CONF_LABEL[c]}</button>`).join("")}</div>
+        <div class="conf"><span>How sure are you?</span>${["sure", "educated", "weak"].map((c) => `<button data-conf="${c}" class="${a.conf === c ? "on" : ""}" ${a.checked ? "disabled" : ""}>${CONF_LABEL[c]}</button>`).join("")}</div>
+        ${a.checked ? feedback(it, a) : ""}
       </section>
     </main>
     <footer class="bb-bot">
       <span class="who">${esc(S.current().name)}</span>
       <button class="navbtn" id="nav">Question ${test.i + 1} of ${test.items.length} ▴</button>
-      <span><button class="btn" id="back" ${test.i ? "" : "disabled"}>Back</button><button class="btn primary" id="next">Next</button></span>
+      <span><button class="btn" id="back" ${test.i ? "" : "disabled"}>Back</button><button class="btn primary" id="next">${instant() && answered(a) && !a.checked ? "Check answer" : "Next"}</button></span>
     </footer>
     <div id="pop"></div>
   </div>`;
@@ -299,16 +310,20 @@ function render() {
   test.sp.load(a.scratch, req);
   // handlers
   app.querySelectorAll(".choice").forEach((b) => b.onclick = () => {
+    if (a.checked) return;
     const k = +b.dataset.k; if (a.elim.includes(k)) a.elim = a.elim.filter((x) => x !== k);
     a.choice = a.choice === k ? null : k; render();
   });
   app.querySelectorAll(".x").forEach((b) => b.onclick = () => { const k = +b.dataset.x; a.elim = a.elim.includes(k) ? a.elim.filter((x) => x !== k) : [...a.elim, k]; if (a.choice === k) a.choice = null; render(); });
-  const spr = $("#spr"); if (spr) spr.oninput = () => { spr.value = spr.value.replace(/[^0-9./-]/g, ""); a.spr = spr.value; $("#sprprev").textContent = spr.value; };
-  app.querySelectorAll("[data-conf]").forEach((b) => b.onclick = () => { a.conf = b.dataset.conf; app.querySelectorAll("[data-conf]").forEach((x) => x.classList.toggle("on", x === b)); });
+  const spr = $("#spr"); if (spr) spr.oninput = () => { spr.value = spr.value.replace(/[^0-9./-]/g, ""); a.spr = spr.value; $("#sprprev").textContent = spr.value; const nb = $("#next"); if (nb && instant() && !a.checked) nb.textContent = answered(a) ? "Check answer" : "Next"; };
+  app.querySelectorAll("[data-conf]").forEach((b) => b.onclick = () => { if (a.checked) return; a.conf = b.dataset.conf; app.querySelectorAll("[data-conf]").forEach((x) => x.classList.toggle("on", x === b)); });
   $("#flag").onclick = () => { a.flag = !a.flag; render(); };
   const em = $("#elimmode"); if (em) em.onclick = () => { test.elimMode = !test.elimMode; render(); };
   $("#back").onclick = () => move(test.i - 1);
-  $("#next").onclick = () => (test.i === test.items.length - 1 ? reviewPage() : move(test.i + 1));
+  $("#next").onclick = () => {
+    if (instant() && answered(a) && !a.checked) { stamp(); a.checked = true; logAnswer(test.i); render(); $(".fb")?.scrollIntoView({ block: "nearest", behavior: "smooth" }); return; }
+    return test.i === test.items.length - 1 ? reviewPage() : move(test.i + 1);
+  };
   $("#nav").onclick = navPop;
   $("#calc").onclick = toggleCalc;
   $("#ref").onclick = refSheet;

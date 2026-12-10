@@ -248,3 +248,12 @@ table.bb-hist { width: 100%; border-collapse: collapse; font-size: .88rem; } .bb
 .bb-hist th { font-size: .75rem; color: var(--mut); font-weight: 600; }
 .bbform [hidden] { display: none !important; }
 .stat.big .bb-real b, .stat .bb-real b { font-size: 1em; line-height: inherit; color: var(--ink); }
+
+/* instant feedback in practice sets */
+.choice.is-right { border: 3px solid #1e8449; background: #e9f7ef; }
+.choice.is-wrong { border: 3px solid #c0392b; background: #fdecea; }
+.choice:disabled { cursor: default; color: inherit; }
+.fb { margin-top: .8rem; padding: .6rem .8rem; border-radius: 8px; border-left: 5px solid; }
+.fb.ok { border-color: #1e8449; background: #e9f7ef; color: #14532d; }
+.fb.no { border-color: #c0392b; background: #fdecea; color: #7b1d14; }
+.fb .expl { margin-top: .4rem; color: #222; }
