@@ -183,8 +183,8 @@ function dashboard() {
       <div class="stat"><b>${ce.points}</b><span>points (last 50)</span></div>
     </section>
     <section class="actions">
-      ${paper ? `<button class="btn primary xl" data-go="paper">${paper.draft ? "Continue your homework" : "Do your homework here"}<small>${paper.draft ? `${paper.draft.ans.filter(answered).length} of ${paper.items.length} answered · ` : ""}${esc(paper.title)} · the same ${paper.items.length} questions as the paper packet, graded for you · no timer</small></button>
-      <button class="btn xl" id="paperbtn">Already did it on paper? Enter it<small>tap each number that was wrong or guessed: the answer put + how sure</small></button>` : ""}
+      ${paper && !paper.enterOnly ? `<button class="btn primary xl" data-go="paper">${paper.draft ? "Continue your homework" : "Do your homework here"}<small>${paper.draft ? `${paper.draft.ans.filter(answered).length} of ${paper.items.length} answered · ` : ""}${esc(paper.title)} · the same ${paper.items.length} questions as the paper packet, graded for you · no timer</small></button>` : ""}
+      ${paper ? `<button class="btn ${paper.enterOnly ? "primary " : ""}xl" id="paperbtn">Already did it on paper? Enter it<small>${paper.enterOnly ? `${esc(paper.title)} · ` : ""}tap each number that was wrong or guessed: the answer put + how sure</small></button>` : ""}
       ${hw ? `<button class="btn primary xl" data-go="hw">${esc(hw.title || "Homework from your tutor")}<small>${hw.items.length} questions${hw.note ? ` · ${esc(hw.note)}` : ""}${hw.doneAt ? ` · done ${new Date(hw.doneAt).toLocaleDateString()}, take it again for fresh numbers` : ""}</small></button>` : ""}
       ${hasDiag ? "" : `<button class="btn ${(hw && !hw.doneAt) || paper ? "" : "primary"} xl" data-go="diagnostic">Take the diagnostic<small>2 adaptive modules · 22 questions · 35 min each</small></button>`}
       <button class="btn ${hasDiag ? "primary" : ""} xl" data-go="focus">Recommended set<small>10 questions picked for you: ${pri.slice(0, 3).map((p) => esc(shortSkill(p.skill))).join(", ")} + review · difficulty matched to your level</small></button>
@@ -451,7 +451,7 @@ function paperMark() {
   const cls = (i) => blank(i) ? "wrong" : !okOf(i) ? (ent[i].conf === "sure" ? "wrong" : "gwrong") : ent[i].conf !== "sure" ? "guess" : "";
   const save = () => { hw.markDraft = ent; S.persist(); };
   const editor = (i) => { const it = items[i], e = ent[i];
-    return `<div class="pedit" id="pedit"><p><b>#${i + 1}</b> <span class="muted small">${esc(shortSkill(it.skill))} · key: <b>${esc(keyTxt(it))}</b></span></p>
+    return `<div class="pedit" id="pedit"><p><b>#${(hw.offset || 0) + i + 1}</b> <span class="muted small">${esc(shortSkill(it.skill))} · key: <b>${esc(keyTxt(it))}</b></span></p>
       <p class="small muted">Answer on paper:</p>
       ${it.fmt === "mcq" ? `<div class="prow">${it.choices.map((c, j) => `<button class="btn pch ${e.set && e.choice === j ? (j === it.answer ? "on ok" : "on bad") : ""}" data-ch="${j}">${LETTERS[j]}</button>`).join("")}</div>`
         : `<div class="prow"><input id="pspr" inputmode="decimal" autocomplete="off" value="${esc(e.spr)}" placeholder="answer on paper"> <button class="btn" id="psprok">OK</button></div>`}
@@ -462,7 +462,7 @@ function paperMark() {
     const nWrong = items.filter((_, i) => !okOf(i)).length, nGuess = ent.filter((e) => e.set && e.conf !== "sure").length;
     app.innerHTML = `<div class="page narrow"><h1 class="brand">${esc(hw.title)}</h1>
       <p class="muted">Every number starts as <b>right, Sure</b>. For each one that was wrong or guessed: tap the number, tap the answer on paper, then how sure. Right/wrong is checked against the key.</p>
-      <div class="pgrid">${items.map((it, i) => `<button class="pcell ${cls(i)} ${open === i ? "sel" : ""}" data-i="${i}"><b>${i + 1}</b><span>${cellLbl(i)}</span></button>`).join("")}</div>
+      <div class="pgrid">${items.map((it, i) => `<button class="pcell ${cls(i)} ${open === i ? "sel" : ""}" data-i="${i}"><b>${(hw.offset || 0) + i + 1}</b><span>${cellLbl(i)}</span></button>`).join("")}</div>
       ${open != null ? editor(open) : ""}
       <p class="small">${items.length - nWrong}/${items.length} right · ${nWrong} wrong · ${nGuess} guessed</p>
       <p><button class="btn primary" id="psave">Save results</button> <button class="btn" id="pback">Back</button></p></div>`;
@@ -491,7 +491,7 @@ function paperMark() {
       const ses = { id: sid, kind: "paper", start: hw.at || Date.now(), end: Date.now(), total: rows.length, right: rows.filter((r) => r.ok).length, snapshot: rows };
       hw.doneAt = Date.now(); delete hw.markDraft; st.sessions.push(ses); S.persist();
       logEvent(st, "session_end", sid, { kind: "paper", title: hw.title, right: ses.right, total: ses.total,
-        rows: rows.map((r, k) => ({ q: k + 1, ...brief(r.item), ok: r.ok, ans: r.item.fmt === "mcq" ? r.a.choice : r.a.spr, conf: r.a.conf, mistake: r.mistake })) });
+        rows: rows.map((r, k) => ({ q: (hw.offset || 0) + k + 1, ...brief(r.item), ok: r.ok, ans: r.item.fmt === "mcq" ? r.a.choice : r.a.spr, conf: r.a.conf, mistake: r.mistake })) });
       go("results", ses);
     };
   };
