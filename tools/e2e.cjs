@@ -56,6 +56,7 @@ const CH = process.env.CHROME;
     if (i === 1) await shot("04-question-typed");
     if (i === 4 && await page.$("#elimmode")) { await page.click("#elimmode"); await page.click(".x >> nth=1"); await shot("05-eliminator"); }
     await page.click("#next");
+    if (await page.$(".fb")) await page.click("#next"); // practice sets: first click = Check answer (instant feedback)
   }
   await page.waitForSelector(".revpage"); await shot("06-review-page");
   await page.click("#next");

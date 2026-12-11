@@ -52,6 +52,7 @@ async function answerSet(page, go = "focus") {
     if (await page.$(".choice")) await page.click(`.choice >> nth=${i % 4}`); else await page.fill("#spr", "2");
     if (i % 3 === 1) await page.click("[data-conf=educated]");
     await page.click("#next");
+    if (await page.$(".fb")) await page.click("#next"); // practice sets: first click = Check answer (instant feedback)
   }
   await page.waitForSelector(".revpage"); await page.click("#next");
   await page.waitForSelector(".rlist"); await page.click("#home"); await page.waitForSelector(".stats");

@@ -53,7 +53,19 @@ export function applyTheme() {
   document.documentElement.dataset.theme = dark ? "dark" : "light";
 }
 applyTheme(); matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", applyTheme);
-function go(view, ...args) { clearInterval(timerId); VIEWS[view](...args); window.scrollTo(0, 0); }
+let view = null;
+function go(v, ...args) { clearInterval(timerId); view = v; VIEWS[v](...args); window.scrollTo(0, 0); }
+// Tutor homework (worker /api/assignments -> A.applyAssignments): checked when the dashboard shows (at most once a
+// minute) and when the tab comes back to the front, so a set assigned while her iPad tab sat open still appears.
+function checkAssignments(minGap = 60000) {
+  if (!A.signedIn() || S.DEMO) return;
+  A.syncAssignments({ minGap }).then((ch) => { if (ch && view === "dashboard" && !test) go("dashboard"); }).catch(() => {});
+}
+addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && view === "dashboard" && !test) checkAssignments(); });
+// The tutor's set: st.assigned (kind hw), or st.assignedNext when an unfinished paper packet holds st.assigned.
+const hwKey = (st) => (st.assigned?.kind !== "paper" && st.assigned?.items?.length ? "assigned" : st.assignedNext?.items?.length ? "assignedNext" : null);
+const dueText = (due) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(due || ""); if (!m) return "";
+  return "due " + new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }); };
 const VIEWS = { paperMark, home, dashboard, startTest, results, settings, browse, custom, signin, linkDevice, parent: (sid) => P.parentView(go, sid), bluebook: () => BU.entryView(go) };
 
 async function boot() {
@@ -162,7 +174,8 @@ function dashboard() {
   const pri = M.priorities(st), bbLast = B.latest(st);
   const hasDiag = st.sessions.some((x) => x.kind === "diagnostic");
   const paper = st.assigned?.kind === "paper" && !st.assigned.doneAt ? st.assigned : null;
-  const hw = st.assigned?.kind !== "paper" && st.assigned?.items?.length ? st.assigned : null; // tutor-assigned set (written into the profile by the tutor)
+  const hw = hwKey(st) ? st[hwKey(st)] : null; // tutor-assigned set (from the tutor page, or written into the profile)
+  checkAssignments();
   const sinceFull = st.sessions.length - 1 - st.sessions.map((x) => x.kind).lastIndexOf("full");
   const suggestFull = hasDiag && sinceFull >= 6;
   const rows = Object.entries(DOMAINS).map(([d, D]) => `
@@ -188,7 +201,7 @@ function dashboard() {
     <section class="actions">
       ${paper && !paper.enterOnly ? `<button class="btn primary xl" data-go="paper">${paper.draft ? "Continue your homework" : "Do your homework here"}<small>${paper.draft ? `${paper.draft.ans.filter(answered).length} of ${paper.items.length} answered · ` : ""}${esc(paper.title)} · the same ${paper.items.length} questions as the paper packet, graded for you · no timer</small></button>` : ""}
       ${paper ? `<button class="btn ${paper.enterOnly ? "primary " : ""}xl" id="paperbtn">Already did it on paper? Enter it<small>${paper.enterOnly ? `${esc(paper.title)} · ` : ""}tap each number that was wrong or guessed: the answer put + how sure</small></button>` : ""}
-      ${hw ? `<button class="btn primary xl" data-go="hw">${esc(hw.title || "Homework from your tutor")}<small>${hw.items.length} questions${hw.note ? ` · ${esc(hw.note)}` : ""}${hw.doneAt ? ` · done ${new Date(hw.doneAt).toLocaleDateString()}, take it again for fresh numbers` : ""}</small></button>` : ""}
+      ${hw ? `<button class="btn primary xl" data-go="hw">${esc(hw.title || "Homework from your tutor")}<small>${hw.items.length} questions${hw.due && !hw.doneAt ? ` · ${esc(dueText(hw.due))}` : ""}${hw.note ? ` · ${esc(hw.note)}` : ""}${hw.doneAt ? ` · done ${new Date(hw.doneAt).toLocaleDateString()}, take it again for fresh numbers` : ""}</small></button>` : ""}
       ${hasDiag ? "" : `<button class="btn ${(hw && !hw.doneAt) || paper ? "" : "primary"} xl" data-go="diagnostic">Take the diagnostic<small>2 adaptive modules · 22 questions · 35 min each</small></button>`}
       <button class="btn ${hasDiag ? "primary" : ""} xl" data-go="focus">Recommended set<small>10 questions picked for you: ${pri.slice(0, 3).map((p) => esc(shortSkill(p.skill))).join(", ")} + review · difficulty matched to your level</small></button>
       <button class="btn xl" id="custombtn">Build your own set<small>pick topics, difficulty and length</small></button>
@@ -234,11 +247,11 @@ function startTest(kind, skill) {
   else if (kind === "paper") { items = st.assigned.items.map((x) => ({ ...x })); title = st.assigned.title || "Homework"; minutes = 0; }
   else if (kind === "hw") { // tutor homework: exact templates + difficulties, fresh numbers each attempt
     const all = templates();
-    items = st.assigned.items.map((x, i) => { const t = all.find((u) => u.id === x.tpl); if (!t) return null;
+    items = st[hwKey(st)].items.map((x, i) => { const t = all.find((u) => u.id === x.tpl); if (!t) return null;
       const d = t.diffs.includes(x.diff) ? x.diff : t.diffs.at(-1), re = x.match ? new RegExp(x.match, "i") : null;
       for (let j = 0; j < 80; j++) { try { const it = make(t, d, `${seed}:hw:${i}:${j}`); if (!re || re.test(it.passage + " " + it.stem)) return it; } catch { /* next seed */ } }
       return null; }).filter(Boolean);
-    title = st.assigned.title || "Homework"; minutes = 0; }
+    title = st[hwKey(st)].title || "Homework"; minutes = 0; }
   else if (kind === "wide") { items = buildModule(seed, { n: 15, mix: MIX.route }); title = "Mixed review"; minutes = 0; }
   else { // one skill, 10 questions pitched at the student's level
     items = buildFocus(seed, [{ skill }, { skill }, { skill }, { skill }], 10, () => M.skillState(st, skill).theta);
@@ -440,7 +453,8 @@ function finish() {
     const top = route === "hard" ? 800 : 650; scale = Math.round((200 + (raw / rows.length) * (top - 200)) / 10) * 10;
   }
   const ses = { id: sid, kind: test.kind, start: test.start, end: Date.now(), total: rows.length, right, route: test.route ?? null, scale, snapshot: rows };
-  if ((test.kind === "hw" || test.kind === "paper") && st.assigned) { st.assigned.doneAt = Date.now(); delete st.assigned.draft; }
+  const hk = test.kind === "paper" ? "assigned" : test.kind === "hw" ? hwKey(st) : null;
+  if (hk && st[hk]) { st[hk].doneAt = Date.now(); delete st[hk].draft; if (st[hk].aid) ses.aid = st[hk].aid; } // aid: tutor page matches results by it
   st.sessions.push(ses); S.persist();
   logEvent(st, "session_end", test.sid, { kind: test.kind, right, total: rows.length, route: test.route ?? null, scale,
     rows: rows.map((r, k) => ({ q: k + 1, ...brief(r.item), ok: r.ok, ans: r.item.fmt === "mcq" ? r.a.choice : r.a.spr, conf: r.a.conf, shown: r.shown, req: r.req, ms: r.a.ms, mistake: r.mistake })) });

@@ -60,6 +60,19 @@ CREATE TABLE IF NOT EXISTS consent_log (  -- audit trail of leaderboard consent 
   student_id TEXT NOT NULL, parent_id TEXT NOT NULL, value INTEGER NOT NULL, ts INTEGER NOT NULL
 );
 
+-- Tutor homework (docs/parent-mode.md "Tutor homework"). The tutor never writes the student's progress row (sync is
+-- last-write-wins, her device would overwrite it): assignments live here and the student's app copies the newest one
+-- into her profile (st.assigned) when it loads.
+CREATE TABLE IF NOT EXISTS assignments (
+  id TEXT PRIMARY KEY,          -- random hex
+  student_id TEXT NOT NULL,     -- users.id of the student
+  tutor_id TEXT NOT NULL,       -- users.id of the tutor who assigned it
+  created INTEGER NOT NULL,     -- ms
+  data TEXT NOT NULL,           -- JSON {kind:"hw", title, note, due, items:[{tpl, diff}]}
+  withdrawn INTEGER             -- ms when the tutor withdrew it (NULL = active)
+);
+CREATE INDEX IF NOT EXISTS asg_student ON assignments(student_id, created);
+
 -- Inbound mail for the professional address (Cloudflare Email Routing -> email handler below).
 CREATE TABLE IF NOT EXISTS mail (
   id TEXT PRIMARY KEY,          -- resend-free: our own uuid

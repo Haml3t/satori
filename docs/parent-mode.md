@@ -49,6 +49,23 @@ Each parent link has a toggle "May show my child's first name on SATori leaderbo
 | GET | `/api/parent/student?id=` | parent | `{student: meta, data: progress blob}` |
 | POST | `/api/parent/consent` | parent | `{student_id, value}` |
 | GET | `/api/me` | anyone | adds `parentOf`, `parents`, `leaderboardConsent`, `user.tutor` |
+| POST | `/api/tutor/assign` | tutor | `{student_id, data: {title, note?, due?, items: [{tpl, diff}]}}` → `{id, created}` |
+| GET | `/api/tutor/assignments?student=` | tutor | assignments this tutor gave that student, newest first |
+| POST | `/api/tutor/withdraw` | tutor | `{id}` |
+| GET | `/api/assignments` | student | own assignments `{id, created, withdrawn, data}`, newest first |
+
+## Tutor homework
+
+The one thing a tutor link can do besides read: assign homework.
+
+- **Who**: the caller's email must be in `TUTOR_EMAILS` *and* they must have a `role = 'tutor'` link to that student (every `/api/tutor/*` call checks both; a parent link or an unlinked tutor gets 403, signed out 401). Data is validated: title 1-80 chars, note ≤ 500, due `YYYY-MM-DD` or empty, 1-44 items of `{tpl, diff}` with diff E/M/H, body ≤ 8 KB.
+- **Where it lives**: D1 table `assignments` (id, student_id, tutor_id, created, data JSON, withdrawn). The tutor never writes the student's progress row: progress sync is last-write-wins on `updated`, so her device would overwrite any tutor edit.
+- **How it reaches her** (`js/account.js` `applyAssignments`): when her dashboard shows (at most once a minute, and when the tab returns to the front) the app fetches `/api/assignments`. The newest active assignment that she hasn't received before (`st.seenAssign`) and that is newer than her current one becomes `st.assigned = {kind: "hw", aid, at, title, note, due, items}`, and is saved/synced like any other change. A newer assignment replaces an older in-app set (finished or not; the old one keeps its status on the tutor page).
+- **Unfinished paper packet**: never replaced. The new set waits in `st.assignedNext` and shows as a second button next to the packet buttons; it moves into `st.assigned` once the packet is done.
+- **Withdraw**: an unfinished withdrawn set disappears from her dashboard on the next check. Finished sets stay (with their result). A withdrawn set never comes back, and an older one is not resurrected.
+- **The set**: kind `hw` = exact templates + difficulties, fresh numbers every attempt, answers checked one by one (`instant()` practice-set feedback). The button shows title, count, due date and note. Finishing it stamps the session with `aid`, which is how the tutor page shows *done* + score.
+- **Tutor UI** (`js/parent.js` `mountTutor`/`assignForm`, only for a tutor-role link): topics by domain, Easy/Medium/Hard (no Auto), number of questions, title, note, due date; a preview (questions per skill and difficulty) built with the same weighted template picker as practice sets, so only templates in the deployed build are used; *Pick other questions* re-rolls. Below: every assignment with status (sent / on her dashboard / replaced / done + score / withdrawn) read from her synced progress, and Withdraw.
+- Test: `WDIR=<wrangler dev dir> node tools/e2e_tutor_assign.cjs <url>` (37 checks).
 
 ## Deploying
 

@@ -15,6 +15,10 @@ import PostalMime from "postal-mime";
 //  GET  /api/parent/students         parent: linked students
 //  GET  /api/parent/student?id=ID    parent: one linked student's progress blob + event summary (403 if not linked)
 //  POST /api/parent/consent {student_id, value}  parent: leaderboard first-name consent (logged)
+//  POST /api/tutor/assign   {student_id, data:{title, note?, due?, items:[{tpl, diff}]}}  tutor (TUTOR_EMAILS + tutor link) assigns homework
+//  GET  /api/tutor/assignments?student=ID   tutor: assignments they gave that student, newest first
+//  POST /api/tutor/withdraw {id}             tutor withdraws one of their assignments
+//  GET  /api/assignments    student: own assignments, newest first (the app copies the newest into st.assigned)
 //  GET  /api/mail           -> inbox list (requires header X-Mail-Token = MAIL_TOKEN secret)
 //  GET  /api/mail?id=ID     -> one message (full text/html/headers)
 //  POST /api/mail           {id, action:"seen"|"unseen"} -> mark read
@@ -279,6 +283,65 @@ async function parentApi(req, env, url, s) {
   return null;
 }
 
+// ---------- tutor homework ----------
+// The tutor (email in TUTOR_EMAILS AND a role 'tutor' link to the student) assigns a homework set. It is stored here,
+// never written into the student's progress row: her app picks it up on load (js/account.js applyAssignments).
+const ASSIGN_MAX = 8 * 1024, ASSIGN_ITEMS = 44;
+function cleanAssignment(d) { // -> {kind, title, note, due, items} or an error string
+  if (!d || typeof d !== "object" || Array.isArray(d)) return "Missing homework data.";
+  const title = typeof d.title === "string" ? d.title.trim() : "";
+  if (!title || title.length > 80) return "Title must be 1-80 characters.";
+  const note = d.note == null ? "" : typeof d.note === "string" ? d.note.trim() : null;
+  if (note == null || note.length > 500) return "Note must be at most 500 characters.";
+  const due = d.due == null || d.due === "" ? null : String(d.due);
+  if (due != null && !/^\d{4}-\d{2}-\d{2}$/.test(due)) return "Due date must be YYYY-MM-DD.";
+  if (!Array.isArray(d.items) || !d.items.length || d.items.length > ASSIGN_ITEMS) return `Pick 1-${ASSIGN_ITEMS} questions.`;
+  const items = [];
+  for (const x of d.items) {
+    if (!x || typeof x.tpl !== "string" || !/^[A-Za-z0-9._-]{1,80}$/.test(x.tpl) || !["E", "M", "H"].includes(x.diff)) return "Bad question list.";
+    items.push({ tpl: x.tpl, diff: x.diff });
+  }
+  return { kind: "hw", title, note, due, items };
+}
+const asgRow = (r) => ({ id: r.id, created: Number(r.created), withdrawn: r.withdrawn ? Number(r.withdrawn) : null, data: JSON.parse(r.data) });
+async function tutorApi(req, env, url, s) {
+  const p = url.pathname, m = req.method, now = Date.now();
+  if (p === "/api/assignments" && m === "GET") { // student: own assignments
+    const { results } = await env.DB.prepare("SELECT id, created, withdrawn, data FROM assignments WHERE student_id = ? ORDER BY created DESC LIMIT 50").bind(s.uid).all();
+    return json({ ok: true, assignments: (results || []).map(asgRow) });
+  }
+  if (!p.startsWith("/api/tutor/")) return null;
+  if (!isTutor(env, s.email)) return err(403, "Only the tutor can assign homework.");
+  const tutorLink = async (sid) => { const l = await linkFor(env, s.uid, sid); return !!l && l.role === "tutor"; };
+  const notLinked = () => err(403, "You're not linked to that student as their tutor.");
+  if (p === "/api/tutor/assign" && m === "POST") {
+    const b = await readJSON(req, ASSIGN_MAX + 1024), sid = typeof b?.student_id === "string" ? b.student_id : "";
+    if (!(await tutorLink(sid))) return notLinked();
+    const data = cleanAssignment(b?.data);
+    if (typeof data === "string") return err(400, data);
+    const text = JSON.stringify(data);
+    if (text.length > ASSIGN_MAX) return err(413, "Homework is too large.");
+    const id = randHex(12);
+    await env.DB.prepare("INSERT INTO assignments (id, student_id, tutor_id, created, data) VALUES (?, ?, ?, ?, ?)").bind(id, sid, s.uid, now, text).run();
+    return json({ ok: true, id, created: now });
+  }
+  if (p === "/api/tutor/assignments" && m === "GET") {
+    const sid = url.searchParams.get("student") || "";
+    if (!(await tutorLink(sid))) return notLinked();
+    const { results } = await env.DB.prepare("SELECT id, created, withdrawn, data FROM assignments WHERE student_id = ? AND tutor_id = ? ORDER BY created DESC LIMIT 100").bind(sid, s.uid).all();
+    return json({ ok: true, assignments: (results || []).map(asgRow) });
+  }
+  if (p === "/api/tutor/withdraw" && m === "POST") {
+    const b = await readJSON(req, 1024), id = typeof b?.id === "string" ? b.id : "";
+    const row = await env.DB.prepare("SELECT student_id, withdrawn FROM assignments WHERE id = ? AND tutor_id = ?").bind(id, s.uid).first();
+    if (!row) return err(404, "No such assignment.");
+    if (!(await tutorLink(row.student_id))) return notLinked();
+    if (!row.withdrawn) await env.DB.prepare("UPDATE assignments SET withdrawn = ? WHERE id = ?").bind(now, id).run();
+    return json({ ok: true, withdrawn: row.withdrawn ? Number(row.withdrawn) : now });
+  }
+  return null;
+}
+
 async function logEvents(req, env) {
   const body = await req.json();
   const s = await session(req, env).catch(() => null);
@@ -324,6 +387,12 @@ async function api(req, env, url) {
     const s = await session(req, env);
     if (!s) return err(401, "Not signed in.");
     const res = await parentApi(req, env, url, s);
+    return withCookie(res || err(404, "Not found."), s);
+  }
+  if (p.startsWith("/api/tutor/") || p === "/api/assignments") {
+    const s = await session(req, env);
+    if (!s) return err(401, "Not signed in.");
+    const res = await tutorApi(req, env, url, s);
     return withCookie(res || err(404, "Not found."), s);
   }
   if (p === "/api/progress" && (m === "GET" || m === "PUT")) {

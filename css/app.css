@@ -257,3 +257,10 @@ table.bb-hist { width: 100%; border-collapse: collapse; font-size: .88rem; } .bb
 .fb.ok { border-color: #1e8449; background: #e9f7ef; color: #14532d; }
 .fb.no { border-color: #c0392b; background: #fdecea; color: #7b1d14; }
 .fb .expl { margin-top: .4rem; color: #222; }
+/* tutor: assign homework (js/parent.js mountTutor/assignForm) */
+.pv-assign .asg-form { border: 1px solid var(--line); border-radius: 10px; padding: .6rem 1rem 1rem; margin: .6rem 0 1rem; }
+.pv-assign h4 { margin: .8rem 0 .3rem; }
+.asg-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .6rem 1rem; margin-top: .6rem; }
+.asg-fields label { display: flex; flex-direction: column; gap: .2rem; font-size: .9rem; }
+.asg-prev ul { margin: .3rem 0; padding-left: 1.2rem; }
+.asg-list td { vertical-align: top; }

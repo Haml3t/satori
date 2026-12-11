@@ -6,6 +6,9 @@ import { SKILLS, DOMAINS, skillsIn } from "./taxonomy.js";
 import * as M from "./model.js";
 import * as A from "./account.js";
 import * as B from "./bluebook.js";
+import { templates, generate } from "./gens/index.js";
+import { DIFF_NAME } from "./taxonomy.js";
+import { rng } from "./rng.js";
 
 // Tutor contact shown to parents. David: edit these three lines.
 export const TUTOR = {
@@ -134,8 +137,8 @@ async function student(sid) {
   const consent = consentBlock(meta, st);
   if (!st || !Array.isArray(st.attempts)) {
     frame(`${head}<h2>${esc(meta.email)}</h2>
-      <p class="pv-empty">This student hasn't saved any practice to their account yet. Practice done while signed out stays on that device only, so it doesn't show here. Once they sign in on the device they use and answer a few questions, it will.</p>${consent}`);
-    wireConsent(meta); return;
+      <p class="pv-empty">This student hasn't saved any practice to their account yet. Practice done while signed out stays on that device only, so it doesn't show here. Once they sign in on the device they use and answer a few questions, it will.</p>${meta.role === "tutor" ? `<section id="tutorhw" class="pv-assign"></section>` : ""}${consent}`);
+    wireConsent(meta); if (meta.role === "tutor") mountTutor($("#tutorhw"), meta, null); return;
   }
   st.settings ??= { ...M.DEFAULTS }; st.skills ??= {}; st.sessions ??= [];
   const est = M.estimateScore(st), ce = M.confidentErrors(st), cal = M.calibration(st);
@@ -143,7 +146,7 @@ async function student(sid) {
   const acc = st.attempts.length ? st.attempts.filter((a) => a.ok).length / st.attempts.length : null;
   frame(`${head}
     <h2 class="pv-name">${esc(st.name)} <span class="small muted">${esc(meta.email)}</span></h2>
-    <p class="small muted">Read-only. Last active ${dayTime(lastActive)} · ${meta.answersWeek} answers in the last 7 days · ${st.attempts.length} answers in total.</p>
+    <p class="small muted">${meta.role === "tutor" ? "Tutor view: you can assign homework below; everything else is read-only." : "Read-only."} Last active ${dayTime(lastActive)} · ${meta.answersWeek} answers in the last 7 days · ${st.attempts.length} answers in total.</p>
     <section class="stats">
       <div class="stat big"><b>${est.measured ? est.score : "?"}</b><span>estimated math score${est.measured < 10 ? ` <em>(${est.measured}/19 skills measured)</em>` : ""}<br><em>rough estimate, not College Board scoring</em>${B.latest(st) ? `<br><em class="bb-real">latest Bluebook math: <b>${B.latest(st).math}</b> (${esc(B.latest(st).test)})</em>` : ""}</span></div>
       <div class="stat"><b>${pct(acc)}</b><span>accuracy<br><em>all answers</em></span></div>
@@ -151,13 +154,121 @@ async function student(sid) {
       <div class="stat"><b>${ce.streak}</b><span>streak<br><em>"Sure" answers right in a row</em></span></div>
     </section>
     <p class="small muted pv-explain">Students mark every answer <i>Sure</i>, <i>Educated guess</i> or <i>Weak guess</i>. A <b>confident error</b> is a wrong answer marked Sure: the habit that costs the most points on test day. Guessing honestly is encouraged. Guess accuracy: Sure ${pct(cal.sure.acc)} (${cal.sure.n}), Educated ${pct(cal.educated.acc)} (${cal.educated.n}), Weak ${pct(cal.weak.acc)} (${cal.weak.n}).</p>
-    ${homeworkBlock(st)}
+    ${meta.role === "tutor" ? `<section id="tutorhw" class="pv-assign"></section>` : homeworkBlock(st)}
     ${bluebookBlock(st)}
     ${diagnosticBlock(st)}
     ${sessionsBlock(st, meta)}
     ${skillsBlock(st)}
     ${consent}`);
   wireConsent(meta);
+  if (meta.role === "tutor") mountTutor($("#tutorhw"), meta, st);
+}
+
+// ---------- tutor: assign homework (worker /api/tutor/*) ----------
+// Only for a student linked with role "tutor" (the server also checks TUTOR_EMAILS). The assignment is stored in its
+// own table; the student's app copies it into her profile when she next opens SATori (account.js applyAssignments).
+// Items are {tpl, diff}: fresh numbers on every attempt, templates chosen with the same weighted picker as practice
+// sets (gens/index.js generate), so only templates in the deployed build can be assigned.
+const genSkills = () => Object.keys(SKILLS).filter((k) => templates(k).length);
+export function pickHomework(skills, diffs, n, seed) {
+  const r = rng(`tutorhw:${seed}`), sk = r.shuffle([...skills]), out = [], used = new Set();
+  for (let i = 0; i < n; i++) {
+    // round-robin skills; difficulty = (round + skill slot) mod k, so each skill cycles through the chosen levels
+    // and every round mixes them (the total stays as even as the count allows)
+    const skill = sk[i % sk.length], diff = diffs[(Math.floor(i / sk.length) + (i % sk.length)) % diffs.length];
+    let it = generate(skill, diff, `${seed}:${i}`, null, used);
+    if (it && it.diff !== diff) it = generate(skill, diff, `${seed}:${i}:r`); // all of this level used: repeat one (new numbers)
+    if (!it || it.diff !== diff) continue;
+    used.add(it.tpl); out.push({ tpl: it.tpl, diff, skill });
+  }
+  return out;
+}
+const asgStatus = (a, st) => {
+  if (a.withdrawn) return `<span class="tag">withdrawn</span> <span class="small muted">${day(a.withdrawn)}</span>`;
+  const ses = (st?.sessions || []).filter((x) => x.aid === a.id);
+  if (ses.length) { const x = ses.at(-1); return `<span class="tag ok">done</span> ${day(x.end)} · <b>${x.right}/${x.total}</b>${ses.length > 1 ? ` <span class="small muted">(${ses.length} tries)</span>` : ""}`; }
+  if (st?.assigned?.aid === a.id) return `<span class="tag warn">on her dashboard</span>`;
+  if (st?.assignedNext?.aid === a.id) return `<span class="tag warn">on her dashboard</span> <span class="small muted">after her paper packet</span>`;
+  if ((st?.seenAssign || []).includes(a.id)) return `<span class="tag">replaced</span> <span class="small muted">by a newer assignment</span>`;
+  return `<span class="tag">sent</span> <span class="small muted">shows up when she next opens SATori</span>`;
+};
+async function mountTutor(el, meta, st) {
+  if (!el) return;
+  el.innerHTML = `<h3>Homework</h3><p class="small muted">Loading…</p>`;
+  const r = await api(`/api/tutor/assignments?student=${encodeURIComponent(meta.id)}`);
+  if (!r.ok) { el.innerHTML = `<h3>Homework</h3><p class="bad small">${esc(r.body.error || "Couldn't load assignments.")}</p>`; return; }
+  const list = r.body.assignments || [], name = st?.name || meta.email;
+  const other = st?.assigned && !st.assigned.aid ? st.assigned : null; // paper packet / hand-written set already in her profile
+  el.innerHTML = `<h3>Homework</h3>
+    ${other ? `<p class="small">In her profile now: <b>${esc(other.title || "Homework")}</b> · ${other.items?.length || 0} questions${other.kind === "paper" ? " · paper packet" : ""} · ${other.doneAt ? `done ${day(other.doneAt)}` : other.draft ? "in progress" : "not started"}${other.kind === "paper" && !other.doneAt ? `. A set you assign now shows as a second button and doesn't replace it.` : ""}</p>` : ""}
+    <p><button class="btn primary" id="asgnew">Assign homework</button></p>
+    <div id="asgform"></div>
+    ${list.length ? `<div class="pv-scroll"><table class="skills asg-list"><thead><tr><th>Assigned</th><th>Homework</th><th>Due</th><th>Status</th><th></th></tr></thead><tbody>
+      ${list.map((a) => `<tr data-aid="${esc(a.id)}"><td>${day(a.created)}</td><td><b>${esc(a.data.title)}</b> <span class="small muted">${a.data.items.length} questions${a.data.note ? ` · ${esc(a.data.note)}` : ""}</span></td>
+        <td>${a.data.due ? esc(a.data.due) : "–"}</td><td>${asgStatus(a, st)}</td>
+        <td>${!a.withdrawn && !(st?.sessions || []).some((x) => x.aid === a.id) ? `<button class="btn tiny danger" data-wd="${esc(a.id)}">Withdraw</button>` : ""}</td></tr>`).join("")}</tbody></table></div>`
+      : `<p class="small muted">Nothing assigned from here yet.</p>`}
+    <p class="small muted">Status comes from ${esc(name)}'s saved progress${meta.updated ? ` (last saved ${dayTime(meta.updated)})` : ""}. Reload this page to refresh it.</p>`;
+  $("#asgnew", el).onclick = () => assignForm($("#asgform", el), meta, st, () => mountTutor(el, meta, st));
+  el.querySelectorAll("[data-wd]").forEach((b) => b.onclick = async () => {
+    if (!confirm("Withdraw this homework? It disappears from her dashboard the next time she opens SATori (unless she already finished it).")) return;
+    const w = await post("/api/tutor/withdraw", { id: b.dataset.wd });
+    if (!w.ok) return alert(w.body.error || "Couldn't withdraw.");
+    mountTutor(el, meta, st);
+  });
+}
+function assignForm(box, meta, st, done) {
+  const skills = genSkills(), ms = (k) => (st && M.skillState(st, k).n ? M.mastery(st, k) : null);
+  const today = new Date(), iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  let seed = String(Date.now()), items = [];
+  box.innerHTML = `<form id="af" class="asg-form">
+    <h4>Topics</h4>
+    ${Object.entries(DOMAINS).map(([d, D]) => `<fieldset class="dom"><legend><label><input type="checkbox" class="domall" data-d="${d}"> <b>${esc(D.name)}</b></label></legend>
+      ${skillsIn(d).filter((k) => skills.includes(k)).map((k) => `<label class="sk"><input type="checkbox" name="sk" value="${k}" data-d="${d}"> ${esc(SKILLS[k].name)}
+        <span class="small muted">${ms(k) != null ? `mastery ${ms(k)}` : ""}</span></label>`).join("")}</fieldset>`).join("")}
+    <h4>Difficulty</h4>
+    <p>${["E", "M", "H"].map((d) => `<label class="chip"><input type="checkbox" name="df" value="${d}" ${d !== "E" ? "checked" : ""}> ${DIFF_NAME[d]}</label>`).join(" ")}</p>
+    <div class="asg-fields">
+      <label>Number of questions<input type="number" name="n" min="1" max="44" value="10"></label>
+      <label>Title<input name="title" maxlength="80" required value="Homework ${esc(today.toLocaleDateString(undefined, { month: "short", day: "numeric" }))}"></label>
+      <label>Note for her (optional)<textarea name="note" maxlength="500" rows="2" placeholder="e.g. Show every step on the scratch pad."></textarea></label>
+      <label>Due date (optional)<input type="date" name="due" min="${iso(today)}"></label>
+    </div>
+    <h4>Preview <button type="button" class="btn tiny" id="repick">Pick other questions</button></h4>
+    <div id="aprev" class="asg-prev small muted">Pick at least one topic.</div>
+    <p id="aerr" class="bad small"></p>
+    <button class="btn primary" id="asgo">Assign to ${esc(st?.name || meta.email)}</button> <button type="button" class="btn" id="acancel">Cancel</button>
+  </form>`;
+  const f = $("#af", box);
+  const opts = () => { const fd = new FormData(f); return { skills: fd.getAll("sk"), diffs: fd.getAll("df"), n: Math.max(1, Math.min(44, +fd.get("n") || 10)) }; };
+  const preview = () => {
+    const o = opts(), pv = $("#aprev", box);
+    if (!o.skills.length || !o.diffs.length) { items = []; pv.textContent = o.skills.length ? "Pick at least one difficulty." : "Pick at least one topic."; return; }
+    items = pickHomework(o.skills, o.diffs, o.n, seed);
+    const by = {}; for (const x of items) { const b = (by[x.skill] ??= { E: 0, M: 0, H: 0, n: 0 }); b[x.diff]++; b.n++; }
+    pv.innerHTML = `<b>${items.length} questions</b>${items.length < o.n ? ` (only ${items.length} could be made)` : ""} · fresh numbers every time she opens it · answers checked one by one
+      <ul>${Object.entries(by).map(([k, b]) => `<li>${esc(SKILLS[k].name)}: ${b.n} <span class="muted">(${["E", "M", "H"].filter((d) => b[d]).map((d) => `${DIFF_NAME[d]} ${b[d]}`).join(", ")})</span></li>`).join("")}</ul>`;
+  };
+  box.querySelectorAll(".domall").forEach((b) => {
+    const boxes = () => box.querySelectorAll(`input[name=sk][data-d=${b.dataset.d}]`);
+    b.onchange = () => { boxes().forEach((x) => (x.checked = b.checked)); preview(); };
+  });
+  f.addEventListener("change", (e) => { if (!e.target.classList.contains("domall") && ["sk", "df", "n"].includes(e.target.name)) preview(); });
+  $("#repick", box).onclick = () => { seed = String(Date.now()); preview(); };
+  $("#acancel", box).onclick = () => { box.innerHTML = ""; };
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    preview();
+    const err = $("#aerr", box), fd = new FormData(f);
+    if (!items.length) { err.textContent = "Pick at least one topic and one difficulty."; return; }
+    const data = { title: String(fd.get("title") || "").trim(), note: String(fd.get("note") || "").trim(), due: fd.get("due") || null, items: items.map(({ tpl, diff }) => ({ tpl, diff })) };
+    if (!data.title) { err.textContent = "Give it a title."; return; }
+    const b = $("#asgo", box); b.disabled = true;
+    const r = await post("/api/tutor/assign", { student_id: meta.id, data });
+    b.disabled = false;
+    if (!r.ok) { err.textContent = r.body.error || "Couldn't assign."; return; }
+    done();
+  };
 }
 
 function skillsBlock(st) {

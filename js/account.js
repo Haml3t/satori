@@ -80,6 +80,47 @@ export async function push({ keepalive = false, force = false } = {}) {
 }
 export const hasUnsaved = () => dirty;
 
+// ---- tutor homework (worker /api/assignments; docs/parent-mode.md "Tutor homework")
+// The tutor's assignments live in their own D1 table, never in this progress row (last write wins: a tutor write
+// would be overwritten by the next save from her device). The app copies the newest one into the profile here:
+//  - newest active (not withdrawn) assignment, not applied before (st.seenAssign), newer than the current one
+//    -> becomes st.assigned {kind "hw", aid, at, title, note, due, items}
+//  - but an UNFINISHED paper packet in st.assigned is never replaced: the new set waits in st.assignedNext and the
+//    dashboard shows it as a second button; it moves into st.assigned once the packet is done
+//  - a withdrawn assignment she hasn't finished disappears from the dashboard (finished ones stay, with their result)
+export function applyAssignments(st, list) {
+  if (!st || !Array.isArray(list)) return false;
+  let changed = false;
+  const gone = new Set(list.filter((a) => a.withdrawn).map((a) => a.id));
+  for (const k of ["assignedNext", "assigned"]) {
+    const a = st[k];
+    if (a?.aid && gone.has(a.aid) && !a.doneAt) { delete st[k]; changed = true; }
+  }
+  const promote = () => { st.assigned = st.assignedNext; delete st.assignedNext; changed = true; };
+  if (st.assignedNext && (!st.assigned || (st.assigned.kind === "paper" && st.assigned.doneAt))) promote();
+  const seen = st.seenAssign || [];
+  const a = list.find((x) => !x.withdrawn && x.data?.kind === "hw" && Array.isArray(x.data.items)); // newest first
+  if (a && !seen.includes(a.id) && a.created > Math.max(st.assigned?.at || 0, st.assignedNext?.at || 0)) {
+    const d = a.data;
+    const hw = { kind: "hw", aid: a.id, at: a.created, title: d.title, note: d.note || "", due: d.due || null, items: d.items.map((x) => ({ tpl: x.tpl, diff: x.diff })) };
+    if (st.assigned?.kind === "paper" && !st.assigned.doneAt) st.assignedNext = hw; else st.assigned = hw;
+    st.seenAssign = [...seen, a.id].slice(-30);
+    changed = true;
+  }
+  return changed;
+}
+let lastAsg = 0;
+export async function syncAssignments({ minGap = 0 } = {}) {
+  const a = linked(), st = a && S.get(a.sid);
+  if (!st || S.current() !== st || Date.now() - lastAsg < minGap) return false;
+  lastAsg = Date.now();
+  let r; try { r = await api("/api/assignments"); } catch { return false; }
+  if (!r.ok || S.current() !== st) return false;
+  if (!applyAssignments(st, r.body.assignments)) return false;
+  S.persist();
+  return true;
+}
+
 // ---- sign-in
 export async function startCode(email) {
   try { return await api("/api/auth/start", { method: "POST", body: JSON.stringify({ email }) }); }
