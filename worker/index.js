@@ -15,10 +15,10 @@ import PostalMime from "postal-mime";
 //  GET  /api/parent/students         parent: linked students
 //  GET  /api/parent/student?id=ID    parent: one linked student's progress blob + event summary (403 if not linked)
 //  POST /api/parent/consent {student_id, value}  parent: leaderboard first-name consent (logged)
-//  POST /api/tutor/assign   {student_id, data:{title, note?, due?, items:[{tpl, diff}]}}  tutor (TUTOR_EMAILS + tutor link) assigns homework
+//  POST /api/tutor/assign   {student_id, data:{title, note?, due?, lines:[{type, ...params, count}]}}  tutor (TUTOR_EMAILS + tutor link) assigns activities
 //  GET  /api/tutor/assignments?student=ID   tutor: assignments they gave that student, newest first
 //  POST /api/tutor/withdraw {id}             tutor withdraws one of their assignments
-//  GET  /api/assignments    student: own assignments, newest first (the app copies the newest into st.assigned)
+//  GET  /api/assignments    student: own assignments, newest first (the app stacks every open one in st.tutorSets)
 //  GET  /api/mail           -> inbox list (requires header X-Mail-Token = MAIL_TOKEN secret)
 //  GET  /api/mail?id=ID     -> one message (full text/html/headers)
 //  POST /api/mail           {id, action:"seen"|"unseen"} -> mark read
@@ -286,8 +286,43 @@ async function parentApi(req, env, url, s) {
 // ---------- tutor homework ----------
 // The tutor (email in TUTOR_EMAILS AND a role 'tutor' link to the student) assigns a homework set. It is stored here,
 // never written into the student's progress row: her app picks it up on load (js/account.js applyAssignments).
-const ASSIGN_MAX = 8 * 1024, ASSIGN_ITEMS = 44;
-function cleanAssignment(d) { // -> {kind, title, note, due, items} or an error string
+// An assignment is a list of activity lines, each one of the activities the student can start herself (js/assign.js
+// ACT), done `count` times. Shapes are checked strictly here; the old single-set body {items} is still accepted.
+const ASSIGN_MAX = 16 * 1024, ASSIGN_ITEMS = 44, ASSIGN_LINES = 12, ASSIGN_COUNT = 20;
+const SKILL_IDS = ["H.lin1", "H.linf", "H.lin2", "H.sys", "H.ineq", "P.nlf", "P.nle", "P.eqx", "Q.rat", "Q.pct", "Q.one", "Q.two",
+  "Q.prob", "Q.inf", "Q.stat", "S.av", "S.lat", "S.trig", "S.circ"];
+const LINE_KEYS = { hw: ["items"], custom: ["skills", "diffs", "auto", "n"], skill: ["skill", "n"], focus: [], wide: [], diagnostic: [], full: [] };
+const isInt = (x, lo, hi) => Number.isInteger(x) && x >= lo && x <= hi;
+function cleanLine(x) { // -> clean line or an error string
+  if (!x || typeof x !== "object" || Array.isArray(x)) return "Bad activity.";
+  const keys = LINE_KEYS[x.type];
+  if (!keys) return "Unknown activity type.";
+  for (const k of Object.keys(x)) if (k !== "type" && k !== "count" && !keys.includes(k)) return `Unexpected field "${String(k).slice(0, 20)}".`;
+  if (!isInt(x.count, 1, ASSIGN_COUNT)) return `Times must be 1-${ASSIGN_COUNT}.`;
+  const out = { type: x.type };
+  if (x.type === "hw") {
+    if (!Array.isArray(x.items) || !x.items.length || x.items.length > ASSIGN_ITEMS) return `Pick 1-${ASSIGN_ITEMS} questions.`;
+    out.items = [];
+    for (const q of x.items) {
+      if (!q || typeof q !== "object" || Object.keys(q).some((k) => k !== "tpl" && k !== "diff")) return "Bad question list.";
+      if (typeof q.tpl !== "string" || !/^[A-Za-z0-9._-]{1,80}$/.test(q.tpl) || !["E", "M", "H"].includes(q.diff)) return "Bad question list.";
+      out.items.push({ tpl: q.tpl, diff: q.diff });
+    }
+  } else if (x.type === "custom") {
+    if (!Array.isArray(x.skills) || !x.skills.length || x.skills.length > SKILL_IDS.length || !x.skills.every((k) => SKILL_IDS.includes(k)) || new Set(x.skills).size !== x.skills.length) return "Bad topic list.";
+    if (typeof x.auto !== "boolean") return "Bad difficulty.";
+    if (!Array.isArray(x.diffs) || x.diffs.length > 3 || !x.diffs.every((d) => ["E", "M", "H"].includes(d)) || new Set(x.diffs).size !== x.diffs.length || (!x.auto && !x.diffs.length)) return "Bad difficulty.";
+    if (!isInt(x.n, 1, ASSIGN_ITEMS)) return `Questions must be 1-${ASSIGN_ITEMS}.`;
+    Object.assign(out, { skills: [...x.skills], diffs: x.auto ? [] : [...x.diffs], auto: x.auto, n: x.n });
+  } else if (x.type === "skill") {
+    if (!SKILL_IDS.includes(x.skill)) return "Bad topic.";
+    if (!isInt(x.n, 1, ASSIGN_ITEMS)) return `Questions must be 1-${ASSIGN_ITEMS}.`;
+    Object.assign(out, { skill: x.skill, n: x.n });
+  }
+  out.count = x.count;
+  return out;
+}
+function cleanAssignment(d) { // -> {kind: "set", title, note, due, lines} or an error string
   if (!d || typeof d !== "object" || Array.isArray(d)) return "Missing homework data.";
   const title = typeof d.title === "string" ? d.title.trim() : "";
   if (!title || title.length > 80) return "Title must be 1-80 characters.";
@@ -295,13 +330,11 @@ function cleanAssignment(d) { // -> {kind, title, note, due, items} or an error 
   if (note == null || note.length > 500) return "Note must be at most 500 characters.";
   const due = d.due == null || d.due === "" ? null : String(d.due);
   if (due != null && !/^\d{4}-\d{2}-\d{2}$/.test(due)) return "Due date must be YYYY-MM-DD.";
-  if (!Array.isArray(d.items) || !d.items.length || d.items.length > ASSIGN_ITEMS) return `Pick 1-${ASSIGN_ITEMS} questions.`;
-  const items = [];
-  for (const x of d.items) {
-    if (!x || typeof x.tpl !== "string" || !/^[A-Za-z0-9._-]{1,80}$/.test(x.tpl) || !["E", "M", "H"].includes(x.diff)) return "Bad question list.";
-    items.push({ tpl: x.tpl, diff: x.diff });
-  }
-  return { kind: "hw", title, note, due, items };
+  const raw = d.lines !== undefined ? d.lines : d.items !== undefined ? [{ type: "hw", items: d.items, count: 1 }] : null; // old body: one topic set
+  if (!Array.isArray(raw) || !raw.length || raw.length > ASSIGN_LINES) return `Add 1-${ASSIGN_LINES} activities.`;
+  const lines = [];
+  for (const x of raw) { const l = cleanLine(x); if (typeof l === "string") return l; lines.push(l); }
+  return { kind: "set", title, note, due, lines };
 }
 const asgRow = (r) => ({ id: r.id, created: Number(r.created), withdrawn: r.withdrawn ? Number(r.withdrawn) : null, data: JSON.parse(r.data) });
 async function tutorApi(req, env, url, s) {

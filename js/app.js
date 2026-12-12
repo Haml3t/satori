@@ -10,6 +10,7 @@ import * as A from "./account.js";
 import * as P from "./parent.js";
 import * as BU from "./bluebook-ui.js";
 import * as B from "./bluebook.js";
+import { lineName, lineDetail, lineDone, setDone } from "./assign.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const app = $("#app");
@@ -62,8 +63,10 @@ function checkAssignments(minGap = 60000) {
   A.syncAssignments({ minGap }).then((ch) => { if (ch && view === "dashboard" && !test) go("dashboard"); }).catch(() => {});
 }
 addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && view === "dashboard" && !test) checkAssignments(); });
-// The tutor's set: st.assigned (kind hw), or st.assignedNext when an unfinished paper packet holds st.assigned.
-const hwKey = (st) => (st.assigned?.kind !== "paper" && st.assigned?.items?.length ? "assigned" : st.assignedNext?.items?.length ? "assignedNext" : null);
+// Tutor assignments (js/assign.js): st.tutorSets, each with activity lines done `count` times. All open ones stack.
+const openSets = (st) => (st.tutorSets || []).filter((t) => !setDone(t))
+  .sort((a, b) => (a.due || "9999").localeCompare(b.due || "9999") || a.at - b.at);
+const asgLine = (st, ref) => st?.tutorSets?.find((t) => t.aid === ref.aid)?.lines?.[ref.line] || null;
 const dueText = (due) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(due || ""); if (!m) return "";
   return "due " + new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }); };
 const VIEWS = { paperMark, home, dashboard, startTest, results, settings, browse, custom, signin, linkDevice, parent: (sid) => P.parentView(go, sid), bluebook: () => BU.entryView(go) };
@@ -174,7 +177,8 @@ function dashboard() {
   const pri = M.priorities(st), bbLast = B.latest(st);
   const hasDiag = st.sessions.some((x) => x.kind === "diagnostic");
   const paper = st.assigned?.kind === "paper" && !st.assigned.doneAt ? st.assigned : null;
-  const hw = hwKey(st) ? st[hwKey(st)] : null; // tutor-assigned set (from the tutor page, or written into the profile)
+  if (A.migrateAssigned(st)) S.persist(); // old single in-app set -> st.tutorSets (paper packets stay in st.assigned)
+  const sets = openSets(st);
   checkAssignments();
   const sinceFull = st.sessions.length - 1 - st.sessions.map((x) => x.kind).lastIndexOf("full");
   const suggestFull = hasDiag && sinceFull >= 6;
@@ -198,11 +202,17 @@ function dashboard() {
       <div class="stat"><b>${ce.streak}</b><span>streak<br><em>Sure answers right in a row</em></span></div>
       <div class="stat"><b>${ce.points}</b><span>points (last 50)</span></div>
     </section>
+    ${sets.map((t) => { const first = t.lines.findIndex((l) => !lineDone(l)), nd = t.lines.filter(lineDone).length;
+      return `<section class="asg-card" data-aid="${esc(t.aid)}"><div class="asg-head"><b>${esc(t.title || "Homework from your tutor")}</b>
+        <span class="small">${t.due ? `<span class="asg-due">${esc(dueText(t.due))}</span> · ` : ""}${t.lines.length > 1 ? `${nd} of ${t.lines.length} activities done` : "from your tutor"}</span>
+        ${t.note ? `<span class="small muted">${esc(t.note)}</span>` : ""}</div>
+        <div class="actions">${t.lines.map((l, i) => lineDone(l)
+          ? `<span class="asg-done">✓ ${esc(lineName(l))}<small>${l.count > 1 ? `all ${l.count} done` : "done"}</small></span>`
+          : `<button class="btn ${i === first ? "primary " : ""}xl" data-asg="${esc(t.aid)}" data-line="${i}">${l.draft ? "Continue: " : ""}${esc(lineName(l))}${l.count > 1 ? ` ${(l.done || []).length + 1} of ${l.count}` : ""}<small>${l.draft ? `${l.draft.ans.filter(answered).length} of ${l.draft.items.length} answered${l.draft.module === 2 ? " in module 2" : ""} · ` : ""}${(l.done || []).length} of ${l.count} done · ${esc(lineDetail(l, true))}</small></button>`).join("")}</div></section>`; }).join("")}
     <section class="actions">
       ${paper && !paper.enterOnly ? `<button class="btn primary xl" data-go="paper">${paper.draft ? "Continue your homework" : "Do your homework here"}<small>${paper.draft ? `${paper.draft.ans.filter(answered).length} of ${paper.items.length} answered · ` : ""}${esc(paper.title)} · the same ${paper.items.length} questions as the paper packet, graded for you · no timer</small></button>` : ""}
       ${paper ? `<button class="btn ${paper.enterOnly ? "primary " : ""}xl" id="paperbtn">Already did it on paper? Enter it<small>${paper.enterOnly ? `${esc(paper.title)} · ` : ""}tap each number that was wrong or guessed: the answer put + how sure</small></button>` : ""}
-      ${hw ? `<button class="btn primary xl" data-go="hw">${esc(hw.title || "Homework from your tutor")}<small>${hw.items.length} questions${hw.due && !hw.doneAt ? ` · ${esc(dueText(hw.due))}` : ""}${hw.note ? ` · ${esc(hw.note)}` : ""}${hw.doneAt ? ` · done ${new Date(hw.doneAt).toLocaleDateString()}, take it again for fresh numbers` : ""}</small></button>` : ""}
-      ${hasDiag ? "" : `<button class="btn ${(hw && !hw.doneAt) || paper ? "" : "primary"} xl" data-go="diagnostic">Take the diagnostic<small>2 adaptive modules · 22 questions · 35 min each</small></button>`}
+      ${hasDiag ? "" : `<button class="btn ${sets.length || paper ? "" : "primary"} xl" data-go="diagnostic">Take the diagnostic<small>2 adaptive modules · 22 questions · 35 min each</small></button>`}
       <button class="btn ${hasDiag ? "primary" : ""} xl" data-go="focus">Recommended set<small>10 questions picked for you: ${pri.slice(0, 3).map((p) => esc(shortSkill(p.skill))).join(", ")} + review · difficulty matched to your level</small></button>
       <button class="btn xl" id="custombtn">Build your own set<small>pick topics, difficulty and length</small></button>
       <button class="btn xl" data-go="wide">Mixed review<small>15 questions from every area</small></button>
@@ -220,6 +230,7 @@ function dashboard() {
     <p class="small muted"><a href="#" id="browse">Browse question generators</a> · <a href="#" id="exp">Export progress</a>${A.signedIn() ? ` · <a href="#" id="parentlink">Parent view</a>` : ""}</p>
   </div>`;
   app.querySelectorAll("[data-go]").forEach((b) => b.onclick = () => go("startTest", b.dataset.go));
+  app.querySelectorAll("[data-asg]").forEach((b) => b.onclick = () => go("startTest", "asg", { aid: b.dataset.asg, line: +b.dataset.line }));
   app.querySelectorAll("[data-focus]").forEach((b) => b.onclick = () => go("custom", { skills: [b.dataset.focus], auto: true, n: 10 }));
   app.querySelectorAll(".hist").forEach((a) => a.onclick = (e) => { e.preventDefault(); const ses = st.sessions.find((x) => x.id === a.dataset.sid); if (ses?.snapshot) go("results", ses); });
   $("#custombtn").onclick = () => go("custom");
@@ -236,7 +247,18 @@ function dashboard() {
 
 // ---------- test runner (Bluebook-style) ----------
 const MIX = { route: { E: 0.33, M: 0.34, H: 0.33 }, hard: { E: 0.1, M: 0.4, H: 0.5 }, easy: { E: 0.5, M: 0.4, H: 0.1 } };
-function startTest(kind, skill) {
+// A tutor assignment line launches the SAME flow she'd start herself, with the tutor's parameters (js/assign.js).
+function startAsg(ref) {
+  const st = S.current(), t = st.tutorSets?.find((x) => x.aid === ref.aid), L = t?.lines?.[ref.line];
+  if (!L || lineDone(L)) return go("dashboard");
+  if (L.draft) return resumeDraft(L.draft, ref);
+  const run = { hw: ["hw", { items: L.items, title: t.title }], custom: ["custom", { skills: L.skills, diffs: L.diffs || [], auto: !!L.auto, n: L.n }],
+    skill: ["custom", { skills: [L.skill], diffs: [], auto: true, n: L.n }], focus: ["focus"], wide: ["wide"], diagnostic: ["diagnostic"], full: ["full"] }[L.type];
+  if (!run) { alert("This app version can't open that activity yet. Reload the page."); return go("dashboard"); }
+  return startTest(run[0], run[1], ref);
+}
+function startTest(kind, skill, asg = null) {
+  if (kind === "asg") return startAsg(skill);
   const st = S.current(); const seed = `${st.id}:${Date.now()}`;
   const adaptive = kind === "diagnostic" || kind === "full";
   let items, title, minutes;
@@ -245,13 +267,13 @@ function startTest(kind, skill) {
   else if (adaptive) { items = buildModule(seed + ":m1", { mix: MIX.route }); title = "Section 2, Module 1: Math"; minutes = 35; }
   else if (kind === "focus") { items = buildFocus(seed, M.priorities(st), 10, (k) => M.skillState(st, k).theta); title = "Recommended set"; minutes = 0; }
   else if (kind === "paper") { items = st.assigned.items.map((x) => ({ ...x })); title = st.assigned.title || "Homework"; minutes = 0; }
-  else if (kind === "hw") { // tutor homework: exact templates + difficulties, fresh numbers each attempt
+  else if (kind === "hw") { // tutor topic set: exact templates + difficulties, fresh numbers each attempt
     const all = templates();
-    items = st[hwKey(st)].items.map((x, i) => { const t = all.find((u) => u.id === x.tpl); if (!t) return null;
+    items = skill.items.map((x, i) => { const t = all.find((u) => u.id === x.tpl); if (!t) return null;
       const d = t.diffs.includes(x.diff) ? x.diff : t.diffs.at(-1), re = x.match ? new RegExp(x.match, "i") : null;
       for (let j = 0; j < 80; j++) { try { const it = make(t, d, `${seed}:hw:${i}:${j}`); if (!re || re.test(it.passage + " " + it.stem)) return it; } catch { /* next seed */ } }
       return null; }).filter(Boolean);
-    title = st[hwKey(st)].title || "Homework"; minutes = 0; }
+    title = skill.title || "Homework"; minutes = 0; }
   else if (kind === "wide") { items = buildModule(seed, { n: 15, mix: MIX.route }); title = "Mixed review"; minutes = 0; }
   else { // one skill, 10 questions pitched at the student's level
     items = buildFocus(seed, [{ skill }, { skill }, { skill }, { skill }], 10, () => M.skillState(st, skill).theta);
@@ -262,7 +284,18 @@ function startTest(kind, skill) {
   if (kind === "paper" && st.assigned.draft?.ans?.length === items.length) { test.ans = st.assigned.draft.ans; test.i = st.assigned.draft.i || 0; }
   test.deadline = minutes ? Date.now() + minutes * 60000 : 0;
   test.sid = Date.now().toString(36);
-  logEvent(st, "session_start", test.sid, { kind, skill: skill || null, items: items.map(brief) });
+  if (asg) test.asg = asg;
+  logEvent(st, "session_start", test.sid, { kind, skill: kind === "hw" ? null : skill || null, ...(asg ? { aid: asg.aid, line: asg.line } : {}), items: items.map(brief) });
+  saveDraft(); // an assigned activity is resumable from the first question on
+  render();
+}
+// Resume an assigned activity after a reload / killed tab / Exit: same items, answers, position, module and time left.
+function resumeDraft(d, ref) {
+  test = { kind: d.kind, seed: d.seed, adaptive: d.adaptive, title: d.title, minutes: d.minutes || 0, module: d.module || 1, modules: d.modules || [],
+    items: d.items, ans: d.ans.map((a) => ({ conf: "sure", flag: false, elim: [], ...a })), i: Math.min(d.i || 0, d.items.length - 1),
+    start: d.start, qStart: Date.now(), sid: d.sid, asg: ref, ...(d.route ? { route: d.route } : {}) };
+  test.deadline = test.minutes ? Date.now() + Math.max(1000, d.left || 0) : 0;
+  if (d.brk) return moduleBreak();
   render();
 }
 
@@ -334,7 +367,7 @@ function render() {
   const em = $("#elimmode"); if (em) em.onclick = () => { test.elimMode = !test.elimMode; render(); };
   $("#back").onclick = () => move(test.i - 1);
   $("#next").onclick = () => {
-    if (instant() && answered(a) && !a.checked) { stamp(); a.checked = true; logAnswer(test.i); render(); $(".fb")?.scrollIntoView({ block: "nearest", behavior: "smooth" }); return; }
+    if (instant() && answered(a) && !a.checked) { stamp(); a.checked = true; logAnswer(test.i); saveDraft(); render(); $(".fb")?.scrollIntoView({ block: "nearest", behavior: "smooth" }); return; }
     return test.i === test.items.length - 1 ? reviewPage() : move(test.i + 1);
   };
   $("#nav").onclick = navPop;
@@ -345,6 +378,9 @@ function render() {
     if (test.kind === "paper") { // long homework: keep answers so she can finish later
       const st = S.current(); st.assigned.draft = { i: test.i, ans: test.ans.map(({ scratch, ...a }) => a) }; S.persist();
       alert("Your answers are saved. Tap \"Do your homework here\" to pick up where you left off."); test = null; return go("dashboard");
+    }
+    if (test.asg) { // assigned activity: keep it so she can finish later
+      saveDraft(); alert("Your answers are saved. Tap the same button on your dashboard to pick up where you left off."); test = null; return go("dashboard");
     }
     if (confirm("Exit without saving this test?")) { test = null; go("dashboard"); } };
   $("#dirs").onclick = () => popup(`<h3>Directions</h3><p>The questions in this section address a number of important math skills. Use of a calculator is permitted for all questions. A reference sheet, calculator, and these directions can be accessed throughout the test.</p><p>Unless otherwise indicated: all variables represent real numbers, figures are drawn to scale, and the domain of a function is all real x for which f(x) is real.</p><p><b>For student-produced responses:</b> if you find more than one correct answer, enter only one. You can enter up to 5 characters for a positive answer and up to 6 (including the negative sign) for a negative answer. Fractions that don't fit: enter the decimal equivalent.</p><p><b>SATori extras:</b> use the scratch pad on the left, one step per line. Mark each answer Sure, Educated guess or Weak guess.</p>`);
@@ -366,10 +402,22 @@ function logAnswer(k) {
 function move(j) { stamp(); logAnswer(test.i); test.i = Math.max(0, Math.min(test.items.length - 1, j)); test.qStart = Date.now(); saveDraft(); render(); }
 // Paper homework autosave: keep the draft on every move and when the tab is hidden/closed, so a reload, app switch or
 // closed tab never loses answers (2026-12-10: Cece lost 12 answers because the draft was only saved on Exit).
+// Assigned activities (tutor lines) keep the whole run in the line's draft the same way: items, answers (minus ink),
+// position, module 1 results, route and time left (the timer pauses while she's away).
 function saveDraft() {
-  if (!test || test.kind !== "paper") return;
-  const st = S.current(); if (!st?.assigned || st.assigned.doneAt) return;
-  st.assigned.draft = { i: test.i, ans: test.ans.map(({ scratch, _logged, ...a }) => a) }; S.persist();
+  if (!test) return;
+  const st = S.current();
+  if (test.kind === "paper") {
+    if (!st?.assigned || st.assigned.doneAt) return;
+    st.assigned.draft = { i: test.i, ans: test.ans.map(({ scratch, _logged, ...a }) => a) }; S.persist(); return;
+  }
+  if (!test.asg) return;
+  const L = asgLine(st, test.asg); if (!L || lineDone(L)) return;
+  const strip = (ans) => ans.map(({ scratch, ...a }) => a); // _logged stays: resumed answers aren't logged twice
+  L.draft = { kind: test.kind, title: test.title, seed: test.seed, adaptive: test.adaptive, minutes: test.minutes, module: test.module, route: test.route || null,
+    modules: test.modules.map((m) => ({ module: m.module, items: m.items, ans: strip(m.ans) })), items: test.items, ans: strip(test.ans), i: test.i,
+    start: test.start, sid: test.sid, left: test.deadline ? Math.max(0, test.deadline - Date.now()) : 0, brk: !!test.brk };
+  S.persist();
 }
 addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { try { if (test) stamp(); saveDraft(); } catch { /* ignore */ } } });
 addEventListener("pagehide", () => { try { saveDraft(); } catch { /* ignore */ } });
@@ -425,11 +473,14 @@ function submitModule() {
     test.items = buildModule(test.seed + ":m2:" + test.route, { mix: MIX[test.route] });
     test.ans = test.items.map(() => ({ conf: "sure", flag: false, elim: [] }));
     test.i = 0; test.deadline = Date.now() + 35 * 60000; test.qStart = Date.now();
-    app.innerHTML = `<div class="page narrow center"><h2>Module 1 complete</h2><p>Take a short breath. Module 2 starts when you're ready (35 minutes).</p><button class="btn primary" id="go">Start Module 2</button></div>`;
-    $("#go").onclick = () => { test.deadline = Date.now() + 35 * 60000; test.qStart = Date.now(); render(); };
-    return;
+    return moduleBreak();
   }
   finish();
+}
+function moduleBreak() {
+  clearInterval(timerId); test.brk = true; saveDraft();
+  app.innerHTML = `<div class="page narrow center"><h2>Module 1 complete</h2><p>Take a short breath. Module 2 starts when you're ready (35 minutes).</p><button class="btn primary" id="go">Start Module 2</button></div>`;
+  $("#go").onclick = () => { test.brk = false; test.deadline = Date.now() + 35 * 60000; test.qStart = Date.now(); saveDraft(); render(); };
 }
 
 function finish() {
@@ -453,8 +504,11 @@ function finish() {
     const top = route === "hard" ? 800 : 650; scale = Math.round((200 + (raw / rows.length) * (top - 200)) / 10) * 10;
   }
   const ses = { id: sid, kind: test.kind, start: test.start, end: Date.now(), total: rows.length, right, route: test.route ?? null, scale, snapshot: rows };
-  const hk = test.kind === "paper" ? "assigned" : test.kind === "hw" ? hwKey(st) : null;
-  if (hk && st[hk]) { st[hk].doneAt = Date.now(); delete st[hk].draft; if (st[hk].aid) ses.aid = st[hk].aid; } // aid: tutor page matches results by it
+  if (test.kind === "paper" && st.assigned) { st.assigned.doneAt = Date.now(); delete st.assigned.draft; }
+  if (test.asg) { // assigned activity: aid + line let the tutor page match results; the line counts one more run
+    ses.aid = test.asg.aid; ses.line = test.asg.line;
+    const L = asgLine(st, test.asg); if (L) { (L.done ||= []).push(sid); delete L.draft; }
+  }
   st.sessions.push(ses); S.persist();
   logEvent(st, "session_end", test.sid, { kind: test.kind, right, total: rows.length, route: test.route ?? null, scale,
     rows: rows.map((r, k) => ({ q: k + 1, ...brief(r.item), ok: r.ok, ans: r.item.fmt === "mcq" ? r.a.choice : r.a.spr, conf: r.a.conf, shown: r.shown, req: r.req, ms: r.a.ms, mistake: r.mistake })) });

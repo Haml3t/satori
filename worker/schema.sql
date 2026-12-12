@@ -61,14 +61,14 @@ CREATE TABLE IF NOT EXISTS consent_log (  -- audit trail of leaderboard consent 
 );
 
 -- Tutor homework (docs/parent-mode.md "Tutor homework"). The tutor never writes the student's progress row (sync is
--- last-write-wins, her device would overwrite it): assignments live here and the student's app copies the newest one
--- into her profile (st.assigned) when it loads.
+-- last-write-wins, her device would overwrite it): assignments live here and the student's app stacks every open one
+-- in her profile (st.tutorSets) when it loads.
 CREATE TABLE IF NOT EXISTS assignments (
   id TEXT PRIMARY KEY,          -- random hex
   student_id TEXT NOT NULL,     -- users.id of the student
   tutor_id TEXT NOT NULL,       -- users.id of the tutor who assigned it
   created INTEGER NOT NULL,     -- ms
-  data TEXT NOT NULL,           -- JSON {kind:"hw", title, note, due, items:[{tpl, diff}]}
+  data TEXT NOT NULL,           -- JSON {kind:"set", title, note, due, lines:[{type, ...params, count}]} (old rows: {kind:"hw", items})
   withdrawn INTEGER             -- ms when the tutor withdrew it (NULL = active)
 );
 CREATE INDEX IF NOT EXISTS asg_student ON assignments(student_id, created);

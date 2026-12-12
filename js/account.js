@@ -5,6 +5,7 @@
 // Ink strokes (satori.ink.*) never leave the device.
 import * as S from "./store.js";
 import { setLogUser } from "./log.js";
+import { ACT, linesOf, setDone } from "./assign.js";
 
 const DEBOUNCE = 1500;
 const KEEPALIVE_MAX = 60000;          // browsers cap keepalive bodies at 64 KB
@@ -82,30 +83,51 @@ export const hasUnsaved = () => dirty;
 
 // ---- tutor homework (worker /api/assignments; docs/parent-mode.md "Tutor homework")
 // The tutor's assignments live in their own D1 table, never in this progress row (last write wins: a tutor write
-// would be overwritten by the next save from her device). The app copies the newest one into the profile here:
-//  - newest active (not withdrawn) assignment, not applied before (st.seenAssign), newer than the current one
-//    -> becomes st.assigned {kind "hw", aid, at, title, note, due, items}
-//  - but an UNFINISHED paper packet in st.assigned is never replaced: the new set waits in st.assignedNext and the
-//    dashboard shows it as a second button; it moves into st.assigned once the packet is done
-//  - a withdrawn assignment she hasn't finished disappears from the dashboard (finished ones stay, with their result)
+// would be overwritten by the next save from her device). The app copies them into the profile here. They STACK:
+//  - every active (not withdrawn) assignment not received before (st.seenAssign) is appended to st.tutorSets as
+//    {aid, at, title, note, due, lines: [{type, ...params, count, done: [session ids]}]}; the dashboard shows each
+//    open one (some line not done `count` times) with one button per line
+//  - a withdrawn assignment she hasn't finished is removed (finished ones stay; their sessions keep aid + line)
+//  - paper packets stay in st.assigned exactly as before; tutor sets never touch it
 export function applyAssignments(st, list) {
   if (!st || !Array.isArray(list)) return false;
-  let changed = false;
+  let changed = migrateAssigned(st);
   const gone = new Set(list.filter((a) => a.withdrawn).map((a) => a.id));
-  for (const k of ["assignedNext", "assigned"]) {
-    const a = st[k];
-    if (a?.aid && gone.has(a.aid) && !a.doneAt) { delete st[k]; changed = true; }
-  }
-  const promote = () => { st.assigned = st.assignedNext; delete st.assignedNext; changed = true; };
-  if (st.assignedNext && (!st.assigned || (st.assigned.kind === "paper" && st.assigned.doneAt))) promote();
+  const keep = st.tutorSets.filter((t) => !(gone.has(t.aid) && !setDone(t)));
+  if (keep.length !== st.tutorSets.length) { st.tutorSets = keep; changed = true; }
   const seen = st.seenAssign || [];
-  const a = list.find((x) => !x.withdrawn && x.data?.kind === "hw" && Array.isArray(x.data.items)); // newest first
-  if (a && !seen.includes(a.id) && a.created > Math.max(st.assigned?.at || 0, st.assignedNext?.at || 0)) {
+  for (const a of [...list].reverse()) { // oldest first, so the dashboard keeps assignment order
+    if (a.withdrawn || seen.includes(a.id) || st.tutorSets.some((t) => t.aid === a.id)) continue;
+    const lines = linesOf(a.data).filter((l) => ACT[l.type]);
+    if (!lines.length) continue;
     const d = a.data;
-    const hw = { kind: "hw", aid: a.id, at: a.created, title: d.title, note: d.note || "", due: d.due || null, items: d.items.map((x) => ({ tpl: x.tpl, diff: x.diff })) };
-    if (st.assigned?.kind === "paper" && !st.assigned.doneAt) st.assignedNext = hw; else st.assigned = hw;
-    st.seenAssign = [...seen, a.id].slice(-30);
-    changed = true;
+    st.tutorSets.push({ aid: a.id, at: a.created, title: d.title, note: d.note || "", due: d.due || null,
+      lines: lines.map((l) => ({ ...l, count: l.count || 1, done: [] })) });
+    seen.push(a.id); changed = true;
+  }
+  if (changed) st.seenAssign = seen.slice(-100);
+  // keep every open set + the 20 newest finished ones
+  const fin = st.tutorSets.filter(setDone);
+  if (fin.length > 20) { const drop = new Set(fin.slice(0, fin.length - 20)); st.tutorSets = st.tutorSets.filter((t) => !drop.has(t)); changed = true; }
+  return changed;
+}
+// One-time move of the old single in-app set (st.assigned / st.assignedNext of kind hw, from the tutor page or written
+// into the profile by hand) into st.tutorSets. Paper packets stay in st.assigned. Idempotent; returns true if changed.
+export function migrateAssigned(st) {
+  if (!st) return false;
+  let changed = false;
+  if (!Array.isArray(st.tutorSets)) { st.tutorSets = []; changed = true; }
+  for (const k of ["assigned", "assignedNext"]) {
+    const a = st[k];
+    if (!a || a.kind === "paper" || !Array.isArray(a.items) || !a.items.length) continue;
+    const aid = a.aid || `local-${a.at || Date.now()}`;
+    if (!st.tutorSets.some((t) => t.aid === aid)) {
+      const ses = (st.sessions || []).filter((x) => a.aid && x.aid === a.aid).map((x) => x.id);
+      const done = ses.length ? ses : a.doneAt ? ["legacy"] : [];
+      st.tutorSets.push({ aid, at: a.at || Date.now(), title: a.title || "Homework", note: a.note || "", due: a.due || null,
+        ...(a.aid ? {} : { local: true }), lines: [{ type: "hw", items: a.items, count: 1, done: done.slice(0, 1) }] });
+    }
+    delete st[k]; changed = true;
   }
   return changed;
 }

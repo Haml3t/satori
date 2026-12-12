@@ -9,6 +9,7 @@ import * as B from "./bluebook.js";
 import { templates, generate } from "./gens/index.js";
 import { DIFF_NAME } from "./taxonomy.js";
 import { rng } from "./rng.js";
+import { ACT, TYPES, MAX_COUNT, MAX_LINES, MAX_N, linesOf, lineName, lineDetail, lineDone, setDone, questionsIn } from "./assign.js";
 
 // Tutor contact shown to parents. David: edit these three lines.
 export const TUTOR = {
@@ -25,7 +26,7 @@ const day = (t) => (t ? new Date(t).toLocaleDateString(undefined, { month: "shor
 const dayTime = (t) => (t ? new Date(t).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "–");
 const dur = (ms) => { if (!ms || ms < 0) return "–"; const m = Math.round(ms / 60000); return m < 1 ? "<1 min" : m < 90 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
 const KIND = { diagnostic: "diagnostic", full: "test", hw: "homework", paper: "homework", focus: "practice", custom: "practice", wide: "practice" };
-const KIND_DETAIL = { diagnostic: "Diagnostic", full: "Full math section", hw: "Homework (in app)", paper: "Homework (paper, self-marked)", focus: "Recommended set", custom: "Custom set", wide: "Mixed review" };
+const KIND_DETAIL = { diagnostic: "Diagnostic", full: "Full math section", hw: "Topic set (homework)", paper: "Homework (paper, self-marked)", focus: "Recommended set", custom: "Custom set", wide: "Mixed review" };
 const kindOf = (k) => KIND[k] || "practice";
 const answered = (a) => a && (a.choice != null || String(a.spr ?? "").trim() !== "");
 
@@ -183,13 +184,26 @@ export function pickHomework(skills, diffs, n, seed) {
   }
   return out;
 }
-const asgStatus = (a, st) => {
+// Per-line progress of one assignment, from her synced progress: finished sessions carry aid + line (old single-set
+// sessions carry only aid = line 0); an unfinished run is the line's draft in st.tutorSets.
+function asgProgress(a, st) {
+  const lines = linesOf(a.data), ses = (st?.sessions || []).filter((x) => x.aid === a.id);
+  const mine = (st?.tutorSets || []).find((t) => t.aid === a.id);
+  const per = lines.map((l, i) => {
+    const runs = ses.filter((x) => (x.line ?? 0) === i), cnt = Math.max(runs.length, (mine?.lines?.[i]?.done || []).length);
+    const draft = mine?.lines?.[i]?.draft;
+    return { l, runs, done: Math.min(cnt, l.count), draft: draft ? `${(draft.ans || []).filter(answered).length} of ${(draft.items || []).length} answered${draft.module === 2 ? " (module 2)" : ""}` : null };
+  });
+  return { per, all: per.every((p) => p.done >= p.l.count), mine, ses };
+}
+const runText = (x) => `${x.right}/${x.total}${x.scale ? ` ~${x.scale}` : ""}`;
+const asgLinesHtml = (pr) => `<ul class="asg-lines">${pr.per.map((p) => `<li><b>${esc(lineName(p.l))}</b> <span class="small muted">${esc(lineDetail(p.l))}</span><br>
+  <span class="small ${p.done >= p.l.count ? "ok" : ""}">${p.done} of ${p.l.count} done</span>${p.runs.length ? ` <span class="small">· ${p.runs.map(runText).join(", ")}</span>` : ""}${p.draft ? ` <span class="tag warn">in progress</span> <span class="small muted">${esc(p.draft)}</span>` : ""}</li>`).join("")}</ul>`;
+const asgStatus = (a, st, pr) => {
   if (a.withdrawn) return `<span class="tag">withdrawn</span> <span class="small muted">${day(a.withdrawn)}</span>`;
-  const ses = (st?.sessions || []).filter((x) => x.aid === a.id);
-  if (ses.length) { const x = ses.at(-1); return `<span class="tag ok">done</span> ${day(x.end)} · <b>${x.right}/${x.total}</b>${ses.length > 1 ? ` <span class="small muted">(${ses.length} tries)</span>` : ""}`; }
-  if (st?.assigned?.aid === a.id) return `<span class="tag warn">on her dashboard</span>`;
-  if (st?.assignedNext?.aid === a.id) return `<span class="tag warn">on her dashboard</span> <span class="small muted">after her paper packet</span>`;
-  if ((st?.seenAssign || []).includes(a.id)) return `<span class="tag">replaced</span> <span class="small muted">by a newer assignment</span>`;
+  if (pr.all) { const last = pr.ses.at(-1); return `<span class="tag ok">done</span>${last ? ` ${day(last.end)}` : ""}`; }
+  if (pr.mine) return `<span class="tag warn">on her dashboard</span>`;
+  if ((st?.seenAssign || []).includes(a.id)) return `<span class="tag">not on her dashboard</span> <span class="small muted">replaced by a newer set in an older app version</span>`;
   return `<span class="tag">sent</span> <span class="small muted">shows up when she next opens SATori</span>`;
 };
 async function mountTutor(el, meta, st) {
@@ -200,68 +214,113 @@ async function mountTutor(el, meta, st) {
   const list = r.body.assignments || [], name = st?.name || meta.email;
   const other = st?.assigned && !st.assigned.aid ? st.assigned : null; // paper packet / hand-written set already in her profile
   el.innerHTML = `<h3>Homework</h3>
-    ${other ? `<p class="small">In her profile now: <b>${esc(other.title || "Homework")}</b> · ${other.items?.length || 0} questions${other.kind === "paper" ? " · paper packet" : ""} · ${other.doneAt ? `done ${day(other.doneAt)}` : other.draft ? "in progress" : "not started"}${other.kind === "paper" && !other.doneAt ? `. A set you assign now shows as a second button and doesn't replace it.` : ""}</p>` : ""}
-    <p><button class="btn primary" id="asgnew">Assign homework</button></p>
+    ${other ? `<p class="small">In her profile now: <b>${esc(other.title || "Homework")}</b> · ${other.items?.length || 0} questions${other.kind === "paper" ? " · paper packet" : ""} · ${other.doneAt ? `done ${day(other.doneAt)}` : other.draft ? "in progress" : "not started"}${other.kind === "paper" && !other.doneAt ? `. Sets you assign show as their own buttons and don't replace it.` : ""}</p>` : ""}
+    <p><button class="btn primary" id="asgnew">Assign homework</button> <span class="small muted">any of the activities she can start herself, as many times as you like; several assignments can be open at once</span></p>
     <div id="asgform"></div>
     ${list.length ? `<div class="pv-scroll"><table class="skills asg-list"><thead><tr><th>Assigned</th><th>Homework</th><th>Due</th><th>Status</th><th></th></tr></thead><tbody>
-      ${list.map((a) => `<tr data-aid="${esc(a.id)}"><td>${day(a.created)}</td><td><b>${esc(a.data.title)}</b> <span class="small muted">${a.data.items.length} questions${a.data.note ? ` · ${esc(a.data.note)}` : ""}</span></td>
-        <td>${a.data.due ? esc(a.data.due) : "–"}</td><td>${asgStatus(a, st)}</td>
-        <td>${!a.withdrawn && !(st?.sessions || []).some((x) => x.aid === a.id) ? `<button class="btn tiny danger" data-wd="${esc(a.id)}">Withdraw</button>` : ""}</td></tr>`).join("")}</tbody></table></div>`
+      ${list.map((a) => { const pr = asgProgress(a, st); return `<tr data-aid="${esc(a.id)}"><td>${day(a.created)}</td><td><b>${esc(a.data.title)}</b>${a.data.note ? ` <span class="small muted">${esc(a.data.note)}</span>` : ""}${asgLinesHtml(pr)}</td>
+        <td>${a.data.due ? esc(a.data.due) : "–"}</td><td>${asgStatus(a, st, pr)}</td>
+        <td>${!a.withdrawn && !pr.all ? `<button class="btn tiny danger" data-wd="${esc(a.id)}">Withdraw</button>` : ""}</td></tr>`; }).join("")}</tbody></table></div>`
       : `<p class="small muted">Nothing assigned from here yet.</p>`}
     <p class="small muted">Status comes from ${esc(name)}'s saved progress${meta.updated ? ` (last saved ${dayTime(meta.updated)})` : ""}. Reload this page to refresh it.</p>`;
   $("#asgnew", el).onclick = () => assignForm($("#asgform", el), meta, st, () => mountTutor(el, meta, st));
   el.querySelectorAll("[data-wd]").forEach((b) => b.onclick = async () => {
-    if (!confirm("Withdraw this homework? It disappears from her dashboard the next time she opens SATori (unless she already finished it).")) return;
+    if (!confirm("Withdraw this homework? It disappears from her dashboard the next time she opens SATori (runs she already finished keep their results).")) return;
     const w = await post("/api/tutor/withdraw", { id: b.dataset.wd });
     if (!w.ok) return alert(w.body.error || "Couldn't withdraw.");
     mountTutor(el, meta, st);
   });
 }
+// The form: title / note / due for the assignment, then activity lines. Each line = one of the student's own
+// activities (js/assign.js ACT) with the parameters her own screens allow, done `count` times.
 function assignForm(box, meta, st, done) {
   const skills = genSkills(), ms = (k) => (st && M.skillState(st, k).n ? M.mastery(st, k) : null);
   const today = new Date(), iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  let seed = String(Date.now()), items = [];
-  box.innerHTML = `<form id="af" class="asg-form">
-    <h4>Topics</h4>
-    ${Object.entries(DOMAINS).map(([d, D]) => `<fieldset class="dom"><legend><label><input type="checkbox" class="domall" data-d="${d}"> <b>${esc(D.name)}</b></label></legend>
+  const lines = [];
+  let seed = String(Date.now()), hwItems = [];
+  const topics = () => Object.entries(DOMAINS).map(([d, D]) => `<fieldset class="dom"><legend><label><input type="checkbox" class="domall" data-d="${d}"> <b>${esc(D.name)}</b></label></legend>
       ${skillsIn(d).filter((k) => skills.includes(k)).map((k) => `<label class="sk"><input type="checkbox" name="sk" value="${k}" data-d="${d}"> ${esc(SKILLS[k].name)}
-        <span class="small muted">${ms(k) != null ? `mastery ${ms(k)}` : ""}</span></label>`).join("")}</fieldset>`).join("")}
-    <h4>Difficulty</h4>
-    <p>${["E", "M", "H"].map((d) => `<label class="chip"><input type="checkbox" name="df" value="${d}" ${d !== "E" ? "checked" : ""}> ${DIFF_NAME[d]}</label>`).join(" ")}</p>
+        <span class="small muted">${ms(k) != null ? `mastery ${ms(k)}` : ""}</span></label>`).join("")}</fieldset>`).join("");
+  const diffBoxes = (auto) => `<p>${auto ? `<label class="chip"><input type="checkbox" name="auto" checked> Auto (matched to her level)</label> ` : ""}${["E", "M", "H"].map((d) => `<label class="chip"><input type="checkbox" name="df" value="${d}" ${d !== "E" ? "checked" : ""}> ${DIFF_NAME[d]}</label>`).join(" ")}</p>`;
+  const nBox = (v) => `<label>Questions each time<input type="number" name="n" min="1" max="${MAX_N}" value="${v}"></label>`;
+  const PARAMS = {
+    hw: () => `<h4>Topics</h4>${topics()}<h4>Difficulty</h4>${diffBoxes(false)}<div class="asg-fields">${nBox(10)}</div>
+      <h4>Questions <button type="button" class="btn tiny" id="lrepick">Pick other questions</button></h4><div id="lhwprev" class="asg-prev small muted">Pick at least one topic.</div>`,
+    custom: () => `<h4>Topics</h4>${topics()}<h4>Difficulty</h4>${diffBoxes(true)}<div class="asg-fields">${nBox(10)}</div>`,
+    skill: () => `<div class="asg-fields"><label>Topic<select name="skill">${Object.entries(DOMAINS).map(([d, D]) => `<optgroup label="${esc(D.name)}">${skillsIn(d).filter((k) => skills.includes(k)).map((k) => `<option value="${k}">${esc(SKILLS[k].name)}${ms(k) != null ? ` (mastery ${ms(k)})` : ""}</option>`).join("")}</optgroup>`).join("")}</select></label>${nBox(10)}</div>`,
+  };
+  box.innerHTML = `<form id="af" class="asg-form">
     <div class="asg-fields">
-      <label>Number of questions<input type="number" name="n" min="1" max="44" value="10"></label>
       <label>Title<input name="title" maxlength="80" required value="Homework ${esc(today.toLocaleDateString(undefined, { month: "short", day: "numeric" }))}"></label>
-      <label>Note for her (optional)<textarea name="note" maxlength="500" rows="2" placeholder="e.g. Show every step on the scratch pad."></textarea></label>
       <label>Due date (optional)<input type="date" name="due" min="${iso(today)}"></label>
+      <label class="wide">Note for her (optional)<textarea name="note" maxlength="500" rows="2" placeholder="e.g. Show every step on the scratch pad."></textarea></label>
     </div>
-    <h4>Preview <button type="button" class="btn tiny" id="repick">Pick other questions</button></h4>
-    <div id="aprev" class="asg-prev small muted">Pick at least one topic.</div>
+    <h4>Activities in this assignment</h4>
+    <div id="llines"></div>
+    <fieldset class="asg-add"><legend>Add an activity</legend>
+      <div class="asg-fields"><label>Activity<select id="ltype">${TYPES.map((t) => `<option value="${t}">${esc(ACT[t].name)}</option>`).join("")}</select></label>
+        <label>Times<input type="number" id="lcount" min="1" max="${MAX_COUNT}" value="1"></label></div>
+      <p class="small muted" id="lwhat"></p>
+      <div id="lparams"></div>
+      <p id="lerr" class="bad small"></p>
+      <button type="button" class="btn" id="ladd">Add to assignment</button>
+    </fieldset>
+    <h4>Preview</h4>
+    <div id="aprev" class="asg-prev small"></div>
     <p id="aerr" class="bad small"></p>
     <button class="btn primary" id="asgo">Assign to ${esc(st?.name || meta.email)}</button> <button type="button" class="btn" id="acancel">Cancel</button>
   </form>`;
-  const f = $("#af", box);
-  const opts = () => { const fd = new FormData(f); return { skills: fd.getAll("sk"), diffs: fd.getAll("df"), n: Math.max(1, Math.min(44, +fd.get("n") || 10)) }; };
-  const preview = () => {
-    const o = opts(), pv = $("#aprev", box);
-    if (!o.skills.length || !o.diffs.length) { items = []; pv.textContent = o.skills.length ? "Pick at least one difficulty." : "Pick at least one topic."; return; }
-    items = pickHomework(o.skills, o.diffs, o.n, seed);
-    const by = {}; for (const x of items) { const b = (by[x.skill] ??= { E: 0, M: 0, H: 0, n: 0 }); b[x.diff]++; b.n++; }
-    pv.innerHTML = `<b>${items.length} questions</b>${items.length < o.n ? ` (only ${items.length} could be made)` : ""} · fresh numbers every time she opens it · answers checked one by one
+  const f = $("#af", box), P = $("#lparams", box), type = () => $("#ltype", box).value;
+  const vals = () => { const fd = new FormData(f); return { skills: fd.getAll("sk"), diffs: fd.getAll("df"), auto: !!fd.get("auto"), n: Math.max(1, Math.min(MAX_N, Math.round(+fd.get("n")) || 10)), skill: fd.get("skill") }; };
+  const hwPreview = () => {
+    const o = vals(), pv = $("#lhwprev", box); if (!pv) return;
+    if (!o.skills.length || !o.diffs.length) { hwItems = []; pv.textContent = o.skills.length ? "Pick at least one difficulty." : "Pick at least one topic."; return; }
+    hwItems = pickHomework(o.skills, o.diffs, o.n, seed);
+    const by = {}; for (const x of hwItems) { const b = (by[x.skill] ??= { E: 0, M: 0, H: 0, n: 0 }); b[x.diff]++; b.n++; }
+    pv.innerHTML = `<b>${hwItems.length} questions</b>${hwItems.length < o.n ? ` (only ${hwItems.length} could be made)` : ""} · fresh numbers every time she opens it · answers checked one by one
       <ul>${Object.entries(by).map(([k, b]) => `<li>${esc(SKILLS[k].name)}: ${b.n} <span class="muted">(${["E", "M", "H"].filter((d) => b[d]).map((d) => `${DIFF_NAME[d]} ${b[d]}`).join(", ")})</span></li>`).join("")}</ul>`;
   };
-  box.querySelectorAll(".domall").forEach((b) => {
-    const boxes = () => box.querySelectorAll(`input[name=sk][data-d=${b.dataset.d}]`);
-    b.onchange = () => { boxes().forEach((x) => (x.checked = b.checked)); preview(); };
-  });
-  f.addEventListener("change", (e) => { if (!e.target.classList.contains("domall") && ["sk", "df", "n"].includes(e.target.name)) preview(); });
-  $("#repick", box).onclick = () => { seed = String(Date.now()); preview(); };
+  const syncAuto = () => { const a = P.querySelector("[name=auto]"); if (!a) return; P.querySelectorAll("[name=df]").forEach((x) => { x.disabled = a.checked; x.parentElement.style.opacity = a.checked ? .4 : 1; }); };
+  const drawParams = () => {
+    const t = type(); $("#lwhat", box).textContent = ACT[t].what; $("#lerr", box).textContent = "";
+    P.innerHTML = PARAMS[t] ? PARAMS[t]() : `<p class="small muted">No settings: it runs exactly like her own ${esc(ACT[t].name)} button.</p>`;
+    P.querySelectorAll(".domall").forEach((b) => { const boxes = () => P.querySelectorAll(`input[name=sk][data-d=${b.dataset.d}]`);
+      b.onchange = () => { boxes().forEach((x) => (x.checked = b.checked)); if (t === "hw") hwPreview(); }; });
+    $("#lrepick", box)?.addEventListener("click", () => { seed = String(Date.now()); hwPreview(); });
+    syncAuto(); if (t === "hw") hwPreview();
+  };
+  P.addEventListener("change", (e) => { if (e.target.name === "auto") syncAuto(); if (type() === "hw" && !e.target.classList.contains("domall")) hwPreview(); });
+  $("#ltype", box).onchange = drawParams;
+  // current settings -> a line, or an error string
+  const readLine = () => {
+    const t = type(), o = vals(), count = Math.round(+$("#lcount", box).value);
+    if (!(count >= 1 && count <= MAX_COUNT)) return `Times must be 1-${MAX_COUNT}.`;
+    if (t === "hw") { hwPreview(); if (!hwItems.length) return "Pick at least one topic and one difficulty."; return { type: t, items: hwItems.map(({ tpl, diff }) => ({ tpl, diff })), count }; }
+    if (t === "custom") { if (!o.skills.length) return "Pick at least one topic."; if (!o.auto && !o.diffs.length) return "Pick a difficulty or Auto.";
+      return { type: t, skills: o.skills, diffs: o.auto ? [] : o.diffs, auto: o.auto, n: o.n, count }; }
+    if (t === "skill") { if (!o.skill) return "Pick a topic."; return { type: t, skill: o.skill, n: o.n, count }; }
+    return { type: t, count };
+  };
+  const drawLines = () => {
+    $("#llines", box).innerHTML = lines.length ? `<ol class="asg-lines">${lines.map((l, i) => `<li><b>${esc(lineName(l))}</b>${l.count > 1 ? ` <b>× ${l.count}</b>` : ""} <span class="small muted">${esc(lineDetail(l))}</span> <button type="button" class="btn tiny" data-rm="${i}">Remove</button></li>`).join("")}</ol>`
+      : `<p class="small muted">None yet: pick an activity below and tap <i>Add to assignment</i>.</p>`;
+    $("#llines", box).querySelectorAll("[data-rm]").forEach((b) => b.onclick = () => { lines.splice(+b.dataset.rm, 1); drawLines(); });
+    const runs = lines.reduce((s, l) => s + l.count, 0), qs = lines.reduce((s, l) => s + l.count * questionsIn(l), 0);
+    $("#aprev", box).innerHTML = lines.length ? `<b>${lines.length} ${lines.length === 1 ? "activity" : "activities"}, ${runs} ${runs === 1 ? "run" : "runs"}, about ${qs} questions.</b> Her dashboard shows this assignment as a card with one button per activity and its progress (e.g. <i>${esc(lineName(lines[0]))}${lines[0].count > 1 ? ` 1 of ${lines[0].count}` : ""}</i>); each button opens the same screen she'd use herself. It stays there until every activity is done ${lines.some((l) => l.count > 1) ? "the given number of times " : ""}or you withdraw it. Other open assignments stay too.`
+      : `<span class="muted">Add at least one activity.</span>`;
+    $("#ladd", box).textContent = lines.length ? "Add another activity" : "Add to assignment";
+  };
+  $("#ladd", box).onclick = () => {
+    const l = readLine(); if (typeof l === "string") { $("#lerr", box).textContent = l; return; }
+    if (lines.length >= MAX_LINES) { $("#lerr", box).textContent = `At most ${MAX_LINES} activities per assignment.`; return; }
+    lines.push(l); seed = String(Date.now()); $("#lcount", box).value = 1; drawParams(); drawLines();
+  };
   $("#acancel", box).onclick = () => { box.innerHTML = ""; };
   f.onsubmit = async (e) => {
     e.preventDefault();
-    preview();
     const err = $("#aerr", box), fd = new FormData(f);
-    if (!items.length) { err.textContent = "Pick at least one topic and one difficulty."; return; }
-    const data = { title: String(fd.get("title") || "").trim(), note: String(fd.get("note") || "").trim(), due: fd.get("due") || null, items: items.map(({ tpl, diff }) => ({ tpl, diff })) };
+    if (!lines.length) { const l = readLine(); if (typeof l === "string") { err.textContent = "Add at least one activity."; return; } lines.push(l); drawLines(); } // filled in but not added: take it
+    const data = { title: String(fd.get("title") || "").trim(), note: String(fd.get("note") || "").trim(), due: fd.get("due") || null, lines };
     if (!data.title) { err.textContent = "Give it a title."; return; }
     const b = $("#asgo", box); b.disabled = true;
     const r = await post("/api/tutor/assign", { student_id: meta.id, data });
@@ -269,6 +328,7 @@ function assignForm(box, meta, st, done) {
     if (!r.ok) { err.textContent = r.body.error || "Couldn't assign."; return; }
     done();
   };
+  drawParams(); drawLines();
 }
 
 function skillsBlock(st) {
@@ -292,7 +352,7 @@ function sessionsBlock(st, meta) {
   return `<section><h3>Recent sessions</h3><div class="pv-scroll"><table class="skills pv-ses"><thead><tr><th>Date</th><th>Kind</th><th>Questions</th><th>Score</th><th>Confident errors</th><th>Time</th></tr></thead><tbody>
     ${ses.map((x) => {
       const cerr = (x.snapshot || []).filter((r) => r.a?.conf === "sure" && !r.ok && (r.a.choice != null || r.a.spr || r.a.paper)).length;
-      return `<tr><td>${dayTime(x.start)}</td><td><span class="tag k-${kindOf(x.kind)}">${kindOf(x.kind)}</span> <span class="small muted">${esc(KIND_DETAIL[x.kind] || "Skill practice")}</span></td>
+      return `<tr><td>${dayTime(x.start)}</td><td><span class="tag k-${kindOf(x.kind)}">${kindOf(x.kind)}</span> <span class="small muted">${esc(KIND_DETAIL[x.kind] || "Skill practice")}${x.aid ? " · assigned" : ""}</span></td>
       <td>${x.total ?? "–"}</td><td><b>${x.right ?? "–"}/${x.total ?? "–"}</b> <span class="small muted">${x.total ? pct(x.right / x.total) : ""}${x.scale ? ` · ~${x.scale}` : ""}</span></td>
       <td class="${cerr ? "bad" : ""}">${x.snapshot ? cerr : "–"}</td><td>${x.kind === "paper" ? "on paper" : dur((x.end || 0) - (x.start || 0))}</td></tr>`;
     }).join("")}</tbody></table></div></section>`;
@@ -321,16 +381,21 @@ function bluebookBlock(st) {
 }
 
 function homeworkBlock(st) {
-  const hw = st.assigned;
-  if (!hw || !hw.items?.length) return `<section><h3>Homework</h3><p class="muted">No homework assigned in the app.</p></section>`;
-  const n = hw.items.length;
-  let status;
-  if (hw.doneAt) {
-    const ses = [...st.sessions].reverse().find((x) => (x.kind === "hw" || x.kind === "paper") && Math.abs((x.end || 0) - hw.doneAt) < 60000);
-    status = `<span class="tag ok">done</span> ${day(hw.doneAt)}${ses ? ` · ${ses.right}/${ses.total}` : ""}`;
-  } else if (hw.draft) status = `<span class="tag warn">in progress</span> ${(hw.draft.ans || []).filter(answered).length} of ${n} answered`;
-  else status = `<span class="tag">not started</span>`;
-  return `<section><h3>Homework</h3><p><b>${esc(hw.title || "Homework")}</b> · ${n} questions${hw.kind === "paper" ? " · paper packet" : ""}${hw.at ? ` · assigned ${day(hw.at)}` : ""}<br>${status}</p></section>`;
+  const hw = st.assigned, sets = (st.tutorSets || []).filter((t) => !setDone(t));
+  const out = [];
+  if (hw?.items?.length) {
+    const n = hw.items.length;
+    let status;
+    if (hw.doneAt) {
+      const ses = [...st.sessions].reverse().find((x) => (x.kind === "hw" || x.kind === "paper") && Math.abs((x.end || 0) - hw.doneAt) < 60000);
+      status = `<span class="tag ok">done</span> ${day(hw.doneAt)}${ses ? ` · ${ses.right}/${ses.total}` : ""}`;
+    } else if (hw.draft) status = `<span class="tag warn">in progress</span> ${(hw.draft.ans || []).filter(answered).length} of ${n} answered`;
+    else status = `<span class="tag">not started</span>`;
+    out.push(`<p><b>${esc(hw.title || "Homework")}</b> · ${n} questions${hw.kind === "paper" ? " · paper packet" : ""}${hw.at ? ` · assigned ${day(hw.at)}` : ""}<br>${status}</p>`);
+  }
+  for (const t of sets) out.push(`<div class="pv-hwset"><b>${esc(t.title || "Homework")}</b>${t.due ? ` · due ${esc(t.due)}` : ""} · assigned ${day(t.at)}
+    <ul class="asg-lines">${t.lines.map((l) => `<li>${esc(lineName(l))} · <span class="${lineDone(l) ? "ok" : ""}">${Math.min((l.done || []).length, l.count)} of ${l.count} done</span>${l.draft ? ` <span class="tag warn">in progress</span>` : ""}</li>`).join("")}</ul></div>`);
+  return `<section><h3>Homework</h3>${out.join("") || `<p class="muted">No homework assigned in the app.</p>`}</section>`;
 }
 
 function consentBlock(meta) {

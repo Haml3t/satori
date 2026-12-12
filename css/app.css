@@ -264,3 +264,17 @@ table.bb-hist { width: 100%; border-collapse: collapse; font-size: .88rem; } .bb
 .asg-fields label { display: flex; flex-direction: column; gap: .2rem; font-size: .9rem; }
 .asg-prev ul { margin: .3rem 0; padding-left: 1.2rem; }
 .asg-list td { vertical-align: top; }
+/* tutor assignments: one card per open assignment on the dashboard, one button per activity line */
+.asg-card { border: 1px solid var(--blue); border-radius: 12px; padding: .7rem .8rem .2rem; margin-bottom: 1rem; background: var(--blue2); }
+.asg-card .asg-head { display: flex; flex-direction: column; gap: .1rem; margin-bottom: .5rem; }
+.asg-card .asg-due { color: var(--warn); font-weight: 600; }
+.asg-card .actions { margin-bottom: .6rem; }
+.asg-done { border: 1px dashed var(--ok); color: var(--ok); border-radius: 12px; padding: .7rem 1rem; display: flex; flex-direction: column; font-weight: 700; min-width: 230px; flex: 1; }
+.asg-done small { font-weight: 400; }
+ul.asg-lines, ol.asg-lines { margin: .3rem 0; padding-left: 1.2rem; } .asg-lines li { margin: .2rem 0; }
+.asg-lines .ok { color: var(--ok); font-weight: 600; }
+.asg-add { border: 1px dashed var(--line); border-radius: 10px; padding: .4rem .8rem .8rem; margin: .6rem 0; }
+.asg-fields label.wide { grid-column: 1 / -1; }
+.asg-fields select { font: inherit; border: 1px solid var(--line); border-radius: 8px; padding: .45rem .5rem; }
+.pv-hwset { margin: .4rem 0; }
+[data-theme=dark] .asg-fields select { background: var(--card); color: var(--ink); }
