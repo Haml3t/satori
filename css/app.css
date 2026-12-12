@@ -202,6 +202,11 @@ fieldset.dom legend { padding: 0 .3rem; } label.sk { display: block; padding: .1
 /* ---------- parent view (js/parent.js) ---------- */
 .pv section { margin: 1.2rem 0; } .pv h3 { margin: .2rem 0 .5rem; }
 .pv .narrowin { max-width: 560px; }
+.pv-kids { display: flex; flex-direction: column; gap: .6rem; max-width: 520px; margin-bottom: 1.2rem; }
+.pv-kid { width: 100%; gap: .15rem; min-width: 0; }
+.pv-kid b { font-size: 1.05rem; overflow-wrap: anywhere; }
+.pv-kid .pv-email { color: var(--ink); overflow-wrap: anywhere; }
+.pv-kid .pv-meta { color: var(--mut); }
 .pv-name { margin: .2rem 0 0; } .pv-name .small { font-weight: 400; margin-left: .4rem; }
 .pv-explain { background: var(--bg); border-radius: 10px; padding: .6rem .9rem; }
 .pv-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }

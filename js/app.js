@@ -55,12 +55,87 @@ export function applyTheme() {
 }
 applyTheme(); matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", applyTheme);
 let view = null;
-function go(v, ...args) { clearInterval(timerId); view = v; VIEWS[v](...args); window.scrollTo(0, 0); }
+// Browser history (Back/Forward, iPad Safari swipe-back): every user-visible screen change pushes one entry
+// {sat: LOAD, n, pos, v}; the view args stay in memory (entries, keyed by n) because they can be objects (results
+// session, builder options). Rules:
+// - go() pushes; a go() made while another view renders (redirect, e.g. home -> dashboard) REPLACES the entry, so
+//   do re-renders of the same screen and explicit goReplace() (sync refresh, post-login redirects, Exit, results).
+// - going to the screen you just came from (same view + args as the entry before) calls history.back() instead of
+//   pushing, so in-app Back buttons and the browser Back button agree and Back never ping-pongs.
+// - a whole question run (diagnostic, full section, practice set, homework, tutor activity) is ONE entry. Browser
+//   Back during it acts like the in-app Exit: homework/tutor runs keep their draft (resume via Continue), other
+//   sets ask first ("Leave this set?"), and Cancel keeps her in the set with every answer. Finishing replaces the
+//   run's entry with Results, so Back from Results returns to the screen before the run.
+// - entries from an earlier page load (after a reload) or a finished run fall back to dashboard/home; Forward into
+//   them re-renders that, it never restarts a run.
+const LOAD = Math.random().toString(36).slice(2, 8);
+const entries = new Map(), byPos = new Map(); // n -> {n, v, args, pos}; history position -> n (this page load)
+let cur = null, seq = 0, depth = 0;
+if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+const sameArgs = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+function go(v, ...args) { nav(v, args, false); }
+function goReplace(v, ...args) { nav(v, args, true); }
+go.replace = goReplace; // parent.js gets go(); sign-out uses go.replace
+function nav(v, args, replace) {
+  if (!replace && (!cur || depth > 0 || (cur.v === v && sameArgs(cur.args, args)))) replace = true;
+  if (!replace && !test && v !== "startTest") {
+    const prev = entries.get(byPos.get(cur.pos - 1));
+    // only screens named by plain values (not a results session object: opening a history row is a new step)
+    if (prev && prev.v === v && sameArgs(prev.args, args) && args.every((x) => typeof x !== "object")) { history.back(); return; } // popstate renders it
+  }
+  const pos = !cur ? 0 : replace ? cur.pos : cur.pos + 1, ent = { n: ++seq, v, args, pos };
+  entries.set(ent.n, ent); byPos.set(pos, ent.n);
+  if (!replace) for (const k of [...byPos.keys()]) if (k > pos) byPos.delete(k);
+  const state = { sat: LOAD, n: ent.n, pos, v };
+  try { replace ? history.replaceState(state, "") : history.pushState(state, ""); } catch { /* file:// or sandbox: no history */ }
+  cur = ent; show(v, args);
+}
+function show(v, args) {
+  clearInterval(timerId); view = v; depth++;
+  try { VIEWS[v](...args); } finally { depth--; }
+  window.scrollTo(0, 0);
+}
+const NEEDS_STUDENT = new Set(["dashboard", "settings", "custom", "results", "paperMark", "bluebook", "startTest"]);
+const SAFE = new Set(["dashboard", "home", "settings", "custom", "browse", "parent", "bluebook"]); // argless views
+function showEntry(s) {
+  const mine = s && s.sat === LOAD, ent = mine ? entries.get(s.n) : null;
+  const fallback = () => S.current() ? "dashboard" : "home";
+  if (!ent) { // earlier page load or hand-edited hash: re-render that kind of screen without args, or the dashboard
+    byPos.clear(); cur = { n: 0, v: null, args: [], pos: 0 };
+    return goReplace(SAFE.has(s?.v) && s.v !== "startTest" ? s.v : fallback());
+  }
+  cur = ent; byPos.set(ent.pos, ent.n);
+  if (ent.v === "startTest") return goReplace(fallback()); // a run that was finished or left: never restart it
+  if (NEEDS_STUDENT.has(ent.v) && !S.current()) return goReplace("home");
+  if (ent.v === "paperMark" && !(S.current().assigned?.items && !S.current().assigned.doneAt)) return goReplace("dashboard");
+  show(ent.v, ent.args);
+}
+addEventListener("popstate", (e) => {
+  const s = e.state;
+  if (test && !(s && s.sat === LOAD && s.n === test.entry)) return leaveTest(s);
+  showEntry(s);
+});
+// Browser Back/Forward during a question run = the in-app Exit (see above).
+function leaveTest(s) {
+  const keep = test.kind === "paper" || !!test.asg;
+  if (keep || confirm("Leave this set? Your answers in it won't be saved.\n\nTap Cancel to keep working.")) {
+    try { stamp(); } catch { /* break screen */ }
+    if (keep) saveDraft();
+    const kind = test.kind; test = null;
+    if (keep) alert(kind === "paper" ? "Your answers are saved. Tap \"Continue your homework\" to pick up where you left off."
+      : "Your answers are saved. Tap the same button on your dashboard to pick up where you left off.");
+    return showEntry(s);
+  }
+  const T = entries.get(test.entry); // stay: put the run's entry back on top
+  T.pos = (s && s.sat === LOAD ? s.pos : T.pos - 1) + 1; byPos.set(T.pos, T.n);
+  try { history.pushState({ sat: LOAD, n: T.n, pos: T.pos, v: T.v }, ""); } catch { /* ignore */ }
+  cur = T;
+}
 // Tutor homework (worker /api/assignments -> A.applyAssignments): checked when the dashboard shows (at most once a
 // minute) and when the tab comes back to the front, so a set assigned while her iPad tab sat open still appears.
 function checkAssignments(minGap = 60000) {
   if (!A.signedIn() || S.DEMO) return;
-  A.syncAssignments({ minGap }).then((ch) => { if (ch && view === "dashboard" && !test) go("dashboard"); }).catch(() => {});
+  A.syncAssignments({ minGap }).then((ch) => { if (ch && view === "dashboard" && !test) goReplace("dashboard"); }).catch(() => {});
 }
 addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && view === "dashboard" && !test) checkAssignments(); });
 // Tutor assignments (js/assign.js): st.tutorSets, each with activity lines done `count` times. All open ones stack.
@@ -69,7 +144,9 @@ const openSets = (st) => (st.tutorSets || []).filter((t) => !setDone(t))
 const asgLine = (st, ref) => st?.tutorSets?.find((t) => t.aid === ref.aid)?.lines?.[ref.line] || null;
 const dueText = (due) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(due || ""); if (!m) return "";
   return "due " + new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }); };
-const VIEWS = { paperMark, home, dashboard, startTest, results, settings, browse, custom, signin, linkDevice, parent: (sid) => P.parentView(go, sid), bluebook: () => BU.entryView(go) };
+const VIEWS = { paperMark, home, dashboard, startTest, results, settings, browse, custom, signin, linkDevice, parent: (sid) => { // pin "last viewed" to an explicit sid/"" in the history entry, so Back re-renders the same screen
+    if (sid == null) { sid = P.storedSid() || ""; if (cur?.v === "parent") cur.args = [sid]; }
+    return P.parentView(go, sid); }, bluebook: () => BU.entryView(go) };
 
 async function boot() {
   app.innerHTML = `<div class="loading">Loading question bank…</div>`;
@@ -84,7 +161,7 @@ async function boot() {
   }
   const [info, acct] = await Promise.all([initBank(), A.init().catch(() => "anon")]);
   bankInfo = info;
-  A.onRemoteUpdate(() => { if (!test) go(S.current() ? "dashboard" : "home"); });
+  A.onRemoteUpdate(() => { if (!test) goReplace(S.current() ? "dashboard" : "home"); });
   if (acct === "first") return go((await P.isParent()) ? "parent" : "linkDevice");
   S.current() ? go("dashboard") : go("home");
 }
@@ -115,16 +192,16 @@ function signin(email = "") {
     const b = e.target.querySelector("button"); b.disabled = true;
     const r = await A.verify(addr, e.target.code.value); b.disabled = false;
     if (!r.ok) { if (r.body.locked) $("#cf").hidden = true; return msg(r.body.error || "That code didn't work.", true); }
-    go("linkDevice");
+    goReplace("linkDevice"); // post-login: Back must not return to the code form
   };
 }
 async function linkDevice() {
   app.innerHTML = `<div class="loading">Loading your account…</div>`;
-  let res; try { res = await A.firstLogin(); } catch (e) { alert(e.message); return go("home"); }
-  if (res.kind === "done") return go("dashboard");
+  let res; try { res = await A.firstLogin(); } catch (e) { alert(e.message); return goReplace("home"); }
+  if (res.kind === "done") return goReplace("dashboard");
   const sum = (st) => `<b>${esc(st.name)}</b><span>${st.attempts.length} answers · ${st.sessions.length} sets</span>`;
   const page = (body) => { app.innerHTML = `<div class="page narrow"><h1 class="brand">Welcome</h1><p class="muted">Signed in as ${esc(A.user.email)}.</p>${body}</div>`; };
-  const finish = async (p) => { if (!(await p)) alert("Couldn't save to your account yet; we'll retry automatically."); go("dashboard"); };
+  const finish = async (p) => { if (!(await p)) alert("Couldn't save to your account yet; we'll retry automatically."); goReplace("dashboard"); };
   if (res.kind === "choose") {
     page(`<h2>Which progress should we keep?</h2><p class="small muted">Your account already has progress, and this device has its own. Pick one; the other is not merged.</p>
       <div class="cards"><button class="card pick" id="dev">This device's progress ${sum(res.local)}</button><button class="card pick" id="acc">Account progress ${sum(res.server)}</button></div>`);
@@ -143,7 +220,7 @@ async function linkDevice() {
 }
 async function signOut() {
   if (!confirm("Sign out on this device? Your progress stays saved in your account.")) return;
-  await A.signOut(); go(S.current() ? "dashboard" : "home");
+  await A.signOut(); goReplace(S.current() ? "dashboard" : "home");
 }
 
 // ---------- home: pick student ----------
@@ -227,7 +304,7 @@ function dashboard() {
     <table class="skills"><thead><tr><th>Skill</th><th>Mastery</th><th>Answers</th><th>Confident errors</th><th>Steps shown</th><th>Guesses right</th><th></th></tr></thead><tbody>${rows}</tbody></table>
     <section class="history"><h3>History</h3>${st.sessions.slice(-12).reverse().map((x) => `<a href="#" class="hist" data-sid="${x.id}">${new Date(x.start).toLocaleDateString()} · ${x.kind} · ${x.right}/${x.total}${x.scale ? ` · ~${x.scale}` : ""}</a>`).join("") || '<p class="muted">Nothing yet.</p>'}</section>
     <p class="small tutorline">Want 1-on-1 help? This app is made by <b>${esc(P.TUTOR.name)}</b>, SAT tutor: <a href="mailto:${esc(P.TUTOR.email)}">${esc(P.TUTOR.email)}</a> · <a href="https://davidsugarman.nyc/tutoring/?src=satori-app">more</a></p>
-    <p class="small muted"><a href="#" id="browse">Browse question generators</a> · <a href="#" id="exp">Export progress</a>${A.signedIn() ? ` · <a href="#" id="parentlink">Parent view</a>` : ""}</p>
+    <p class="small muted"><a href="#" id="browse">Browse question generators</a> · <a href="#" id="exp">Export progress</a>${A.signedIn() ? ` · <a href="#" id="parentlink">Supporter view</a>` : ""}</p>
   </div>`;
   app.querySelectorAll("[data-go]").forEach((b) => b.onclick = () => go("startTest", b.dataset.go));
   app.querySelectorAll("[data-asg]").forEach((b) => b.onclick = () => go("startTest", "asg", { aid: b.dataset.asg, line: +b.dataset.line }));
@@ -285,6 +362,7 @@ function startTest(kind, skill, asg = null) {
   test.deadline = minutes ? Date.now() + minutes * 60000 : 0;
   test.sid = Date.now().toString(36);
   if (asg) test.asg = asg;
+  test.entry = cur?.n; // the history entry of this run (Back away from it = Exit)
   logEvent(st, "session_start", test.sid, { kind, skill: kind === "hw" ? null : skill || null, ...(asg ? { aid: asg.aid, line: asg.line } : {}), items: items.map(brief) });
   saveDraft(); // an assigned activity is resumable from the first question on
   render();
@@ -293,7 +371,7 @@ function startTest(kind, skill, asg = null) {
 function resumeDraft(d, ref) {
   test = { kind: d.kind, seed: d.seed, adaptive: d.adaptive, title: d.title, minutes: d.minutes || 0, module: d.module || 1, modules: d.modules || [],
     items: d.items, ans: d.ans.map((a) => ({ conf: "sure", flag: false, elim: [], ...a })), i: Math.min(d.i || 0, d.items.length - 1),
-    start: d.start, qStart: Date.now(), sid: d.sid, asg: ref, ...(d.route ? { route: d.route } : {}) };
+    start: d.start, qStart: Date.now(), sid: d.sid, asg: ref, entry: cur?.n, ...(d.route ? { route: d.route } : {}) };
   test.deadline = test.minutes ? Date.now() + Math.max(1000, d.left || 0) : 0;
   if (d.brk) return moduleBreak();
   render();
@@ -377,12 +455,12 @@ function render() {
   $("#quit").onclick = () => {
     if (test.kind === "paper") { // long homework: keep answers so she can finish later
       const st = S.current(); st.assigned.draft = { i: test.i, ans: test.ans.map(({ scratch, ...a }) => a) }; S.persist();
-      alert("Your answers are saved. Tap \"Do your homework here\" to pick up where you left off."); test = null; return go("dashboard");
+      alert("Your answers are saved. Tap \"Do your homework here\" to pick up where you left off."); test = null; return goReplace("dashboard");
     }
     if (test.asg) { // assigned activity: keep it so she can finish later
-      saveDraft(); alert("Your answers are saved. Tap the same button on your dashboard to pick up where you left off."); test = null; return go("dashboard");
+      saveDraft(); alert("Your answers are saved. Tap the same button on your dashboard to pick up where you left off."); test = null; return goReplace("dashboard");
     }
-    if (confirm("Exit without saving this test?")) { test = null; go("dashboard"); } };
+    if (confirm("Exit without saving this test?")) { test = null; goReplace("dashboard"); } };
   $("#dirs").onclick = () => popup(`<h3>Directions</h3><p>The questions in this section address a number of important math skills. Use of a calculator is permitted for all questions. A reference sheet, calculator, and these directions can be accessed throughout the test.</p><p>Unless otherwise indicated: all variables represent real numbers, figures are drawn to scale, and the domain of a function is all real x for which f(x) is real.</p><p><b>For student-produced responses:</b> if you find more than one correct answer, enter only one. You can enter up to 5 characters for a positive answer and up to 6 (including the negative sign) for a negative answer. Fractions that don't fit: enter the decimal equivalent.</p><p><b>SATori extras:</b> use the scratch pad on the left, one step per line. Mark each answer Sure, Educated guess or Weak guess.</p>`);
   $("#hideclock").onclick = () => { test.hideClock = !test.hideClock; tick(); };
   tick(); timerId = setInterval(tick, 1000);
@@ -513,7 +591,7 @@ function finish() {
   logEvent(st, "session_end", test.sid, { kind: test.kind, right, total: rows.length, route: test.route ?? null, scale,
     rows: rows.map((r, k) => ({ q: k + 1, ...brief(r.item), ok: r.ok, ans: r.item.fmt === "mcq" ? r.a.choice : r.a.spr, conf: r.a.conf, shown: r.shown, req: r.req, ms: r.a.ms, mistake: r.mistake })) });
   test = null;
-  go("results", ses);
+  goReplace("results", ses); // the run's history entry becomes Results: Back goes to the screen before the run
 }
 
 
@@ -575,7 +653,7 @@ function paperMark() {
       hw.doneAt = Date.now(); delete hw.markDraft; st.sessions.push(ses); S.persist();
       logEvent(st, "session_end", sid, { kind: "paper", title: hw.title, right: ses.right, total: ses.total,
         rows: rows.map((r, k) => ({ q: (hw.offset || 0) + k + 1, ...brief(r.item), ok: r.ok, ans: r.item.fmt === "mcq" ? r.a.choice : r.a.spr, conf: r.a.conf, mistake: r.mistake })) });
-      go("results", ses);
+      goReplace("results", ses); // Back must not reopen the (now done) entry screen
     };
   };
   draw();
@@ -701,7 +779,7 @@ function settings() {
   $("#signin")?.addEventListener("click", () => go("signin"));
   $("#signout")?.addEventListener("click", signOut);
   if (location.protocol.startsWith("http")) P.mountStudentSection($("#parents")); else $("#parents").remove();
-  $("#del")?.addEventListener("click", () => { if (confirm(`Delete ${st.name} and all progress?`)) { S.remove(st.id); go("home"); } });
+  $("#del")?.addEventListener("click", () => { if (confirm(`Delete ${st.name} and all progress?`)) { S.remove(st.id); goReplace("home"); } });
 }
 
 // ---------- browse generators (for the tutor) ----------

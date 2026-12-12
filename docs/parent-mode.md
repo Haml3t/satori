@@ -1,11 +1,11 @@
-# Parent mode
+# Supporter view (parent mode)
 
-A parent (or the tutor) can follow a student's progress, read-only. Code: `js/parent.js` (UI), `worker/index.js` (`parentApi`), tables in `worker/schema.sql`. Test: `tools/e2e_parent.cjs`.
+The **Supporter view** (shown as "supporter view" in the app; code and routes still say parent) lets a parent (or the tutor) follow a student's progress, read-only. Code: `js/parent.js` (UI), `worker/index.js` (`parentApi`), tables in `worker/schema.sql`. Test: `tools/e2e_parent.cjs`.
 
 ## How linking works
 
 1. The student signs in (email code) and opens **Settings → Parents → Make a link code**. The code looks like `K7QM-4XRT` (8 characters, no 0/O/1/I). It works once and expires after 7 days; making a new one replaces the old one. Only a hash of the code is stored.
-2. The parent opens the app, taps **Parent or tutor? See a student's progress**, signs in with **their own** email (same 6-digit email code as students), and enters the link code.
+2. The parent opens the app, taps **Parent or tutor? See a student's progress**, lands on **Supporter sign-in (parents and tutors)**, signs in with **their own** email (same 6-digit email code as students), and enters the link code.
 3. One parent can link several students; one student can have several parents. The tutor links the same way (the student gives him a code). An account whose email is in the Worker variable `TUTOR_EMAILS` gets a link with role `tutor`. There is no backdoor: the tutor sees only students who linked him.
 4. The student sees everyone linked in Settings → Parents and can **Remove** anyone; access ends at once. A parent can also unlink themself (`POST /api/link/revoke {student_id}`).
 

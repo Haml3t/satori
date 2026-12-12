@@ -51,16 +51,19 @@ const state = { get sid() { return sessionStorage.getItem("satori.parentSid"); }
   set sid(v) { v ? sessionStorage.setItem("satori.parentSid", v) : sessionStorage.removeItem("satori.parentSid"); } };
 const app = () => $("#app");
 
+export const storedSid = () => state.sid; // app.js history: the student this tab last viewed
 // ---------- entry ----------
+// History (app.js go): each screen is its own entry: go("parent") = last viewed (or the list), go("parent", "") = the
+// list, go("parent", sid) = one student. Browser Back from a student returns to the list.
 export function parentView(goFn, sid = null) {
-  go = goFn; if (sid) state.sid = sid;
+  go = goFn; if (sid != null) state.sid = sid || null;
   if (!A.signedIn()) return signin();
   return state.sid ? student(state.sid) : list();
 }
 
 function frame(body, { back = true } = {}) {
   app().innerHTML = `<div class="page pv">
-    <header class="top"><h1 class="brand">SATori <small>parent view</small></h1>
+    <header class="top"><h1 class="brand">SATori <small>supporter view</small></h1>
       <span class="who">${A.signedIn() ? `<span class="acct">${esc(A.user.email)}</span> · <a href="#" id="pvout">sign out</a> · ` : ""}<a href="#" id="pvapp">practice app</a></span></header>
     ${body}
     ${tutorBlock()}
@@ -68,9 +71,9 @@ function frame(body, { back = true } = {}) {
   $("#pvapp").onclick = (e) => { e.preventDefault(); state.sid = null; go("home"); };
   $("#pvout")?.addEventListener("click", async (e) => {
     e.preventDefault(); if (!confirm("Sign out on this device?")) return;
-    await A.signOut(); localStorage.removeItem(PFLAG); state.sid = null; go("home");
+    await A.signOut(); localStorage.removeItem(PFLAG); state.sid = null; (go.replace || go)("home");
   });
-  $("#pvback")?.addEventListener("click", (e) => { e.preventDefault(); state.sid = null; list(); });
+  $("#pvback")?.addEventListener("click", (e) => { e.preventDefault(); go("parent", ""); });
   void back;
 }
 
@@ -79,7 +82,7 @@ const tutorBlock = () => `<section class="pv-tutor"><h3>Questions about your stu
 
 // ---------- sign in (same email code as students, but skips the student-profile setup) ----------
 function signin() {
-  frame(`<div class="narrowin"><h2>Parent or tutor sign-in</h2>
+  frame(`<div class="narrowin"><h2>Supporter sign-in (parents and tutors)</h2>
     <p class="muted">Sign in with <b>your own</b> email (not your student's). Then enter the link code your student makes in SATori under Settings → Parents.</p>
     <form id="ef" class="row"><input name="email" type="email" autocomplete="email" placeholder="you@example.com" required maxlength="254"><button class="btn primary">Email me a code</button></form>
     <form id="cf" class="row" hidden><input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" placeholder="6-digit code" required><button class="btn primary">Sign in</button></form>
@@ -110,19 +113,20 @@ async function list() {
   if (r.status === 401) return signin();
   const kids = r.body.students || [];
   frame(`<h2>Your students</h2>
-    ${kids.length ? `<div class="cards">${kids.map((k) => `<button class="card pick" data-sid="${esc(k.id)}"><b>${esc(k.name || k.email)}</b>
-      <span>${k.name ? esc(k.email) + " · " : ""}${k.updated ? "last saved " + day(k.updated) : "no practice saved yet"}${k.role === "tutor" ? " · tutor link" : ""}</span></button>`).join("")}</div>`
+    ${kids.length ? `<div class="pv-kids">${kids.map((k) => `<button class="card pick pv-kid" data-sid="${esc(k.id)}"><b>${esc(k.name || k.email)}</b>
+      ${k.name ? `<span class="pv-email">${esc(k.email)}</span>` : ""}
+      <span class="pv-meta">${k.updated ? "Last saved " + day(k.updated) : "No practice saved yet"} · ${k.role === "tutor" ? "Tutor" : "Parent"}</span></button>`).join("")}</div>`
       : `<p class="muted">No students linked yet.</p>`}
     <h3>Link a student</h3>
     <p class="small muted">Your student opens SATori, signs in, and goes to Settings → Parents → <i>Make a link code</i>. The code works once and expires after 7 days.</p>
     <form id="lf" class="row"><input name="code" placeholder="e.g. K7QM-4XRT" maxlength="12" autocomplete="off" autocapitalize="characters" required><button class="btn primary">Link</button></form>
     <p id="lmsg" class="small"></p>`);
-  app().querySelectorAll("[data-sid]").forEach((b) => b.onclick = () => student(b.dataset.sid));
+  app().querySelectorAll("[data-sid]").forEach((b) => b.onclick = () => go("parent", b.dataset.sid));
   $("#lf").onsubmit = async (e) => {
     e.preventDefault();
     const res = await post("/api/parent/link", { code: e.target.code.value });
     if (!res.ok) { const m = $("#lmsg"); m.textContent = res.body.error || "That didn't work."; m.className = "small bad"; return; }
-    student(res.body.student_id);
+    go("parent", res.body.student_id);
   };
 }
 
@@ -452,6 +456,6 @@ export async function mountStudentSection(el) {
     const out = $("#codeout", el);
     if (!c.ok) { out.className = "bad"; out.textContent = c.body.error || "Couldn't make a code."; return; }
     out.className = "pv-code";
-    out.innerHTML = `<b data-code>${esc(c.body.code)}</b><span class="small">Give this to your parent. They sign in at <b>${esc(location.host)}</b> → <i>Parent or tutor</i> and enter it. Works once, expires ${day(c.body.expires)}.</span>`;
+    out.innerHTML = `<b data-code>${esc(c.body.code)}</b><span class="small">Give this to your parent or tutor. They sign in at <b>${esc(location.host)}</b> → <i>Parent or tutor</i> and enter it. Works once, expires ${day(c.body.expires)}.</span>`;
   };
 }
