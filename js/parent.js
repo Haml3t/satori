@@ -263,7 +263,7 @@ function assignForm(box, meta, st, done) {
       <p class="small muted" id="lwhat"></p>
       <div id="lparams"></div>
       <p id="lerr" class="bad small"></p>
-      <button type="button" class="btn" id="ladd">Add to assignment</button>
+      <button type="button" class="btn" id="ladd">Add to assignment</button> <span id="lpend" class="small muted"></span>
     </fieldset>
     <h4>Preview</h4>
     <div id="aprev" class="asg-prev small"></div>
@@ -310,16 +310,29 @@ function assignForm(box, meta, st, done) {
       : `<span class="muted">Add at least one activity.</span>`;
     $("#ladd", box).textContent = lines.length ? "Add another activity" : "Add to assignment";
   };
+  // pending = the tutor touched "Add an activity" since the last add; Assign then takes that activity too
+  // (or asks, if it isn't complete) instead of silently dropping it when the list already has lines.
+  let pending = false;
+  const setPending = (v) => { pending = v; const s = $("#lpend", box); if (s) s.textContent = v && lines.length ? "Not added yet: Assign will add it too." : ""; };
+  $(".asg-add", box).addEventListener("change", () => setPending(true));
+  $(".asg-add", box).addEventListener("input", () => setPending(true));
   $("#ladd", box).onclick = () => {
     const l = readLine(); if (typeof l === "string") { $("#lerr", box).textContent = l; return; }
     if (lines.length >= MAX_LINES) { $("#lerr", box).textContent = `At most ${MAX_LINES} activities per assignment.`; return; }
-    lines.push(l); seed = String(Date.now()); $("#lcount", box).value = 1; drawParams(); drawLines();
+    lines.push(l); seed = String(Date.now()); $("#lcount", box).value = 1; drawParams(); drawLines(); setPending(false);
   };
   $("#acancel", box).onclick = () => { box.innerHTML = ""; };
   f.onsubmit = async (e) => {
     e.preventDefault();
     const err = $("#aerr", box), fd = new FormData(f);
-    if (!lines.length) { const l = readLine(); if (typeof l === "string") { err.textContent = "Add at least one activity."; return; } lines.push(l); drawLines(); } // filled in but not added: take it
+    if (!lines.length) { const l = readLine(); if (typeof l === "string") { err.textContent = "Add at least one activity."; return; } lines.push(l); drawLines(); setPending(false); } // filled in but not added: take it
+    else if (pending) {
+      const l = readLine();
+      if (typeof l === "string") { if (!confirm(`The activity under "Add an activity" isn't added (${l}). Assign without it?`)) { $("#lerr", box).textContent = l; return; } }
+      else if (lines.length >= MAX_LINES) { if (!confirm(`The activity under "Add an activity" isn't added (at most ${MAX_LINES} per assignment). Assign without it?`)) return; }
+      else { lines.push(l); drawLines(); }
+      setPending(false);
+    }
     const data = { title: String(fd.get("title") || "").trim(), note: String(fd.get("note") || "").trim(), due: fd.get("due") || null, lines };
     if (!data.title) { err.textContent = "Give it a title."; return; }
     const b = $("#asgo", box); b.disabled = true;

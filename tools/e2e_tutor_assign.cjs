@@ -342,6 +342,26 @@ const dash = async (page) => { await page.click("#home"); await page.waitForSele
   const legacy = await call(TU.page, "POST", "/api/tutor/assign", { student_id: kidId, data: { title: "Old body", items: [tplReal] } });
   const legacyRow = (await call(TU.page, "GET", `/api/tutor/assignments?student=${kidId}`)).b.assignments.find((a) => a.id === legacy.b.id);
   ok("old body {items} accepted, stored as one topic-set line", legacy.s === 200 && JSON.stringify(legacyRow.data.lines) === JSON.stringify([{ type: "hw", items: [tplReal], count: 1 }]));
+  // 13b. an activity filled in under "Add an activity" but not added: Assign adds it even when the list has lines;
+  // an incomplete one asks (dialog auto-accepted here = assign without it)
+  const mine = async (title) => (await call(TU.page, "GET", `/api/tutor/assignments?student=${kidId}`)).b.assignments.find((a) => a.data.title === title);
+  await TU.page.click("#asgnew"); await TU.page.waitForSelector("#af");
+  await TU.page.fill("#af [name=title]", "Pending line");
+  await TU.page.selectOption("#ltype", "focus"); await TU.page.click("#ladd");
+  ok("pending: no note right after Add", (await TU.page.textContent("#lpend")) === "");
+  await TU.page.selectOption("#ltype", "diagnostic");
+  ok("pending: 'Not added yet' note", (await TU.page.textContent("#lpend")).includes("Not added yet"));
+  await TU.page.click("#asgo"); await TU.page.waitForSelector("#af", { state: "detached" });
+  const pend1 = await mine("Pending line");
+  ok("pending: Assign added the filled-in activity (focus + diagnostic)", pend1?.data.lines.map((l) => l.type).join() === "focus,diagnostic", JSON.stringify(pend1?.data.lines));
+  await TU.page.click("#asgnew"); await TU.page.waitForSelector("#af");
+  await TU.page.fill("#af [name=title]", "Pending incomplete");
+  await TU.page.selectOption("#ltype", "wide"); await TU.page.click("#ladd");
+  await TU.page.selectOption("#ltype", "custom");
+  await TU.page.click("#asgo"); await TU.page.waitForSelector("#af", { state: "detached" });
+  const pend2 = await mine("Pending incomplete");
+  ok("pending incomplete: confirm, then assigned without it", pend2?.data.lines.map((l) => l.type).join() === "wide", JSON.stringify(pend2?.data.lines));
+  for (const a of [pend1, pend2]) if (a) await call(TU.page, "POST", "/api/tutor/withdraw", { id: a.id });
   ok("withdraw unknown id 404", (await call(TU.page, "POST", "/api/tutor/withdraw", { id: "nope" })).s === 404);
   await call(TU.page, "POST", "/api/link/revoke", { student_id: kidId });
   ok("tutor unlinked after revoke: 403", (await call(TU.page, "POST", "/api/tutor/assign", { student_id: kidId, data: good })).s === 403);
