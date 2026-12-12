@@ -6,6 +6,7 @@
 import { fr, ftex, m, num, money, gcd } from "./lib.js";
 import { nmcq, tmcq, table, rd } from "./Q.svg.js";
 
+import { Q4_RAT } from "./gaps4-q.js";
 // [big, small, factor, bigPlural, smallPlural]
 const U1 = [
   ["yard", "foot", 3, "yards", "feet"], ["foot", "inch", 12, "feet", "inches"], ["meter", "centimeter", 100, "meters", "centimeters"],
@@ -35,18 +36,41 @@ export default [
     if (d === "E") {
       const ask = r.pick(["dist", "time"]);
       if (ask === "dist")
-        return { stem: `${S.thing} travels at a constant speed of ${rate} ${S.u} per ${S.t.slice(0, -1)}. How far, in ${S.u}, does it travel in ${time} ${S.t}?`,
+        return { stem: `${S.thing} moves steadily, covering ${rate} ${S.u} every ${S.t.slice(0, -1)}. How many ${S.u} does it cover in ${time} ${S.t}?`,
           ...nmcq(dist, [[rate + time, "added the rate and the time"], [rd(rate / time, 2), "divided the rate by the time"], [rd(time / rate, 2), "divided the time by the rate"], [dist + rate, "counted one extra time unit"], [dist - rate, "counted one fewer time unit"], [rd(dist / 2, 2), "used half the time"], [rate, "gave the rate itself"]]),
           expl: `distance = rate × time = ${m(`${rate} \\times ${time} = ${dist}`)} ${S.u}.`, steps: ["distance = rate × time", `${m(`${rate} \\times ${time} = ${dist}`)}`], value: dist };
-      return { stem: `${S.thing} travels at a constant speed of ${rate} ${S.u} per ${S.t.slice(0, -1)}. At this speed, how many ${S.t} would it take to travel ${num(dist)} ${S.u}?`,
+      return { stem: `${S.thing} moves steadily, covering ${rate} ${S.u} every ${S.t.slice(0, -1)}. How many ${S.t} does it need to cover ${num(dist)} ${S.u}?`,
         ...nmcq(time, [[dist * rate, "multiplied the distance by the rate"], [dist - rate, "subtracted the rate from the distance"], [rate, "chose the rate"], [rd(rate / dist, 3), "divided the rate by the distance"], [dist + rate, "added the rate to the distance"], [dist, "gave the distance"], [time + 1, "arithmetic slip"]]),
         expl: `time = distance ÷ rate = ${m(`${dist} \\div ${rate} = ${time}`)} ${S.t}.`, steps: ["time = distance ÷ rate", `${m(`${dist} \\div ${rate} = ${time}`)}`], value: time };
     }
-    // M: proportional reasoning with a variable: total of r objects is t; total of k*r objects?
+    // M: rate expressions (official M: earnings per hours, ounces per minutes), or scaling a total
+    const pickM = r.pick(["earn", "drip", "scale"]);
+    if (pickM === "earn") {
+      const h = r.pick([2, 3, 4, 5, 8]), R = r.pick([12, 14, 15, 16, 18, 20, 22, 25]), a = R * h;
+      const [who, act] = r.pick([["A tutor", "tutoring"], ["A lifeguard", "work"], ["A dog walker", "dog walking"], ["A cashier", "work"]]);
+      const right = m(`${R}x`);
+      return { stem: `${who} earns ${money(a)} for every ${h} hours of ${act}. At this rate, which expression gives the amount, in dollars, the ${who.slice(2).toLowerCase()} earns for ${m("x")} hours of ${act}?`,
+        ...tmcq(right, [[m(`${a}x`), "used the pay for several hours as the hourly rate"], [m(`\\frac{x}{${R}}`), "inverted the rate"], [m(`${a * h}x`), "multiplied by the hours instead of dividing"],
+          [m(`${a} + x`), "added the hours to the pay"], [m(`\\frac{${a}}{x}`), "divided the pay by x instead of multiplying the hourly rate by x"]]),
+        expl: `The hourly rate is ${m(`${a} \\div ${h} = ${R}`)} dollars per hour, so ${m("x")} hours pay ${right} dollars.`,
+        steps: ["Find the rate per hour", "Multiply by the number of hours"], value: right };
+    }
+    if (pickM === "drip") {
+      const b = r.pick([2, 3, 4, 5, 6, 10]), a = r.pick([1, 2, 3, 4, 5]), per = 60 * a / b;
+      if (!Number.isInteger(per) || a === b) return this.gen(r, d);
+      const [src, u] = r.pick([["A leaking faucet", "ounces"], ["A small pump", "liters"], ["A machine on a bottling line", "bottles"]]);
+      const right = m(`${per}x`);
+      return { stem: `${src} produces ${a} ${a === 1 ? u.replace(/s$/, "") : u} every ${b} minutes. At this rate, which expression gives the number of ${u} produced in ${m("x")} hours?`,
+        ...tmcq(right, [[m(`${ftex(fr(a, b))}x`), "forgot to convert hours to minutes"], [m(`${ftex(fr(60 * b, a))}x`), "inverted the rate"], [m(`${60 * a * b}x`), "multiplied by the minutes instead of dividing"],
+          [m(`${ftex(fr(a, 60 * b))}x`), "divided by 60 instead of multiplying"], [m(`${60 * a}x`), "ignored the minutes in each interval"]]),
+        expl: `In one hour there are ${m(`60 \\div ${b} = ${ftex(fr(60, b))}`)} intervals of ${b} minutes, so the rate is ${m(`${ftex(fr(60, b))} \\times ${a} = ${per}`)} ${u} per hour: ${right}.`,
+        steps: ["Find the amount per minute", "Convert to per hour (× 60)", "Multiply by x hours"], value: right };
+    }
+    // proportional reasoning with a variable: total of r objects is t; total of k*r objects?
     const k = r.pick([4, 6, 12, 25, 36, 52, 146]), obj = r.pick(["identical boxes", "identical bricks", "identical tiles", "identical jars"]);
     const v1 = r.pick(["r", "n", "p"]), v2 = r.pick(["t", "w", "q"]);
     const right = m(`${k}${v2}`);
-    return { stem: `The total mass, in kilograms, of ${m(v1)} ${obj} is ${m(v2)}. Which expression represents the total mass, in kilograms, of ${m(`${k}${v1}`)} of these ${obj.split(" ")[1]}?`,
+    return { stem: `Together, ${m(v1)} ${obj} have a mass of ${m(v2)} kilograms. Which expression gives the mass, in kilograms, of ${m(`${k}${v1}`)} of the same ${obj.split(" ")[1]}?`,
       ...tmcq(right, [[m(`\\frac{${v2}}{${k}}`), "divided by the scale factor instead of multiplying"], [m(`${k}${v1}${v2}`), "multiplied by both the count and the mass"], [m(`${v2} + ${k}`), "added the scale factor"], [m(`\\frac{${k}${v1}}{${v2}}`), "inverted the rate"], [m(`${k}${v1}`), "gave the number of objects, not the mass"], [m(`${v2} + ${k}${v1}`), "added the new count to the mass"], [m(`\\frac{${k}${v2}}{${v1}}`), "divided by the count again"]]),
       expl: `${m(`${k}${v1}`)} objects is ${k} times as many as ${m(v1)} objects, so the mass is ${k} times as large: ${right}.`,
       steps: [`Compare the counts: ${m(`${k}${v1}`)} is ${k} times ${m(v1)}`, `Scale the mass by ${k}`] };
@@ -72,17 +96,22 @@ export default [
       const per = r.pick(["second", "minute", "hour"]), x = f * r.int(2, 40) + r.pick([0, 0, 1, 2]);
       const ans = fr(x, f);
       const cands = [[fr(x * f, 1), "multiplied instead of dividing"], [fr(f, x), "divided the factor by the speed"], [fr(x - f, 1), "subtracted the conversion factor"], [fr(x + f, 1), "added the conversion factor"], [fr(x, 1), "did not convert the units"], [fr(x, f * f), "divided by the factor twice"], [fr(x, per === "hour" ? f * 60 : f * 60), "also converted the time unit"]];
-      const seen = new Set([ftex(ans)]), wrong = [];
-      for (const [v, w] of cands) { const t = ftex(v); if (!seen.has(t)) { seen.add(t); wrong.push([m(t), w]); } }
-      return { stem: `An object moves at a speed of ${num(x)} ${Sp} per ${per}. What is this speed, in ${Bp} per ${per}? (${conv(B, Sp, f)})`,
-        choices: [m(ftex(ans)), ...wrong.map((w) => w[0])], answer: 0, mistakes: Object.fromEntries(wrong.map((w, i) => [i + 1, w[1]])),
-        expl: `Divide by ${f}: ${m(`\\frac{${x}}{${f}} = ${ftex(ans)}`)} ${Bp} per ${per}.`, steps: [`Multiply by ${m(`\\frac{1\\text{ ${B}}}{${f}\\text{ ${Sp}}}`)}`, "Simplify"], value: ans[0] / ans[1] };
+      // metric (power-of-10 factor): choices are decimals, as official items print them (31.01, not 3101/100);
+      // customary (3, 12): reduced fractions. Traps that cannot be written the same way are dropped.
+      const dec = f % 10 === 0, term = (v) => { let q = v[1]; while (q % 2 === 0) q /= 2; while (q % 5 === 0) q /= 5; return q === 1; };
+      const show = (v) => (dec ? rd(v[0] / v[1], 6).toLocaleString("en-US", { maximumFractionDigits: 6 }).replace(/,/g, "{,}") : ftex(v));
+      const seen = new Set([show(ans)]), wrong = [];
+      for (const [v, w] of cands) { if (dec && !term(v)) continue; const t = show(v); if (!seen.has(t)) { seen.add(t); wrong.push([m(t), w]); } }
+      if (wrong.length < 3) return this.gen(r, d);
+      return { stem: `A cart rolls ${num(x)} ${Sp} per ${per}. Written in ${Bp} per ${per}, what is the cart's speed? (${conv(B, Sp, f)})`,
+        choices: [m(show(ans)), ...wrong.map((w) => w[0])], answer: 0, mistakes: Object.fromEntries(wrong.map((w, i) => [i + 1, w[1]])),
+        expl: `Divide by ${f}: ${m(`\\frac{${x}}{${f}}` + (show(ans) === `\\frac{${x}}{${f}}` ? "" : ` = ${show(ans)}`))} ${Bp} per ${per}.`, steps: [`Multiply by ${m(`\\frac{1\\text{ ${B}}}{${f}\\text{ ${Sp}}}`)}`, "Simplify"], value: ans[0] / ans[1] };
     }
     // H: area / volume conversion or m/s -> km/h
     const kind = r.pick(["area", "volume", "speed"]);
     if (kind === "speed") {
       const v = r.pick([5, 10, 15, 20, 25, 30, 35]), ans = rd(v * 3.6, 1);
-      return { stem: `A train travels at a constant speed of ${v} meters per second. What is this speed in kilometers per hour? (1 kilometer = 1,000 meters and 1 hour = 3,600 seconds)`,
+      return { stem: `A train moves ${v} meters every second. How fast is that in kilometers per hour? (1 kilometer = 1,000 meters and 1 hour = 3,600 seconds)`,
         ...nmcq(ans, [[rd(v * 60 / 1000, 2), "converted seconds to minutes, not hours"], [rd(v * 1000 / 3600, 2), "inverted both conversion factors"], [v * 60, "converted time only, forgot meters to kilometers"], [v * 3600, "forgot to convert meters to kilometers"], [rd(v / 3.6, 2), "divided by 3.6 instead of multiplying"], [rd(v * 3600 / 100, 1), "used 100 meters per kilometer"]]),
         expl: `${m(`${v}\\,\\tfrac{\\text{m}}{\\text{s}} \\times \\tfrac{3600\\text{ s}}{1\\text{ h}} \\times \\tfrac{1\\text{ km}}{1000\\text{ m}} = ${ans}`)} km/h.`,
         steps: ["Multiply by 3,600 seconds per hour", "Divide by 1,000 meters per kilometer", `${m(`${v} \\times 3.6 = ${ans}`)}`], value: ans };
@@ -136,7 +165,7 @@ export default [
     if (d === "M") {
       let p = r.int(3, 80), q = r.int(3, 40); while (gcd(p, q) !== 1 || p === q) q = r.int(3, 40);
       const k = r.int(3, 12), [a, b] = r.pick([["a", "b"], ["x", "y"], ["m", "n"]]);
-      return { stem: `The ratio ${m(a)} to ${m(b)} is equivalent to the ratio ${p} to ${q}. What is the value of ${m(a)} when ${m(`${b} = ${q * k}`)}?`,
+      return { stem: `The values ${m(a)} and ${m(b)} are in the same ratio as ${p} and ${q}. If ${m(`${b} = ${q * k}`)}, what is ${m(a)}?`,
         accepted: [String(p * k)], value: p * k, expl: `${m(`\\frac{${a}}{${q * k}} = \\frac{${p}}{${q}}`)}, so ${m(`${a} = ${p} \\times ${k} = ${p * k}`)}.`,
         steps: ["Set up equal ratios", "Cross-multiply (or scale by the same factor)", `${m(`${a} = ${p * k}`)}`] };
     }
@@ -148,7 +177,7 @@ export default [
         steps: [`Difference per cycle: ${p2 - p1} minutes`, `Multiply by ${n} cycles`] };
     }
     const dens = r.pick([45, 60, 75, 120, 150, 180, 230, 250, 320]), area = r.int(12, 95) * 10, pop = dens * area;
-    return { stem: `The population density of a county is ${dens} people per square mile. The county has a population of ${num(pop)} people. What is the area, in square miles, of the county?`,
+    return { stem: `A county is home to ${num(pop)} people, and on average there are ${dens} residents for every square mile of its land. How many square miles of land does the county cover?`,
       accepted: [String(area)], value: area, expl: `area = population ÷ density = ${m(`${pop} \\div ${dens} = ${area}`)} square miles.`,
       steps: ["density = people ÷ area, so area = people ÷ density", `${m(`${pop} \\div ${dens} = ${area}`)}`] };
   },
@@ -159,7 +188,7 @@ export default [
     if (d === "E") {
       const a = r.int(2, 9), k = r.int(2, 9), red = a, blue = a * k, who = r.pick(["Priya", "Mateo", "Jun", "Talia", "Owen"]);
       const [c1, c2] = r.pick([["red", "blue"], ["green", "yellow"], ["striped", "plain"]]);
-      return { stem: `${who} has ${red} ${c1} cards and ${blue} ${c2} cards. What is the ratio of ${c1} cards to ${c2} cards that ${who} has?`,
+      return { stem: `In ${who}'s collection there are ${red} ${c1} cards and ${blue} ${c2} cards. Which choice gives the ratio of ${c1} cards to ${c2} cards in the collection?`,
         ...tmcq(`1 to ${k}`, [[`${k} to 1`, "reversed the order of the ratio"], [`1 to ${k + 1}`, "compared to the total number of cards"], [`${red} to ${red + blue}`, "used part to whole"], [`1 to ${blue - red}`, "used the difference"], [`${k + 1} to 1`, "reversed the ratio and used the total"], [`${blue} to ${red + blue}`, "compared the second color to the total"], [`${k} to ${k + 1}`, "compared the second color to the total, simplified"]]),
         expl: `${m(`${red} : ${blue}`)} simplifies (divide by ${red}) to ${m(`1 : ${k}`)}.`, steps: [`Write ${c1} : ${c2} = ${red} : ${blue}`, `Divide both by ${red}`] };
     }
@@ -170,7 +199,7 @@ export default [
       const k1 = g1 * u1 * base, k2 = g2 * u2 * base, c1 = k1 / 100, c2 = k2 / 100, kg = gcd(k1, k2);
       const [[f1, a1], [f2, a2]] = r.pick([[["1 large egg", "a large egg"], ["1 cup of milk", "a cup of milk"]], [["1 slice of cheese", "a slice of cheese"], ["1 cup of yogurt", "a cup of yogurt"]], [["1 tablespoon of peanut butter", "a tablespoon of peanut butter"], ["1 ounce of almonds", "an ounce of almonds"]]]);
       const tbl = table(["Food", "Protein", "Cost"], [[f1, `${g1} grams`, money(c1)], [f2, `${g2} grams`, money(c2)]]);
-      return { passage: tbl, stem: `The table shows the amount of protein in two foods and the cost of each food. Based on the table, what is the ratio of the cost per gram of protein in ${a1} to the cost per gram of protein in ${a2}?`,
+      return { passage: tbl, stem: `For two foods, the table lists how many grams of protein one serving contains and what one serving costs. What is the ratio of the price paid per gram of protein for ${a1} to the price paid per gram of protein for ${a2}?`,
         ...tmcq(`${u1} : ${u2}`, [[`${u2} : ${u1}`, "reversed the ratio"], [`${k1 / kg} : ${k2 / kg}`, "compared costs without dividing by protein"],
           [`${g1 / gcd(g1, g2)} : ${g2 / gcd(g1, g2)}`, "compared grams of protein only"], [`${g2 / gcd(g1, g2)} : ${g1 / gcd(g1, g2)}`, "compared protein per dollar inverted"], [`1 : 1`, "assumed equal unit costs"], [`${u1 + u2} : ${u2}`, "added the parts"], [`${u1} : ${u1 + u2}`, "compared a part to the total"], [`${2 * u1} : ${u2}`, "doubled one cost"]]),
         expl: `Cost per gram: ${m(`\\frac{${c1}}{${g1}} = ${rd(c1 / g1, 3)}`)} and ${m(`\\frac{${c2}}{${g2}} = ${rd(c2 / g2, 3)}`)} dollars. Ratio ${m(`${rd(c1 / g1, 3)} : ${rd(c2 / g2, 3)} = ${u1} : ${u2}`)}.`,
@@ -191,4 +220,5 @@ export default [
       steps: ["volume = mass ÷ density", "edge = cube root of the volume"], value: e };
   },
 },
+...Q4_RAT,
 ];

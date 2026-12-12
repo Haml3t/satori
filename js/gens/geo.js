@@ -78,7 +78,8 @@ export function piTex(k) {
 }
 
 // Italicize single-letter variables in plain SVG label text: "x°" -> <tspan italic>x</tspan>°
-export const lab = (s) => String(s).replace(/(^|[^a-zA-Z])([a-z])(?![a-zA-Z])/g, '$1<tspan font-style="italic">$2</tspan>');
+// SVG text is never typeset: turn a stray TeX radical (5\\sqrt{3}) into 5√3 before italicizing variables
+export const lab = (s) => String(s).replace(/\\sqrt\{(\w+)\}/g, "\u221a$1").replace(/(^|[^a-zA-Z])([a-z])(?![a-zA-Z])/g, '$1<tspan font-style="italic">$2</tspan>');
 
 // Triangle figure from math-coordinate points. sides[i] labels side i->i+1, verts[i] names vertex i,
 // angles[i] labels the interior angle at vertex i, right = index of right-angle vertex (or -1).

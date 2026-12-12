@@ -76,3 +76,5 @@ export function mcq(rightTex, wrong, extra = {}) {
     ...extra,
   };
 }
+// "a"/"an" before a number read aloud: an 8%, an 11-foot, an 18, an 80
+export const aN = (n) => (/^(8|11|18|8\d|8\d\d)$/.test(String(n)) ? "an" : "a");

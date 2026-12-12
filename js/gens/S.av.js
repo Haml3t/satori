@@ -6,10 +6,11 @@
 //     scaling radius/height, similar figures (area ratio -> length ratio), tilted rectangle in the plane
 import { fr, ftex, m, distract, mcq, num } from "./lib.js";
 import { fit, centroid, poly, dashed, rightMark, sideLabel, fig, text, piTex, polyLabels } from "./geo.js";
+import { S4_AV } from "./gaps4-s.js";
 import { AV } from "./S.gaps.js";   // coverage-gap templates
 import { SAV } from "./gaps3-qs.js";   // composite-region MCQ variant
 
-const N = (v) => (Math.abs(v) >= 1000 ? num(v) : m(v));           // choice text for a number
+const N = (v) => m(Math.abs(v) >= 1000 ? num(v).replace(/,/g, "{,}") : v);   // choice text for a number: always TeX ({,} keeps KaTeX from spacing the comma)
 const PI = (k) => m(piTex(k));                                       // choice text for k*pi
 
 export default [
@@ -21,20 +22,20 @@ export default [
       const L = r.int(6, 25), W = r.int(3, 20), A = L * W, u = r.pick(["centimeters", "inches", "meters"]);
       const wrong = distract(W, [[A - L, "subtracted instead of dividing"], [A / 2 - L, "treated the area as a perimeter"],
         [Math.round(A / (2 * L)), "divided by twice the length"], [W + 2, "arithmetic slip"], [L + W, "added the dimensions"], [A * L, "multiplied instead of dividing"], [L, "assumed a square (width = length)"], [Math.round(Math.sqrt(A)), "took the square root of the area"]]);
-      return { stem: `A rectangle has an area of ${N(A)} square ${u}. The length of the rectangle is ${m(L)} ${u}. What is the width, in ${u}, of the rectangle?`,
+      return { stem: `A rectangular rug covers ${N(A)} square ${u} of floor and is ${m(L)} ${u} long. How wide, in ${u}, is the rug?`,
         ...mcq(N(W), wrong.map(([v, w]) => [N(v), w])),
         expl: `Area ${m("= \\ell w")}, so ${m(`w = \\frac{${A}}{${L}} = ${W}`)}.`,
         steps: [`Write ${m(`${L}w = ${A}`)}`, `Divide by ${L}`], value: W };
     }
     const b = r.int(3, 14) * 2, h = r.int(3, 16), A = (b * h) / 2;
     const wrong = distract(A, [[b * h, "forgot the 1/2 in the triangle formula"], [b + h, "added base and height"],
-      [A / 2, "halved twice"], [2 * (b + h), "found a perimeter of a rectangle"], [A + b, "arithmetic slip"], [(b + h) / 2, "averaged base and height"], [b * h * 2, "doubled instead of halving"], [Math.round((b * b) / 2), "used the base for both dimensions"], [(h * h) / 2 === A ? null : Math.round((h * h) / 2), "used the height for both dimensions"], [b * h / 3, "used 1/3 instead of 1/2"]].filter(([v]) => v != null && Number.isInteger(v)));
+      [A / 2, "halved twice"], [2 * (b + h), "found a perimeter of a rectangle"], [A + b, "arithmetic slip"], [(b + h) / 2, "averaged base and height"], [b * h * 2, "doubled instead of halving"], [Math.round((b * b) / 2), "used the base for both dimensions"], [(h * h) / 2 === A ? null : (h * h) / 2, "used the height for both dimensions"], [b * h / 3, "used 1/3 instead of 1/2"]].filter(([v]) => v != null && Number.isInteger(v)));
     const base = { stem: "", ...mcq(N(A), wrong.map(([v, w]) => [N(v), w])),
       expl: `${m(`A = \\frac{1}{2}bh = \\frac{1}{2}(${b})(${h}) = ${A}`)}.`,
       steps: ["Use the triangle area formula", `Multiply ${m(`\\frac{1}{2} \\cdot ${b} \\cdot ${h}`)}`], value: A };
     if (kind === "tri") {
       const u = r.pick(["inches", "centimeters", "feet"]);
-      return { ...base, stem: `The base of a triangle is ${m(b)} ${u}, and the height of the triangle is ${m(h)} ${u}. What is the area, in square ${u}, of the triangle?` };
+      return { ...base, stem: `A triangular sail has a base of ${m(b)} ${u} and a height of ${m(h)} ${u}. How many square ${u} of cloth does the sail cover?` };
     }
     // figure: scalene triangle with dashed altitude
     const foot = r.pick([0.3, 0.4, 0.6, 0.7]), ratio = Math.max(0.45, Math.min(1.1, h / b));
@@ -50,34 +51,43 @@ export default [
   gen(r, d) {
     if (d === "E") {
       const l = r.int(3, 14), w = r.int(2, 10), h = r.int(2, 12), V = l * w * h, u = r.pick(["meters", "centimeters", "feet"]);
-      return { stem: `A right rectangular prism has a length of ${m(l)} ${u}, a width of ${m(w)} ${u}, and a height of ${m(h)} ${u}. What is the volume, in cubic ${u}, of the prism?`,
+      return { stem: `A box shaped like a right rectangular prism measures ${m(l)} ${u} long, ${m(w)} ${u} wide, and ${m(h)} ${u} high. How many cubic ${u} of space does it enclose?`,
         accepted: [String(V)], value: V, expl: `${m(`V = \\ell wh = ${l} \\cdot ${w} \\cdot ${h} = ${V}`)}.`,
         steps: ["Use V = lwh", "Multiply the three edges"] };
     }
     if (d === "M") {
       if (r.next() < 0.5) {
         const e = r.int(3, 12), h = r.int(4, 60), V = e * e * h;
-        return { stem: `The base of a right square prism has edges of length ${m(e)} units. The volume of the prism is ${N(V)} cubic units. What is the height, in units, of the prism?`,
+        return { stem: `A right prism with a square base holds ${N(V)} cubic units, and each side of its base is ${m(e)} units long. How tall, in units, is the prism?`,
           accepted: [String(h)], value: h, expl: `Base area ${m(`= ${e}^2 = ${e * e}`)}. ${m(`h = \\frac{V}{B} = \\frac{${V}}{${e * e}} = ${h}`)}.`,
           steps: [`Base area: ${m(`${e}^2 = ${e * e}`)}`, "Divide the volume by the base area"] };
       }
+      if (r.next() < 0.5) {
+        const l = r.int(5, 20), w = r.int(3, l - 1), h = r.int(2, 12), S = l * w + 2 * l * h + 2 * w * h;
+        const [obj, u] = r.pick([["planter box", "inches"], ["storage bin", "inches"], ["fish tank", "inches"], ["sandbox", "feet"]]);
+        return { stem: `An open-top ${obj} is shaped like a right rectangular prism that is ${m(l)} ${u} long, ${m(w)} ${u} wide, and ${m(h)} ${u} high. It has a bottom but no top. What is the total area, in square ${u}, of the outside of its bottom and four sides?`,
+          accepted: [String(S)], value: S, expl: `Bottom: ${m(`${l} \\cdot ${w} = ${l * w}`)}. Front and back: ${m(`2(${l} \\cdot ${h}) = ${2 * l * h}`)}. Two ends: ${m(`2(${w} \\cdot ${h}) = ${2 * w * h}`)}. Total ${m(`= ${S}`)}.`,
+          steps: ["Area of the bottom", "Areas of the four sides (pairs)", "Add (no top)"] };
+      }
       const e = r.int(4, 40), S = 5 * e * e;
-      return { stem: `A box is shaped like a cube with edges of length ${m(e)} inches. The box has no lid. What is the total exterior surface area, in square inches, of the box?`,
+      const [obj, u] = r.pick([["box", "inches"], ["storage crate", "inches"], ["water tank", "feet"], ["planter", "inches"]]);
+      return { stem: `A ${obj} is shaped like a cube with edges of length ${m(e)} ${u}. The ${obj} has no lid. What is the total exterior surface area, in square ${u}, of the ${obj}?`,
         accepted: [String(S)], value: S, expl: `A cube has 6 square faces; without the lid there are 5. ${m(`5(${e}^2) = ${S}`)}.`,
         steps: [`Area of one face: ${m(`${e}^2 = ${e * e}`)}`, "Count the faces (no lid: 5)", "Multiply"] };
     }
     if (r.next() < 0.5) {
       const s = r.int(6, 40), V = s ** 3, S = 6 * s * s;
-      return { stem: `A cube has a volume of ${N(V)} cubic units. What is the surface area, in square units, of the cube?`,
+      return { stem: `The space inside a cube is ${N(V)} cubic units. What is the total area, in square units, of the cube's six faces?`,
         accepted: [String(S)], value: S, expl: `Edge ${m(`s = \\sqrt[3]{${V}} = ${s}`)}. Surface area ${m(`= 6s^2 = 6(${s * s}) = ${S}`)}.`,
         steps: ["Take the cube root of the volume to get the edge", "Square the edge for one face", "Multiply by 6 faces"] };
     }
-    // length = 3/4 of width  (w = 4k, l = 3k)
-    const k = r.int(2, 8), h = r.int(5, 30), w = 4 * k, l = 3 * k, V = l * w * h, P = 2 * (l + w);
-    return { stem: `A right rectangular prism has a height of ${m(h)} units and a volume of ${N(V)} cubic units. The length of the base of the prism is ${m("75\\%")} of the width of the base. What is the perimeter, in units, of the base of the prism?`,
+    // length = p/q of width  (w = qk, l = pk)
+    const [p, q] = r.pick([[3, 4], [2, 3], [1, 2], [4, 5], [3, 5], [5, 6]]), k = r.int(2, 8), h = r.int(5, 30), w = q * k, l = p * k, V = l * w * h, P = 2 * (l + w);
+    const fq = `\\frac{${p}}{${q}}`;
+    return { stem: `A right rectangular prism is ${m(h)} units tall and has a volume of ${N(V)} cubic units. Its base is a rectangle whose length is ${m(fq)} of its width. Find the perimeter, in units, of the base.`,
       accepted: [String(P)], value: P,
-      expl: `Base area ${m(`= \\frac{${V}}{${h}} = ${l * w}`)}. With ${m("\\ell = 0.75w")}: ${m(`0.75w^2 = ${l * w}`)}, so ${m(`w = ${w}`)} and ${m(`\\ell = ${l}`)}. Perimeter ${m(`= 2(${l} + ${w}) = ${P}`)}.`,
-      steps: ["Divide the volume by the height to get the base area", `Write ${m("0.75w \\cdot w")} = base area and solve for w`, "Find the length, then the perimeter"] };
+      expl: `Base area ${m(`= \\frac{${V}}{${h}} = ${l * w}`)}. With ${m(`\\ell = ${fq}w`)}: ${m(`${fq}w^2 = ${l * w}`)}, so ${m(`w^2 = ${w * w}`)}, ${m(`w = ${w}`)} and ${m(`\\ell = ${l}`)}. Perimeter ${m(`= 2(${l} + ${w}) = ${P}`)}.`,
+      steps: ["Divide the volume by the height to get the base area", `Write ${m(`${fq}w \\cdot w`)} = base area and solve for w`, "Find the length, then the perimeter"] };
   },
 },
 {
@@ -108,18 +118,18 @@ export default [
       const rad = r.int(2, 12), h = r.int(2, 12), V = rad * rad * h;
       const wrong = distract(V, [[(2 * rad) ** 2 * h, "used the circumference coefficient (the diameter) as the radius"], [2 * rad * h, "multiplied circumference by height (lateral area)"],
         [rad * h, "forgot to square the radius"], [(rad * rad * h) / 2, "halved the volume"], [V * 2, "doubled the volume"], [(rad * rad * h) / 3, "used the cone formula"], [2 * rad * h + 2 * rad * rad, "found the surface area"], [rad * rad, "found the base area only"], [rad * rad * h * 4, "used the diameter as the radius"], [rad * h * h, "squared the height instead of the radius"]].filter(([v, w]) => w && Number.isInteger(v)));
-      return { stem: `The circumference of the base of a right circular cylinder is ${m(piTex(2 * rad))} meters, and the height of the cylinder is ${m(h)} meters. What is the volume, in cubic meters, of the cylinder?`,
+      return { stem: `A cylindrical tank stands ${m(h)} meters tall, and the distance around its circular base is ${m(piTex(2 * rad))} meters. How many cubic meters does the tank hold?`,
         ...mcq(PI(V), wrong.map(([v, w]) => [PI(v), w])),
         expl: `${m(`2\\pi r = ${piTex(2 * rad)}`)}, so ${m(`r = ${rad}`)}. ${m(`V = \\pi r^2 h = \\pi(${rad * rad})(${h}) = ${piTex(V)}`)}.`,
         steps: ["Use C = 2πr to find the radius", "Square the radius", "Multiply by π and the height"], value: PI(V) };
     }
-    const rad = 3 * r.int(1, 4), V = (4 * rad ** 3) / 3;
+    const rad = 3 * r.int(1, 6), V = (4 * rad ** 3) / 3, giveR = r.next() < 0.4, u = r.pick(["inches", "centimeters", "feet"]);
     const wrong = distract(V, [[4 * rad * rad, "used the surface area formula"], [rad ** 3, "left out the 4/3"],
-      [(4 * (2 * rad) ** 3) / 3, "used the diameter as the radius"], [(4 * rad * rad * rad) / 2, "used 4/2 instead of 4/3"], [3 * rad ** 3 / 4, "inverted the 4/3"], [(4 * rad * rad) / 3, "squared the radius instead of cubing it"], [(rad ** 3) / 3, "used 1/3 instead of 4/3"], [(4 * (2 * rad) ** 2) / 1, "used the surface area formula with the diameter"]].filter(([v]) => Number.isInteger(v)));
-    return { stem: `A sphere has a diameter of ${m(2 * rad)} inches. What is the volume, in cubic inches, of the sphere?`,
+      [giveR ? null : (4 * (2 * rad) ** 3) / 3, "used the diameter as the radius"], [(4 * rad * rad * rad) / 2, "used 4/2 instead of 4/3"], [3 * rad ** 3 / 4, "inverted the 4/3"], [(4 * rad * rad) / 3, "squared the radius instead of cubing it"], [(rad ** 3) / 3, "used 1/3 instead of 4/3"], [(4 * (2 * rad) ** 2) / 1, "used the surface area formula with the diameter"]].filter(([v]) => Number.isInteger(v)));
+    return { stem: giveR ? `A ball shaped like a sphere has a radius of ${m(rad)} ${u}. What is the volume, in cubic ${u}, of the ball?` : `A sphere has a diameter of ${m(2 * rad)} ${u}. What is the volume, in cubic ${u}, of the sphere?`,
       ...mcq(PI(V), wrong.map(([v, w]) => [PI(v), w])),
-      expl: `Radius ${m(`= ${rad}`)}. ${m(`V = \\frac{4}{3}\\pi r^3 = \\frac{4}{3}\\pi(${rad ** 3}) = ${piTex(V)}`)}.`,
-      steps: ["Halve the diameter", "Cube the radius", "Multiply by 4π/3"], value: PI(V) };
+      expl: `${giveR ? "" : `Radius ${m(`= ${2 * rad} \\div 2 = ${rad}`)}. `}${m(`V = \\frac{4}{3}\\pi r^3 = \\frac{4}{3}\\pi(${rad ** 3}) = ${piTex(V)}`)}.`,
+      steps: [...(giveR ? [] : ["Halve the diameter"]), "Cube the radius", "Multiply by 4π/3"], value: PI(V) };
   },
 },
 {
@@ -142,19 +152,20 @@ export default [
       const [a, b] = r.pick([[2, fr(1, 2)], [3, fr(1, 3)], [2, fr(3, 1)], [3, fr(1, 2)], [2, fr(1, 4)], [3, fr(2, 1)]]);
       const V = b[1] * r.int(3, 20), bv = b[0] / b[1], ans = V * a * a * bv;
       const wrong = distract(ans, [[V * a * bv, "scaled the volume by the radius factor without squaring"], [V * a * a, "ignored the change in height"],
-        [V * a * a * bv * a, "cubed the radius factor"], [V * (a + bv), "added the factors"], [V * bv * bv * a, "squared the height factor instead"], [V, "thought the changes cancel out"], [V * a * bv * 2, "doubled the product of the factors"], [V * a * a / bv, "divided by the height factor instead of multiplying"]].filter(([v]) => Number.isInteger(v)));
+        [V * a * a * bv * a, "cubed the radius factor"], [V * (a + bv), "added the radius and height factors instead of multiplying"], [V * bv * bv * a, "squared the height factor instead"], [V, "thought the changes cancel out"], [V * a * bv * 2, "doubled the product of the factors"], [V * a * a / bv, "divided by the height factor instead of multiplying"]].filter(([v]) => Number.isInteger(v)));
       const hb = b[1] === 1 ? `${["", "", "twice", "three times"][b[0]]} the height` : b[0] === 1 && b[1] === 2 ? "half the height" : `${ftex(b) === "\\frac{1}{3}" ? "one-third" : "one-fourth"} the height`;
-      return { stem: `The volume of right circular cylinder A is ${N(V)} cubic centimeters. What is the volume, in cubic centimeters, of a right circular cylinder with ${a === 2 ? "twice" : "three times"} the radius and ${hb} of cylinder A?`,
+      return { stem: `Cylinder A, a right circular cylinder, has a volume of ${N(V)} cubic centimeters. Cylinder B is a right circular cylinder whose radius is ${a === 2 ? "2 times" : "3 times"} that of cylinder A and whose height is ${hb.replace(/ the height$/, "").replace(/^half$/, "one-half")} that of cylinder A. What is the volume of cylinder B, in cubic centimeters?`,
         ...mcq(N(ans), wrong.map(([v, w]) => [N(v), w])),
-        expl: `${m("V = \\pi r^2 h")}. The new volume is ${m(`\\pi(${a}r)^2(${ftex(b)}h) = ${ftex(fr(a * a * b[0], b[1]))} \\pi r^2 h`)}, so ${m(`${ftex(fr(a * a * b[0], b[1]))} \\cdot ${V} = ${ans}`)}.`,
+        expl: a * a * bv === 1 ? `${m("V = \\pi r^2 h")}. The new volume is ${m(`\\pi(${a}r)^2(${ftex(b)}h) = \\pi r^2 h`)}: the two changes cancel, so cylinder B also has volume ${m(V)}.`
+          : `${m("V = \\pi r^2 h")}. The new volume is ${m(`\\pi(${a}r)^2(${ftex(b)}h) = ${ftex(fr(a * a * b[0], b[1]))} \\pi r^2 h`)}, so ${m(`${ftex(fr(a * a * b[0], b[1]))} \\cdot ${V} = ${ans}`)}.`,
         steps: ["Write the volume with the new radius and height", "The radius factor is squared", `Multiply ${V} by the combined factor`], value: ans };
     }
     // similar rectangles: area ratio k^2 -> side ratio k
     const k = r.pick([2, 3, 4, 5]), Lsmall = r.int(4, 18), Lbig = Lsmall * k, Wsmall = r.int(2, Lsmall - 1);
     const Asmall = Lsmall * Wsmall, Abig = Asmall * k * k;
     const wrong = distract(Lsmall, [[Lbig / (k * k), "divided by the area ratio instead of its square root"], [Lbig * k, "multiplied instead of dividing"],
-      [Lbig - k * k, "subtracted the ratio"], [Lbig / 2, "assumed a factor of 2"], [Lsmall + 1, "arithmetic slip"], [Lsmall + 2, "arithmetic slip"], [Lbig, "thought similar figures have equal sides"], [Wsmall, "found the shorter side"], [Math.round(Math.sqrt(Asmall)), "took the square root of the small area"], [Lbig - k, "subtracted the length ratio instead of dividing"], [Math.round(Abig / Lbig), "found the shorter side of ABCD"]].filter(([v]) => Number.isInteger(v) && v > 0));
-    return { stem: `Rectangle ${m("ABCD")} is similar to rectangle ${m("EFGH")}. The area of rectangle ${m("ABCD")} is ${N(Abig)} square inches, and the area of rectangle ${m("EFGH")} is ${N(Asmall)} square inches. The longest side of rectangle ${m("ABCD")} has length ${m(Lbig)} inches. What is the length, in inches, of the longest side of rectangle ${m("EFGH")}?`,
+      [Lbig - k * k, "subtracted the ratio"], [Lbig / 2, "assumed a factor of 2"], [Lbig, "thought similar figures have equal sides"], [Wsmall, "found the shorter side"], [Math.round(Math.sqrt(Asmall)), "took the square root of the small area"], [Lbig - k, "subtracted the length ratio instead of dividing"], [Math.round(Abig / Lbig), "found the shorter side of ABCD"]].filter(([v]) => Number.isInteger(v) && v > 0));
+    return { stem: `Two similar rectangles have areas of ${N(Abig)} square inches and ${N(Asmall)} square inches. The larger rectangle's longer side measures ${m(Lbig)} inches. How long, in inches, is the smaller rectangle's longer side?`,
       ...mcq(N(Lsmall), wrong.map(([v, w]) => [N(v), w])),
       expl: `Area ratio ${m(`\\frac{${Abig}}{${Asmall}} = ${k * k}`)}, so the length ratio is ${m(`\\sqrt{${k * k}} = ${k}`)}. ${m(`\\frac{${Lbig}}{${k}} = ${Lsmall}`)}.`,
       steps: ["Find the ratio of the areas", "Take the square root for the ratio of lengths", "Divide the longest side by that ratio"], value: Lsmall };
@@ -188,4 +199,5 @@ export default [
 },
 ...AV,
 ...SAV,
+...S4_AV,
 ];

@@ -50,7 +50,7 @@ export function rectAreaFig(W, H, w, h) {
   let b = `<rect x="${r1(x0)}" y="${y0}" width="${r1(W * s)}" height="${r1(H * s)}" fill="none" stroke="black" stroke-width="1.6"/>`;
   b += `<rect x="${r1(ix)}" y="${r1(iy)}" width="${r1(w * s)}" height="${r1(h * s)}" ${SH}/>`;
   b += text([x0 + (W * s) / 2, y0 + H * s + 14], W) + text([x0 - 14, y0 + (H * s) / 2], H);
-  b += text([ix + (w * s) / 2, iy + 13], w) + text([ix + 14, iy + (h * s) / 2], h);   // inner lengths inside the shaded rectangle
+  b += text([ix + (w * s) / 2, iy + 13], w) + text([ix - 5, iy + (h * s) / 2], h, "end");   // width inside the top edge, height just left of the shaded rectangle (never on top of each other)
   return svg(b, 320, Math.round(y0 + H * s + 32));
 }
 // Square of side s with a shaded circle of radius rho at its center; radius drawn and labeled.

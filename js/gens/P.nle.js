@@ -1,10 +1,11 @@
 // Nonlinear equations in one variable and systems. Survey patterns: solve a factorable quadratic (positive
 // solution / sum of solutions); discriminant: number of solutions or constant for exactly one solution;
 // radical and rational equations (extraneous roots); line-parabola system intersections (H); absolute value.
-import { m, distract, mcq, fr, ftex, fstr } from "./lib.js";
+import { m, distract, mcq, fr, ftex, fstr, coef } from "./lib.js";
 import { poly, fac, pmul, sg } from "./alg.js";
 import more from "./P.nle.more.js";
 import { P_NLE } from "./gaps3-hp.js";
+import { P4_NLE } from "./gaps4-p.js";
 import { NLE2 } from "./gaps2-b.js";   // rational / factored-polynomial gap templates
 
 export default [
@@ -75,7 +76,7 @@ export default [
     const kNum = b * b, kDen = 4 * a, k = fr(kNum, kDen);
     const wrong = distract(k, [[fr(b, 2), "used b/2 without squaring"], [fr(-kNum, kDen), "sign error"], [fr(b * b, 1), "forgot to divide by 4a"], [fr(b * b, 2 * a), "divided by 2a"],
       [fr(b * b, 4), "ignored the leading coefficient"], [fr(-b, 2 * a), "found the vertex x-value instead"], [fr(Math.abs(b), 2), "took half of b"], [fr(b * b * a, 4), "multiplied by a instead of dividing"], [fr(b), "set k equal to b"], [fr(-b * b, 4), "sign error and ignored a"]], fstr);
-    return { stem: `In the equation ${m(`${poly([a, b, 0]).replace(/ \+ 0$/, "")} + k = 0`)}, ${m("k")} is a constant. If the equation has exactly one real solution, what is the value of ${m("k")}?`,
+    return { stem: `The equation ${m(`${poly([a, b, 0]).replace(/ \+ 0$/, "")} + k = 0`)} has only one real solution for exactly one value of the constant ${m("k")}. What is that value?`,
       ...mcq(m(ftex(k)), wrong.map(([v, w]) => [m(ftex(v)), w])), expl: `Exactly one solution means ${m(`b^{2} - 4ak = 0`)}: ${m(`${b * b} - ${4 * a}k = 0`)}, so ${m(`k = ${ftex(k)}`)}.`,
       steps: ["Set the discriminant equal to 0", "Solve for k"], value: k[0] / k[1] };
   },
@@ -86,16 +87,18 @@ export default [
     if (d === "M") { // sqrt(x + a) = b
       const b = r.int(2, 9), a = r.nonzero(-10, 10), x = b * b - a;
       const wrong = distract(x, [[b - a, "forgot to square"], [b * b + a, "sign error"], [2 * b - a, "doubled instead of squaring"], [b * b, "squared but forgot to undo the constant"], [b * b * b - a, "cubed instead of squaring"],
-        [(b - a) * (b - a), "moved the constant before squaring"], [Math.sqrt(b) === Math.round(Math.sqrt(b)) ? Math.sqrt(b) - a : -b * b - a, Math.sqrt(b) === Math.round(Math.sqrt(b)) ? "took the square root instead of squaring" : "squared to a negative"], [x + 1, "arithmetic slip"]]);
+        [(b - a) * (b - a), "moved the constant before squaring"], [Math.sqrt(b) === Math.round(Math.sqrt(b)) ? Math.sqrt(b) - a : null, "took the square root instead of squaring"], [x + 1, "arithmetic slip"]]);
       return { stem: `What value of ${m("x")} satisfies ${m(`\\sqrt{x ${sg(a)}} = ${b}`)}?`, ...mcq(m(x), wrong.map(([v, w]) => [m(v), w])),
         expl: `Square both sides: ${m(`x ${sg(a)} = ${b * b}`)}, so ${m(`x = ${x}`)}.`, steps: ["Square both sides", "Solve the linear equation", "Check"], value: x };
     }
     // H: sqrt(x + c) = x - k with one extraneous root
     // choose roots: real root R > k, extraneous E < k; (x-k)^2 = x + c  -> x^2 - (2k+1)x + k^2 - c = 0, roots R,E with R+E = 2k+1
-    const k = r.int(1, 6), R = k + r.int(1, 6), E = 2 * k + 1 - R, c = R * E - k * k; void c;
+    // R >= k + 2 keeps E < k: E = k would make the right side 0 at x = E, a REAL second solution (sqrt 0 = 0)
+    const k = r.int(1, 6), R = k + r.int(2, 7), E = 2 * k + 1 - R, c = R * E - k * k; void c;
     const cc = k * k - R * E;  // x^2 -(2k+1)x + (k^2 - cc) ... recompute: product R*E = k^2 - c => c = k^2 - R*E
     const C = k * k - R * E;
     void cc;
+    if (C === 0 || E === 0) return this.gen(r, d);   // no "sqrt(x + 0)" or "... + 0 = 0"
     const both = (u, v) => `${m(u)} and ${m(v)}`;
     const wrongH = distract(m(String(R)), [[m(String(E)), "kept the extraneous root and rejected the valid one"], [both(R, E), "didn't check for extraneous roots"],
       ["There is no solution.", "rejected the valid root too"], [m(String(-R)), "sign error solving the quadratic"], [both(-R, -E), "sign errors when factoring"],
@@ -127,17 +130,26 @@ export default [
       [Math.max(p * p + b * p + c - 2 * b * p, q * q + b * q + c - 2 * b * q), "sign error on bx when substituting into the parabola"], [N, "gave the line's y-intercept"], [c, "gave the parabola's y-intercept"], [hi + M, "arithmetic slip"], [hi + 1, "arithmetic slip"]]);
     return { stem: `$\\begin{aligned} y &= ${poly([1, b, c])} \\\\ y &= ${poly([M, N])} \\end{aligned}$<br>The graphs of the given equations intersect at two points. What is the greater of the two ${m("y")}-coordinates?`,
       ...mcq(m(hi), wrong.map(([v, w]) => [m(v), w])),
-      expl: `Set equal and factor: ${m(`${fac(1, -p)}${fac(1, -q)} = 0`)}. Then ${m(`y = ${M}x ${sg(N)}`)} gives ${m(vals[0])} and ${m(vals[1])}; the greater is ${hi}.`,
+      expl: `Set equal and factor: ${m(`${fac(1, -p)}${fac(1, -q)} = 0`)}. Then ${m(`y = ${coef(M)} ${sg(N)}`)} gives ${m(vals[0])} and ${m(vals[1])}; the greater is ${hi}.`,
       steps: ["Set the equations equal", "Factor to find both x-values", "Substitute into the line", "Compare the y-values"], value: hi };
   },
 },
 {
-  id: "P.nle.abs", skill: "P.nle", fmt: "spr", diffs: ["E", "M"], tags: ["absolute-value"],
+  id: "P.nle.abs", skill: "P.nle", fmt: "spr", diffs: ["E", "M", "H"], tags: ["absolute-value"],
   gen(r, d) {
     const a = r.nonzero(-9, 9), b = r.int(2, 12);
     const s1 = b - a, s2 = -b - a;
     if (d === "E") return { stem: `${m(`|x ${sg(a)}| = ${b}`)}<br>What is the greater solution to the given equation?`, accepted: [String(Math.max(s1, s2))], value: Math.max(s1, s2),
       expl: `${m(`x ${sg(a)} = ${b}`)} or ${m(`x ${sg(a)} = -${b}`)}: ${m(`x = ${s1}`)} or ${m(`x = ${s2}`)}.`, steps: ["Split into two cases (±)", "Solve each case"] };
+    if (d === "H") {
+      // official H: a coefficient inside, |px + q| = b, sum of solutions -2q/p (often a fraction)
+      const p = r.pick([2, 3, 4, 5, 6, -2, -3, -5]), q = r.nonzero(-20, 20), bb = r.int(3, 40);
+      const sum = fr(-2 * q, p), t1 = fr(bb - q, p), t2 = fr(-bb - q, p);
+      const acc = [fstr(sum)]; if (sum[1] !== 1 && [2, 4, 5].includes(sum[1])) acc.push(String(sum[0] / sum[1]));
+      return { stem: `${m(`|${coef(p)} ${sg(q)}| = ${bb}`)}<br>What is the sum of the solutions to the given equation?`, accepted: acc, value: sum[0] / sum[1],
+        expl: `${m(`${coef(p)} ${sg(q)} = ${bb}`)} gives ${m(`x = ${ftex(t1)}`)}; ${m(`${coef(p)} ${sg(q)} = -${bb}`)} gives ${m(`x = ${ftex(t2)}`)}. The sum is ${m(ftex(sum))}.`,
+        steps: ["Split into two cases (±)", "Solve each case", "Add the solutions"] };
+    }
     return { stem: `${m(`|x ${sg(a)}| = ${b}`)}<br>What is the sum of the solutions to the given equation?`, accepted: [String(s1 + s2)], value: s1 + s2,
       expl: `Solutions ${s1} and ${s2}; sum ${m(`= ${s1 + s2}`)}.`, steps: ["Split into two cases (±)", "Solve each case", "Add"] };
   },
@@ -145,4 +157,5 @@ export default [
 ...more,
 ...NLE2,
 ...P_NLE,
+...P4_NLE,
 ];

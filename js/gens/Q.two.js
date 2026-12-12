@@ -7,16 +7,17 @@
 //     linear vs exponential growth comparison
 import { m, num, money, lin } from "./lib.js";
 import { nmcq, tmcq, table, scatter, rd } from "./Q.svg.js";
+import { Q4_TWO } from "./gaps4-q.js";
 import { TWO } from "./Q.gaps.js";   // coverage-gap templates
 import { TWO2 } from "./gaps2-b.js";   // curved-model scatterplot gap templates
 import { QD } from "./gaps3-qs.js";   // graph read-off / interpret-with-figure gap templates
 
 const CTX = [
-  { x: "Temperature (°C)", y: "Number of visitors", xs: "the average temperature, in degrees Celsius,", ys: "the number of visitors to a beach", per: "visitors" },
-  { x: "Hours studied", y: "Test score", xs: "the number of hours a student studied", ys: "the student's test score", per: "points" },
-  { x: "Age of tree (years)", y: "Height (feet)", xs: "the age, in years, of a tree", ys: "the tree's height, in feet", per: "feet" },
-  { x: "Season number", y: "Weight (pounds)", xs: "the growing season number", ys: "the weight, in pounds, of fruit harvested", per: "pounds" },
-  { x: "Distance (miles)", y: "Delivery cost (dollars)", xs: "the delivery distance, in miles,", ys: "the delivery cost, in dollars", per: "dollars" },
+  { x: "Temperature (°C)", y: "Number of visitors", xs: "the average temperature, in degrees Celsius,", ys: "the number of visitors to a beach", per: "visitors", ask: (X) => `how many visitors are predicted on a day when the average temperature is ${X} degrees Celsius` },
+  { x: "Hours studied", y: "Test score", xs: "the number of hours a student studied", ys: "the student's test score", per: "points", ask: (X) => `what test score is predicted for a student who studied for ${X} hours` },
+  { x: "Age of tree (years)", y: "Height (feet)", xs: "the age, in years, of a tree", ys: "the tree's height, in feet", per: "feet", ask: (X) => `what height, in feet, is predicted for a tree that is ${X} years old` },
+  { x: "Years since planting", y: "Harvest (pounds)", xs: "the number of years since an orchard was planted", ys: "the weight, in pounds, of the fruit harvested from it that year", per: "pounds", ask: (X) => `what harvest weight, in pounds, is predicted for the year ${X} years after the orchard was planted` },
+  { x: "Distance (miles)", y: "Delivery cost (dollars)", xs: "the delivery distance, in miles,", ys: "the delivery cost, in dollars", per: "dollars", ask: (X) => `what delivery cost, in dollars, is predicted for a delivery distance of ${X} miles` },
 ];
 // pick a "nice" line + scattered points that hug it; ranges chosen so the line hits grid crossings
 function nicePlot(r, sign = 1) {
@@ -45,12 +46,14 @@ export default [
     const Y = rd(P.f(X), 2), C = r.pick(CTX);
     const svg = scatter({ pts: P.pts, xmax: P.xmax, ymax: P.ymax, xstep: P.xstep, ystep: P.ystep, xlabel: C.x, ylabel: C.y, line: [P.slope, P.b] });
     if (d === "E")
-      return { passage: svg, stem: `The scatterplot shows the relationship between ${C.xs} and ${C.ys}. A line of best fit is also shown. According to the line of best fit, what is the predicted value of ${C.y.toLowerCase().replace(/ \(.*\)/, "")} when the ${C.x.toLowerCase().replace(/ \(.*\)/, "")} is ${num(X)}?`,
+      return { passage: svg, stem: `The scatterplot shows the relationship between ${C.xs} and ${C.ys}. The line drawn through the data is a line of best fit. Using that line, ${C.ask(num(X))}?`,
         accepted: [String(Y)], value: Y, expl: `Go up from ${m(`x = ${X}`)} to the line, then across: the line passes through ${m(`(${X}, ${Y})`)}.`,
         steps: [`Find ${num(X)} on the horizontal axis`, "Go straight up to the LINE (not a data point)", "Read across to the vertical axis"] };
     // M: data point vs predicted value
-    const p = P.pts[r.int(1, P.pts.length - 2)], xi = Math.round(p[0] / P.xstep) * P.xstep, yi = rd(P.f(xi) + P.ystep * r.pick([-2, -1, 1, 2]) * r.pick([1, 0.5]), 2);
-    if (yi <= 0 || yi >= P.ymax) return this.gen(r, "E");
+    // M: both values must be READ off the grid, so put the data point at an x where the line crosses a grid
+    // intersection (every horizontal gridline is labeled) and a whole number of gridlines above/below it
+    const xi = P.xstep * P.dx * r.int(1, Math.floor(9 / P.dx)), yi = rd(P.f(xi) + P.ystep * r.pick([-3, -2, -1, 1, 2, 3]), 2);
+    if (yi <= 0 || yi >= P.ymax) return this.gen(r, d);
     const pts = [...P.pts.filter((q) => Math.abs(q[0] - xi) > P.xstep * 0.5), [xi, yi]];
     const svg2 = scatter({ pts, xmax: P.xmax, ymax: P.ymax, xstep: P.xstep, ystep: P.ystep, xlabel: C.x, ylabel: C.y, line: [P.slope, P.b] });
     const diff = rd(Math.abs(yi - P.f(xi)), 2);
@@ -67,7 +70,7 @@ export default [
     const s = rd(P.slope, 3), b = P.b;
     if (d === "M") {
       const right = m(`y = ${lin(s, b)}`);
-      return { passage: svg, stem: `The scatterplot shows the relationship between two variables, ${m("x")} and ${m("y")}. A line of best fit is also shown. Which of the following is an equation of the line of best fit?`,
+      return { passage: svg, stem: `The scatterplot shows data for two variables, ${m("x")} and ${m("y")}, and the line of best fit for the data. Which equation describes that line?`,
         ...tmcq(right, [[m(`y = ${lin(-s, b)}`), "slope sign wrong (check rising vs falling)"], [m(`y = ${lin(rd(1 / s, 3), b)}`), "used run over rise"], [m(`y = ${lin(s, b + P.ystep * 2)}`), "misread the y-intercept"], [m(`y = ${lin(rd(-1 / s, 3), b)}`), "used run over rise with the wrong sign"], [m(`y = ${lin(b, s)}`), "swapped the slope and the intercept"], [m(`y = ${lin(rd(2 * s, 3), b)}`), "misread the run on the x-axis"], [m(`y = ${lin(-s, b + P.ystep * 2)}`), "wrong slope sign and misread intercept"], [m(`y = ${lin(rd(s / 2, 3), b)}`), "misread the rise on the y-axis"]]),
         expl: `The line crosses the y-axis at ${b} and ${sign > 0 ? "rises" : "falls"} ${P.ystep * P.dy} for every ${P.xstep * P.dx} to the right: slope ${m(`${s}`)}.`,
         steps: ["Read the y-intercept where the line meets the y-axis", "Pick two grid points on the line: slope = rise/run", "Check the sign: rising means positive"] };
@@ -90,7 +93,7 @@ export default [
       { n: "amount of water in the tank", y: "the amount of water, in gallons, in a tank", x: "the number of minutes since it began draining", a: r.int(200, 600), b: -r.int(3, 15), u: "gallons", xs: "minute" },
       { n: "total cost of the membership", y: "the total cost, in dollars, of a gym membership", x: "the number of months of membership", a: r.int(5, 15) * 10, b: r.int(20, 60), u: "dollars", xs: "month", mon: true },
     ]);
-    const eq = m(`y = ${num(S.a).replace(",", "{,}")} ${S.b < 0 ? "-" : "+"} ${Math.abs(S.b)}x`);
+    const eq = m(`y = ${num(S.a).replace(",", "{,}")} ${S.b < 0 ? "-" : "+"} ${Math.abs(S.b) === 1 ? "" : Math.abs(S.b)}x`);
     const askSlope = d !== "E" ? true : r.next() < 0.5;
     const up = S.b > 0, val = (v) => (S.mon ? money(v) : `${v} ${S.u}`);
     if (d === "H") {
@@ -158,12 +161,15 @@ export default [
         steps: ["Check differences between consecutive outputs", "Equal differences: linear; equal ratios: exponential", "Increasing or decreasing?"] };
     }
     // H: account A grows p% compounded yearly on P1 vs account B adds fixed c per year
-    const p = r.pick([4, 5, 6, 8, 10]), P1 = r.pick([500, 800, 1000, 1200]), P2 = P1 + r.pick([200, 500, 1000]), c = r.pick([20, 25, 30, 40]);
+    // B's fixed amount is set relative to A's first-year interest so both outcomes (A ahead from the start, or behind
+    // at first and ahead later) come up equally often
+    const p = r.pick([4, 5, 6, 8, 10]), P1 = r.pick([500, 800, 1000, 1200]), P2 = P1 + r.pick([200, 500, 1000]);
     const first = P1 * p / 100;
-    const ahead = first > c;
+    const ahead = r.next() < 0.5, c = ahead ? first - 5 * r.int(1, Math.max(1, Math.floor((first - 5) / 5))) : first + 5 * r.int(1, 6);
+    if (c <= 0) return this.gen(r, d);
     const right = ahead ? "Account A earns more money per year than Account B, and the yearly amount A earns keeps growing." : "Account A earns less money per year than Account B at first, but eventually earns more per year.";
     const tbl = table(["", "Amount invested", "Balance increase"], [["Account A", money(P1), `${p}% annual interest, compounded yearly`], ["Account B", money(P2), `${money(c)} per year`]]);
-    return { passage: tbl, stem: "Two investments were made as shown in the table. Which of the following is true about the money the accounts earn each year?",
+    return { passage: tbl, stem: "The table describes two savings accounts. Which statement about the amount of money each account earns per year is true?",
       ...tmcq(right, [
         [ahead ? "Account A earns less money per year than Account B at first, but eventually earns more per year." : "Account A earns more money per year than Account B, and the yearly amount A earns keeps growing.", "compared the first year incorrectly"],
         ["Account A always earns less money per year than Account B.", "compared starting balances instead of yearly growth"],
@@ -178,4 +184,5 @@ export default [
 ...TWO,
 ...TWO2,
 ...QD,
+...Q4_TWO,
 ];

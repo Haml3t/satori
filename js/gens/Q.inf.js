@@ -8,6 +8,7 @@
 //     expected winning margin in an election from a poll
 import { m, num, money } from "./lib.js";
 import { nmcq, tmcq, table, rd } from "./Q.svg.js";
+import { Q4_INF } from "./gaps4-q.js";
 import { INF } from "./Q.gaps.js";   // coverage-gap templates
 
 // scenario parts (combine for variety)
@@ -21,7 +22,7 @@ const POP = [
 ];
 const MEANS = [
   { what: "the mean weight of the bags of flour packed by a machine on one day", u: "ounces", lo: 30, hi: 50, me: [0.1, 0.2, 0.3, 0.5] },
-  { what: "the mean commute time of workers in a city", u: "minutes", lo: 20, hi: 40, me: [1, 1.5, 2, 2.5] },
+  { what: "the mean commute time of workers in a city", u: "minutes", lo: 20, hi: 40, me: [1.5, 2, 2.5, 3] },
   { what: "the mean length of a species of fish in a lake", u: "centimeters", lo: 12, hi: 30, me: [0.4, 0.6, 0.8, 1.2] },
   { what: "the mean number of hours of sleep per night for students at a college", u: "hours", lo: 6, hi: 8, me: [0.2, 0.3, 0.4, 0.5] },
 ];
@@ -33,7 +34,7 @@ export default [
     const P = r.pick(POP), n = r.pick([20, 25, 40, 50, 80, 100, 200]), k = r.int(2, n / 2), N = n * r.int(10, 60);
     const est = (k / n) * N;
     if (d === "E")
-      return { stem: `A researcher selected ${n} ${P.unit} at random from all ${num(N)} ${P.who}. Of those selected, ${k} said they ${P.q}. Based on this sample, which of the following is the best estimate of the number of ${P.the} ${P.rel || "who"} ${P.q}?`,
+      return { stem: `Out of all ${num(N)} ${P.who}, ${n} ${P.unit} were picked at random and surveyed, and ${k} of them said they ${P.q}. Using this sample, about how many of ${P.the} would be expected to say they ${P.q}?`,
         ...nmcq(est, [[k, "used the sample count as the population count"], [N - est, "estimated those who do NOT"], [rd(k * n, 0), "multiplied the sample count by the sample size"], [N / k, "divided the population by the sample count"], [est / 10, "place-value slip"], [est + n, "added the sample size"], [rd(N * k / 100, 0), "read the sample count as a percent"], [N - k, "subtracted the sample count from the population"], [rd(n * N / k, 0), "inverted the sample proportion"]], (v) => num(Math.round(v))),
         expl: `Sample proportion ${m(`\\frac{${k}}{${n}}`)}. Apply to the population: ${m(`\\frac{${k}}{${n}} \\times ${N} = ${num(est)}`)}.`.replace(num(est), num(Math.round(est))),
         steps: ["Find the sample proportion", "Multiply by the population size"], value: Math.round(est) };
@@ -59,10 +60,10 @@ export default [
           expl: `Plausible values: ${m(`${mu} \\pm ${e}`)}, from ${lo} to ${hi}. The interval is about the MEAN, not individual values.`, steps: ["Estimate − margin and estimate + margin", "The interval describes plausible values of the population mean"] };
       }
       const P = r.pick(POP), p = r.int(20, 75), e = r.pick([2, 3, 3.5, 4, 5, 5.5, 6]), n = r.pick([300, 400, 500, 600, 900, 1200]);
-      return { stem: `A survey of ${n} ${P.unit} selected at random from all ${P.who} estimated that ${p}% of them ${P.q}, with a margin of error of ${e}%. Which of the following is the best interpretation of the survey results?`,
+      return { stem: `A survey of ${n} ${P.unit} selected at random from all ${P.who} estimated that ${p}% of them ${P.q}, with a margin of error of ${e}%. What is the most reasonable conclusion from this survey?`,
         ...tmcq(`Plausible values of the percent of all ${P.the} ${P.rel || "who"} ${P.q} are between ${rd(p - e, 1)}% and ${rd(p + e, 1)}%.`, [[`Exactly ${p}% of all ${P.the} ${P.q}.`, "ignored the margin of error"],
           [`Plausible values of the number of ${P.the} ${P.rel || "who"} ${P.q} are between ${rd(p - e, 1)} and ${rd(p + e, 1)}.`, "confused a percent with a count"], [`The percent of all ${P.the} ${P.rel || "who"} ${P.q} is certainly greater than ${p}%.`, "thought the margin only adds"], [`Plausible values of the percent of all ${P.the} ${P.rel || "who"} ${P.q} are between ${rd(p - 2 * e, 1)}% and ${rd(p + 2 * e, 1)}%.`, "doubled the margin of error"],
-          [`Exactly ${p}% of the ${n} ${P.unit} in the sample were chosen correctly, give or take ${e}%.`, "read the margin of error as a sampling mistake rate"], [`Between ${rd(p - e, 1)}% and ${rd(p + e, 1)}% of the ${n} ${P.unit} surveyed ${P.q}.`, "applied the interval to the sample instead of the population"]]),
+          [`About ${e}% of the ${n} ${P.unit} in the sample gave answers that were recorded incorrectly.`, "read the margin of error as a rate of recording mistakes"], [`Between ${rd(p - e, 1)}% and ${rd(p + e, 1)}% of the ${n} ${P.unit} surveyed ${P.q}.`, "applied the interval to the sample instead of the population"]]),
         expl: `${m(`${p} \\pm ${e}`)}: from ${rd(p - e, 1)}% to ${rd(p + e, 1)}%. This is a range of plausible values, not a guarantee.`, steps: ["Compute estimate ± margin", "Interpret as plausible values for the population percent"] };
     }
     if (d === "M") {
@@ -91,14 +92,14 @@ export default [
     const kind = r.pick(["double", "why", "doubt"]);
     if (kind === "double") {
       const P = r.pick(POP), n = r.pick([400, 520, 800, 1020, 1500]), p = r.int(30, 88), e = rd(r.int(150, 450) / 100, 2);
-      return { stem: `A researcher surveyed a random sample of ${num(n)} ${P.unit} to estimate the percent of all ${P.who} ${P.rel || "who"} ${P.q}. The estimate was ${p}%, with a margin of error of ${e}%. The researcher repeated the survey with a new random sample twice as large. Assuming the margins of error were calculated the same way, which of the following is true about the margin of error for the larger sample?`,
+      return { stem: `To estimate the percent of all ${P.who} ${P.rel || "who"} ${P.q}, a researcher surveyed ${num(n)} randomly chosen ${P.unit}. The estimate was ${p}%, with a margin of error of ${e}%. Then a second random sample, twice the size of the first, was surveyed, and its margin of error was found by the same method. How does the second margin of error compare with the first?`,
         ...tmcq(`It is less than ${e}%.`, [[`It is between ${e}% and ${rd(e + 1, 2)}%.`, "thought a larger sample increases the margin slightly"], [`It is exactly ${rd(e * 2, 2)}%.`, "doubled the margin with the sample"], [`It is greater than ${rd(e * 2, 2)}%.`, "thought a larger sample increases the margin"], [`It is exactly ${e}%.`, "thought sample size does not affect the margin"], [`It is exactly ${rd(e / 2, 2)}%.`, "thought doubling the sample halves the margin exactly"], [`It is between ${rd(e * 2, 2)}% and ${rd(e * 2 + 1, 2)}%.`, "scaled the margin up with the sample"]]),
         expl: `Doubling the sample size makes the estimate more precise, so the margin of error is smaller than ${e}% (it does not halve exactly either).`, steps: ["Larger sample → more precise", "More precise → smaller margin"] };
     }
     if (kind === "why") {
       const pa = r.int(40, 60), pb = r.int(40, 60), ea = rd(r.int(35, 60) / 10, 1), eb = rd(r.int(12, 28) / 10, 1);
       return { passage: table(["Sample", "Percent in favor", "Margin of error"], [["A", `${pa}%`, `${ea}%`], ["B", `${pb}%`, `${eb}%`]]),
-        stem: "The table shows the results of two random samples of votes for a proposal. Both samples were selected from the same population, and the margins of error were calculated the same way. Which of the following is the most appropriate reason that the margin of error for sample A is greater than the margin of error for sample B?",
+        stem: "Two random samples of voters from one population were asked whether they support a ballot measure, and the margin of error for each was found by the same method. The table gives the results. What best explains why sample A has the larger margin of error?",
         ...tmcq("Sample A had a smaller sample size.", [["Sample A had a larger sample size.", "reversed the size–margin relationship"], [pa > pb ? "Sample A had a higher percent in favor." : "Sample A had a lower percent in favor.", "linked the margin to the estimate's value"], ["Sample A was more representative of the population.", "thought representativeness raises the margin"], [pa > pb ? "Sample A had a lower percent in favor." : "Sample A had a higher percent in favor.", "linked the margin to the estimate's value"], ["Sample A was selected at random and sample B was not.", "ignored that both samples were random"], ["Sample A had fewer votes against the proposal.", "linked the margin to the number of opposing votes"]]),
         expl: "With the same method and population, a larger margin of error comes from a smaller sample.", steps: ["Same population and method", "Margin depends on sample size: smaller sample → larger margin"] };
     }
@@ -118,20 +119,21 @@ export default [
     const n = r.pick([200, 250, 400, 500]), a1 = r.int(20, n / 2 - 20), a2 = r.int(10, n / 2 - 20), b1 = r.int(10, n / 2 - 20), b2 = n - a1 - a2 - b1;
     if (b2 < 5) return this.gen(r, d);
     const N = n * r.pick([10, 12, 15, 20, 25]);
-    const tbl = table(["", "Plan to vote for Candidate A", "Plan to vote for Candidate B"], [["Ages 18–40", a1, b1], ["Over 40", a2, b2]]);
+    const tbl = table(["", "Supports Candidate A", "Supports Candidate B"], [["Ages 18–40", a1, b1], ["Over 40", a2, b2]]);
     if (d === "M") {
       const est = ((a1 + a2) / n) * N;
       if (!Number.isInteger(est)) return this.gen(r, d);
-      return { passage: tbl, stem: `A random sample of ${n} voters in a town were asked which candidate they plan to vote for. The results are shown in the table. The town has a total of ${num(N)} voters. Based on the table, what is the best estimate of the number of voters in the town who plan to vote for Candidate A?`,
+      return { passage: tbl, stem: `Pollsters asked ${n} randomly chosen voters in a town of ${num(N)} voters which candidate they will support, and sorted the answers by age group as shown in the table. Using these results, about how many of the town's voters would be expected to support Candidate A?`,
         accepted: [String(est)], value: est, expl: `${m(`\\frac{${a1} + ${a2}}{${n}} \\times ${N} = \\frac{${a1 + a2}}{${n}} \\times ${N} = ${est}`)}.`,
         steps: ["Add the Candidate A column", "Divide by the sample size", "Multiply by the number of voters"] };
     }
     const diff = ((a1 + a2 - b1 - b2) / n) * N;
     if (!Number.isInteger(diff) || diff <= 0) return this.gen(r, d);
-    return { passage: tbl, stem: `A random sample of ${n} voters in a town were asked which candidate they plan to vote for. The results are shown in the table. If ${num(N)} people vote in the election, by how many votes would Candidate A be expected to win, based on the sample?`,
+    return { passage: tbl, stem: `Pollsters asked ${n} randomly chosen voters in a town which candidate they will support, and sorted the answers by age group as shown in the table. If ${num(N)} people vote in the election, by about how many votes should Candidate A be expected to win, based on the poll?`,
       accepted: [String(diff)], value: diff, expl: `A: ${a1 + a2}, B: ${b1 + b2}. Lead in the sample ${a1 + a2 - b1 - b2} of ${n}. ${m(`\\frac{${a1 + a2 - b1 - b2}}{${n}} \\times ${N} = ${diff}`)}.`,
       steps: ["Total each candidate's column", "Lead as a fraction of the sample", "Scale to the number of voters"] };
   },
 },
 ...INF,
+...Q4_INF,
 ];

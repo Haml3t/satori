@@ -4,6 +4,7 @@
 import { fr, ftex, fstr, lin, lin2, coef, m, distract, mcq, money } from "./lib.js";
 import more from "./H.sys.more.js";
 import { H_SYS } from "./gaps3-hp.js";
+import { H4_SYS } from "./gaps4-h.js";
 const sys = (e1, e2) => `$\\begin{aligned} ${e1} \\\\ ${e2} \\end{aligned}$`;
 
 export default [
@@ -55,13 +56,43 @@ export default [
   gen(r, d) {
     if (d === "M") {
       const k = r.int(2, 5), c = r.int(2, 8), y = r.int(5, 25), x = k * y + c, L = x + y;
-      return { stem: `A wire with a length of ${L} inches is cut into two parts. One part has a length of ${m("x")} inches, and the other part has a length of ${m("y")} inches. The value of ${m("x")} is ${c} more than ${k} times the value of ${m("y")}. What is the value of ${m("x")}?`,
+      const C = r.pick([
+        { s: `A ${L}-inch ribbon is cut into two pieces, one ${m("x")} inches long and the other ${m("y")} inches long. The longer piece, ${m("x")}, is ${c} inches more than ${k} times the length of the shorter piece. What is ${m("x")}?` },
+        { s: `A school chess club has ${L} members, ${m("x")} juniors and ${m("y")} seniors. The number of juniors is ${c} more than ${k} times the number of seniors. How many juniors, ${m("x")}, are in the club?` },
+        { s: `An orchard has ${L} trees: ${m("x")} apple trees and ${m("y")} pear trees. The number of apple trees is ${c} more than ${k} times the number of pear trees. What is ${m("x")}, the number of apple trees?` },
+        { s: `The sum of two positive numbers, ${m("x")} and ${m("y")}, is ${L}. The number ${m("x")} is ${c} more than ${k} times ${m("y")}. What is the value of ${m("x")}?` },
+        { s: `A hiker walked ${L} miles over two days: ${m("x")} miles on Saturday and ${m("y")} miles on Sunday. Saturday's distance was ${c} miles more than ${k} times Sunday's distance. How many miles, ${m("x")}, did the hiker walk on Saturday?` },
+      ]);
+      return { stem: C.s,
         accepted: [String(x)], value: x, expl: `${m(`x + y = ${L}`)} and ${m(`x = ${k}y + ${c}`)}. Substitute: ${m(`${k + 1}y + ${c} = ${L}`)}, ${m(`y = ${y}`)}, ${m(`x = ${x}`)}.`,
         steps: ["Write both equations", "Substitute", "Solve for y", "Find x"] };
     }
+    if (r.next() < 0.5) {
+      // two purchases at the same (unknown) prices: eliminate to find one price
+      const P = r.pick([
+        { a: "notebook", b: "pen", as: "notebooks", bs: "pens", w: "an office supply store" },
+        { a: "sandwich", b: "drink", as: "sandwiches", bs: "drinks", w: "a deli" },
+        { a: "adult ticket", b: "child ticket", as: "adult tickets", bs: "child tickets", w: "a science museum" },
+        { a: "bag of soil", b: "flower pot", as: "bags of soil", bs: "flower pots", w: "a garden center" },
+      ]);
+      const pa = r.int(3, 15), pb = r.int(2, 12); if (pa === pb) return this.gen(r, d);
+      const a1 = r.int(2, 6), b1 = r.int(1, 5), a2 = r.int(1, 6), b2 = r.int(2, 7);
+      if (a1 * b2 === a2 * b1) return this.gen(r, d);
+      const T1 = a1 * pa + b1 * pb, T2 = a2 * pa + b2 * pb;
+      const nm = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+      return { stem: `At ${P.w}, every ${P.a} costs the same amount and every ${P.b} costs the same amount. Ana paid ${money(T1)} for ${nm(a1, P.a, P.as)} and ${nm(b1, P.b, P.bs)}. Ben paid ${money(T2)} for ${nm(a2, P.a, P.as)} and ${nm(b2, P.b, P.bs)}. What is the price, in dollars, of one ${P.a}?`,
+        accepted: [String(pa)], value: pa,
+        expl: `Let ${m("a")} be the price of one ${P.a} and ${m("b")} the price of one ${P.b}: ${m(`${coef(a1, "a")} + ${coef(b1, "b")} = ${T1}`)} and ${m(`${coef(a2, "a")} + ${coef(b2, "b")} = ${T2}`)}. Eliminating ${m("b")} gives ${m(`a = ${pa}`)} (and ${m(`b = ${pb}`)}).`,
+        steps: ["Write one equation per purchase", "Eliminate one price", "Solve"] };
+    }
     const p1 = r.int(2, 6), p2 = r.int(p1 + 1, 9), n1 = r.int(4, 20), n2 = r.int(4, 20), N = n1 + n2, T = p1 * n1 + p2 * n2;
-    return { stem: `Laura spent ${money(T)} at a bake sale on a total of ${N} items. She bought tarts for ${money(p2)} each and muffins for ${money(p1)} each. How many tarts did she buy?`,
-      accepted: [String(n2)], value: n2, expl: `${m(`t + u = ${N}`)}, ${m(`${p2}t + ${p1}u = ${T}`)}. Substitute ${m(`u = ${N} - t`)}: ${m(`${p2 - p1}t = ${T - p1 * N}`)}, ${m(`t = ${n2}`)}.`,
+    const B = r.pick([
+      { s: `Laura spent ${money(T)} at a bake sale on a total of ${N} items. She bought tarts for ${money(p2)} each and muffins for ${money(p1)} each. How many tarts did she buy?`, v: ["t", "u"] },
+      { s: `A garden club sold ${N} plants for a total of ${money(T)}. Large plants sold for ${money(p2)} each and small plants for ${money(p1)} each. How many large plants did the club sell?`, v: ["t", "u"] },
+      { s: `A theater group sold ${N} snacks during intermission and collected ${money(T)}. Each bag of popcorn cost ${money(p2)} and each pretzel cost ${money(p1)}. How many bags of popcorn were sold?`, v: ["t", "u"] },
+    ]);
+    return { stem: B.s,
+      accepted: [String(n2)], value: n2, expl: `Let ${m("t")} be the first kind and ${m("u")} the second: ${m(`t + u = ${N}`)}, ${m(`${p2}t + ${p1}u = ${T}`)}. Substitute ${m(`u = ${N} - t`)}: ${p2 - p1 === 1 ? m(`t = ${n2}`) : `${m(`${p2 - p1}t = ${T - p1 * N}`)}, so ${m(`t = ${n2}`)}`}.`,
       steps: ["Write a count equation", "Write a cost equation", "Eliminate one variable", "Solve"] };
   },
 },
@@ -75,7 +106,7 @@ export default [
     if (kind === "inf") {
       const ans = k * c;
       const wrong = distract(ans, [[c, "forgot to scale the constant"], [k * b, "scaled the wrong number"], [-ans, "sign error"], [k * a, "scaled the x-coefficient instead"], [ans + c, "added the constant instead of scaling"], [c + k, "added the scale factor"], [ans + k, "arithmetic slip"]]);
-      return { stem: `${sys(`${lin2(a, b)} = ${c}`, `${lin2(k * a, k * b)} = n`)}<br>In the given system, ${m("n")} is a constant. The system has infinitely many solutions. What is the value of ${m("n")}?`,
+      return { stem: `${sys(`${lin2(a, b)} = ${c}`, `${lin2(k * a, k * b)} = n`)}<br>Here ${m("n")} is a constant, and every solution of one equation is also a solution of the other, so the system has infinitely many solutions. What is ${m("n")}?`,
         ...mcq(m(ans), wrong.map(([v, w]) => [m(v), w])), expl: `The second equation must be ${k} times the first, so ${m(`n = ${k}(${c}) = ${ans}`)}.`,
         steps: ["Find the scale factor between the x-terms", "Scale the constant"], value: ans };
     }
@@ -88,4 +119,5 @@ export default [
 },
 ...more,
 ...H_SYS,
+...H4_SYS,
 ];

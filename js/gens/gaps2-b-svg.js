@@ -10,7 +10,7 @@ export function histogram(o) {
   const n = o.counts.length, W = 360, T = o.title ? 28 : 12, H = (o.title ? 16 : 0) + 220, L = 50, R = 16, B = 44;
   const pw = W - L - R, ph = H - T - B, bw = pw / n, ys = o.ystep || 1, yl = o.ylab || 2 * ys;
   const Y = (y) => r1(T + ph - (y / o.ymax) * ph);
-  let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="histogram" xmlns="http://www.w3.org/2000/svg">`;
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="histogram" style="max-width:100%;height:auto;display:block" xmlns="http://www.w3.org/2000/svg">`;
   if (o.title) s += `<text x="${L + pw / 2}" y="16" text-anchor="middle" ${F} font-weight="bold">${esc(o.title)}</text>`;
   for (let y = 0; y <= o.ymax + 1e-9; y += ys) {
     s += `<line x1="${L}" y1="${Y(y)}" x2="${L + pw}" y2="${Y(y)}" stroke="#ccc" stroke-width="0.7"/>`;
@@ -32,7 +32,7 @@ export function boxplot(o) {
   const n = o.plots.length, W = 380, L = o.plots.some((p) => p.label) ? 78 : 22, R = 22, rowH = 56, T = 10, B = 44;
   const H = T + rowH * n + B, pw = W - L - R, X = (v) => r1(L + ((v - o.lo) / (o.hi - o.lo)) * pw), axisY = T + rowH * n + 4;
   const lab = o.lab || o.step;
-  let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="box plot" xmlns="http://www.w3.org/2000/svg">`;
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="box plot" style="max-width:100%;height:auto;display:block" xmlns="http://www.w3.org/2000/svg">`;
   for (let v = o.lo; v <= o.hi + 1e-9; v += o.step) {
     s += `<line x1="${X(v)}" y1="${T}" x2="${X(v)}" y2="${axisY}" stroke="#ddd" stroke-width="0.7"/>`;
     s += `<line x1="${X(v)}" y1="${axisY}" x2="${X(v)}" y2="${axisY + 5}" stroke="#000"/>`;

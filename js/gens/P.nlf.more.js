@@ -20,7 +20,11 @@ export default [
     const fig = plane({ ...w, curves: [{ f }] });
     if (d === "E") {
       // which is the vertex / y-intercept?
-      const ask = Number.isInteger(h) ? r.pick(["vertex", "yint"]) : "yint";
+      // only ask about a point that is inside the window and on a labeled horizontal gridline
+      const yl = w.ylab || 2 * (w.ystep || 1), onLab = (y) => y > w.ymin && y < w.ymax && Math.abs(y / yl - Math.round(y / yl)) < 1e-9;
+      const opts = [...(Number.isInteger(h) && onLab(vy) ? ["vertex"] : []), ...(onLab(c0) ? ["yint"] : [])];
+      if (!opts.length) return this.gen(r, d);
+      const ask = r.pick(opts);
       const right = ask === "vertex" ? `(${h}, ${vy})` : `(0, ${c0})`;
       const wrong = distract(right, [[`(${vy}, ${h})`, "swapped the coordinates"], [`(${p}, 0)`, "picked an x-intercept"], [`(${q}, 0)`, "picked the other x-intercept"],
         [ask === "vertex" ? `(0, ${c0})` : `(${h}, ${vy})`, ask === "vertex" ? "picked the y-intercept" : "picked the vertex"], [`(0, ${-c0})`, "misread the sign of the y-intercept"], [`(${-h}, ${vy})`, "misread the sign of the vertex's x-coordinate"],
@@ -31,9 +35,15 @@ export default [
     }
     if (d === "M") {
       const right = `f(x) = ${a === 1 ? "" : "-"}${fac(1, -p)}${fac(1, -q)}`;
-      const wf = (s, P, Q) => `f(x) = ${s === 1 ? "" : "-"}${fac(1, -P)}${fac(1, -Q)}`;
-      const wrong = distract(right, [[wf(a, -p, -q), "took the zeros' signs into the factors"], [wf(-a, p, q), "wrong direction of opening"], [wf(-a, -p, -q), "sign of the zeros and the opening both wrong"],
-        [wf(a, p, -q), "sign error on one zero"], [`f(x) = ${vform(a, -h, k)}`, "vertex x-coordinate sign error"], [`f(x) = ${a === 1 ? "" : "-"}${fac(1, -p)}${fac(1, -q - 1)}`, "misread one x-intercept"]], (z) => z);
+      const wf = (s, P, Q) => [`f(x) = ${s === 1 ? "" : "-"}${fac(1, -P)}${fac(1, -Q)}`, (x) => s * (x - P) * (x - Q)];
+      // equivalence is checked by evaluation: a candidate that equals f (or an earlier candidate) as a function is dropped
+      const same = (g1, g2) => [-3, -1, 0.5, 2, 4.5].every((x) => Math.abs(g1(x) - g2(x)) < 1e-9);
+      const pool = [[...wf(a, -p, -q), "took the zeros' signs into the factors"], [...wf(-a, p, q), "wrong direction of opening"], [...wf(-a, -p, -q), "sign of the zeros and the opening both wrong"],
+        [...wf(a, p, -q), "sign error on one zero"], [`f(x) = ${vform(a, -h, k)}`, (x) => a * (x + h) ** 2 + k, "vertex x-coordinate sign error"],
+        [...wf(a, p, q + 1), "misread one x-intercept"], [...wf(a, p - 1, q), "misread the other x-intercept"]];
+      const kept = [];
+      for (const [t, g, w] of pool) if (!same(g, f) && !kept.some(([, g2]) => same(g, g2))) kept.push([t, g, w]);
+      const wrong = kept.map(([t, , w]) => [t, w]);
       return { passage: fig, stem: `The graph of the quadratic function ${m("f")} is shown, where ${m("y = f(x)")}. Which equation could define ${m("f")}?`,
         ...mcq(m(right), wrong.map(([v, wh]) => [m(v), wh])), expl: `The graph crosses the ${m("x")}-axis at ${p} and ${q} and opens ${a > 0 ? "up" : "down"}, so ${m(right)} (check: ${m(`f(0) = ${c0}`)}).`,
         steps: ["Read the x-intercepts", "Write a factor (x - r) for each", "Use the opening direction for the sign"], value: m(right) };
@@ -43,7 +53,9 @@ export default [
     const ask = r.pick(["vertex", "zeros"]);
     if (ask === "vertex" || !Number.isInteger(h)) {
       const vx = h + s, vyy = vy + t;
-      const T = (x, y) => `(${Number.isInteger(x) ? x : ftex(fr(2 * x, 2))}, ${y})`;
+      // both coordinates as exact fractions (a half-integer vertex gives y in quarters): never mix 7/2 with -4.25
+      const fx = (v) => (Number.isInteger(v) ? String(v) : ftex(fr(Math.round(4 * v), 4)));
+      const T = (x, y) => `(${fx(x)}, ${fx(y)})`;
       const right = T(vx, vyy);
       const wrong = distract(right, [[T(h - s, vyy), "shifted the wrong way horizontally"], [T(vx, vy - t), "shifted the wrong way vertically"], [T(h - s, vy - t), "both shifts reversed"],
         [T(h, vy), "gave the vertex of f, not g"], [T(h + t, vy + s), "swapped the horizontal and vertical shifts"], [T(vx, vy), "forgot the vertical shift"], [T(h, vyy), "forgot the horizontal shift"],
@@ -62,10 +74,10 @@ export default [
 {
   id: "P.nlf.graph-exp", skill: "P.nlf", fmt: "mcq", diffs: ["M", "H"], tags: ["graph", "exponential"],
   gen(r, d) {
-    const a = r.pick([1, 2, 3, 4, 5]), b = r.pick([2, 3]), up = r.next() < 0.6;
+    const a = r.pick([1, 2, 3, 4, 5, 6, 8, 10]), b = r.pick([2, 2, 3, 4]), up = r.next() < 0.6;
     const base = up ? fr(b) : fr(1, b), f = (x) => a * (up ? b ** x : b ** -x);
     // grid step = a, so f(0) = a and f(+-1) = ab sit on labeled grid lines (readable, like the official figures)
-    const xm = 3, ystep = a, ymax = a * (b === 3 ? 10 : 5);
+    const xm = 3, ystep = a, ymax = a * (b === 2 ? 5 : b === 3 ? 10 : 17);
     const fig = plane({ xmin: -xm - 1, xmax: xm + 1, ymin: -ystep, ymax, ystep, ylab: ystep, xlab: 1, square: false, size: 300,
       curves: [{ f }], pts: [[0, a], [up ? 1 : -1, a * b]] });
     const bt = (f2) => (f2[1] === 1 ? `(${f2[0]})` : `\\left(\\frac{${f2[0]}}{${f2[1]}}\\right)`);
@@ -73,7 +85,7 @@ export default [
     if (d === "M") {
       const right = E(a, base);
       const wrong = distract(right, [[E(a, fr(base[1], base[0])), up ? "picked a decreasing function for an increasing graph" : "picked an increasing function for a decreasing graph"], [E(a * b, base), "used the point at x = 1 as the starting value"],
-        [`y = ${a}x^{${b}}`.replace(/^y = 1x/, "y = x"), "used a power function instead of an exponential"], [`y = ${b}(${a})^{x}`, "swapped the starting value and the base"], [`y = ${up ? "" : "-"}${b}x + ${a}`.replace("y = 1x", "y = x"), "used a line through the two marked points' trend"],
+        [`y = ${a}x^{${b}}`.replace(/^y = 1x/, "y = x"), "used a power function instead of an exponential"], [a === 1 ? null : `y = ${b}(${a})^{x}`, "swapped the starting value and the base"], [`y = ${up ? "" : "-"}${b}x + ${a}`.replace("y = 1x", "y = x"), "used a line through the two marked points' trend"],
         [E(a + 1, base), "misread the y-intercept"]], (z) => z);
       return { passage: fig, stem: `Which equation could represent the graph shown in the ${m("xy")}-plane?`,
         ...mcq(m(right), wrong.map(([v, wh]) => [m(v), wh])), expl: `The graph crosses the ${m("y")}-axis at ${a} and the value is multiplied by ${up ? b : `1/${b}`} for each increase of 1 in ${m("x")} (it passes through ${m(`(${up ? 1 : -1}, ${a * b})`)}). So ${m(right)}.`,
@@ -92,13 +104,13 @@ export default [
 {
   id: "P.nlf.exp-words", skill: "P.nlf", fmt: "mcq", diffs: ["E", "M", "H"], tags: ["exponential", "modeling", "word-problem"],
   gen(r, d) {
-    const A = r.pick([200, 500, 800, 1200, 2500, 4000, 6000]);
+    const A = r.pick([200, 300, 500, 800, 1200, 1500, 2500, 3000, 4000, 6000]), AN = num(A).replace(/,/g, "{,}");
     if (d === "E") {
-      const N = r.pick([5, 8, 10, 12, 20]), thing = r.pick(["the population of a town", "the number of trees in a park", "the number of users of an app"]);
-      const right = `f(t) = ${num(A)}(2)^{\\frac{t}{${N}}}`;
-      const wrong = distract(right, [[`f(t) = ${num(A)}(2)^{${N}t}`, "multiplied t by the doubling time"], [`f(t) = 2(${num(A)})^{\\frac{t}{${N}}}`, "swapped the starting value and the base"],
-        [`f(t) = ${num(A)}(${N})^{\\frac{t}{2}}`, "used the period as the base"], [`f(t) = ${num(A)} + 2^{\\frac{t}{${N}}}`, "added instead of multiplying"], [`f(t) = ${num(A)}(2)^{t}`, "doubled every year"], [`f(t) = ${num(A)}(0.5)^{\\frac{t}{${N}}}`, "used halving instead of doubling"]], (z) => z);
-      return { stem: `In ${r.pick([2000, 2005, 2010, 2015])}, ${thing} was ${num(A)}. It doubled every ${N} years after that. Which function ${m("f")} gives this quantity ${m("t")} years after that year?`,
+      const N = r.pick([5, 8, 10, 12, 20]), [thing, noun] = r.pick([["the population of a town", "the town's population"], ["the number of trees in a park", "the number of trees in the park"], ["the number of users of an app", "the number of users of the app"], ["the number of species of birds seen at a nature reserve", "the number of species seen"]]);
+      const right = `f(t) = ${AN}(2)^{\\frac{t}{${N}}}`;
+      const wrong = distract(right, [[`f(t) = ${AN}(2)^{${N}t}`, "multiplied t by the doubling time"], [`f(t) = 2(${AN})^{\\frac{t}{${N}}}`, "swapped the starting value and the base"],
+        [`f(t) = ${AN}(${N})^{\\frac{t}{2}}`, "used the period as the base"], [`f(t) = ${AN} + 2^{\\frac{t}{${N}}}`, "added instead of multiplying"], [`f(t) = ${AN}(2)^{t}`, "doubled every year"], [`f(t) = ${AN}(0.5)^{\\frac{t}{${N}}}`, "used halving instead of doubling"]], (z) => z);
+      return { stem: `In ${r.pick([2000, 2005, 2010, 2015])}, ${thing} was ${num(A)}. It doubled every ${N} years after that. Which function ${m("f")} gives ${noun} ${m("t")} years after that year?`,
         ...mcq(m(right), wrong.map(([v, w]) => [m(v), w])), expl: `Start ${num(A)}, multiply by 2 each time ${m("t")} increases by ${N}: exponent ${m(`\\frac{t}{${N}}`)}.`,
         steps: ["Starting value is the coefficient", "Base 2 for doubling", "Exponent = t divided by the doubling time"], value: m(right) };
     }
@@ -106,29 +118,35 @@ export default [
       // "increased by P% of the previous hour" (P can be > 100) or "declined p% per year"
       if (r.next() < 0.5) {
         const P = r.pick([40, 60, 90, 150, 190, 210]), base = ((100 + P) / 100).toFixed(2).replace(/0$/, "").replace(/\.0$/, "");
-        const right = `B(h) = ${num(A)}(${base})^{h}`;
-        const wrong = distract(right, [[`B(h) = ${num(A)}(${(P / 100).toFixed(2).replace(/0$/, "").replace(/\.0$/, "")})^{h}`, "used the percent increase as the growth factor"], [`B(h) = ${num(A)}(${P})^{h}`, "used the percent as a whole number"],
-          [`B(h) = ${num(A)}(1 + ${P})^{h}`, "added the percent without converting to a decimal"], [`B(h) = ${num(A)} + ${P / 100}h`.replace(/\.?0+h$/, "h"), "treated the growth as linear"], [`B(h) = ${num(A)}(${base})h`, "multiplied by h instead of raising to the power h"],
-          [`B(h) = ${num(A)}(${((100 - P) / 100).toFixed(2)})^{h}`.replace("(-", "(-"), "subtracted the percent"]].filter(([v]) => !/\(-/.test(v)), (z) => z);
-        return { stem: `A biologist started with ${num(A)} bacteria in a dish. Each hour, the number of bacteria increased by ${P}% of the number in the dish the previous hour. Which function gives the number of bacteria ${m("h")} hours after the start?`,
+        const right = `B(h) = ${AN}(${base})^{h}`;
+        const wrong = distract(right, [[`B(h) = ${AN}(${(P / 100).toFixed(2).replace(/0$/, "").replace(/\.0$/, "")})^{h}`, "used the percent increase as the growth factor"], [`B(h) = ${AN}(${P})^{h}`, "used the percent as a whole number"],
+          [`B(h) = ${AN}(1 + ${P})^{h}`, "added the percent without converting to a decimal"], [`B(h) = ${AN} + ${P / 100}h`.replace(/\.?0+h$/, "h"), "treated the growth as linear"], [`B(h) = ${AN}(${base})h`, "multiplied by h instead of raising to the power h"],
+          [`B(h) = ${AN}(${((100 - P) / 100).toFixed(2)})^{h}`.replace("(-", "(-"), "subtracted the percent"]].filter(([v]) => !/\(-/.test(v)), (z) => z);
+        const stem = r.pick([
+          `A biologist started with ${num(A)} bacteria in a dish. Each hour, the number of bacteria increased by ${P}% of the number in the dish the previous hour. Which function gives the number of bacteria ${m("h")} hours after the start?`,
+          `A new online video had ${num(A)} views at the end of its first hour. In each hour after that, the number of views grew by ${P}% compared with the end of the previous hour. Which function ${m("B")} gives the number of views ${m("h")} hours after the end of the first hour?`,
+          `A pond had ${num(A)} lily pads when a gardener first counted them. Each week during the summer, the number of lily pads increased by ${P}% compared with one week earlier. Which function ${m("B")} models the number of lily pads ${m("h")} weeks after the first count?`,
+        ]);
+        return { stem,
           ...mcq(m(right), wrong.map(([v, w]) => [m(v), w])), expl: `Increasing by ${P}% means multiplying by ${m(`1 + ${P / 100} = ${base}`)} each hour: ${m(right)}.`,
           steps: ["Convert the percent to a decimal", "Growth factor = 1 + rate", "Raise it to the number of periods"], value: m(right) };
       }
       const p = r.pick([4, 6, 8, 12, 15, 20, 25]), base = ((100 - p) / 100).toFixed(2);
-      const right = `V(t) = ${num(A)}(${base})^{t}`;
-      const wrong = distract(right, [[`V(t) = ${num(A)}(${(p / 100).toFixed(2)})^{t}`, "used the percent lost as the factor"], [`V(t) = ${num(A)}(${((100 + p) / 100).toFixed(2)})^{t}`, "used growth instead of decay"],
-        [`V(t) = ${num(A)} - ${p}t`, "treated the decline as linear"], [`V(t) = ${num(A)}(1 - ${p})^{t}`, "forgot to convert the percent"], [`V(t) = ${num(A)}(${base})t`, "multiplied by t instead of raising to the power"], [`V(t) = ${num(A)} - ${(A * p) / 100}t`, "linear decrease by the first year's loss"]], (z) => z);
+      const right = `V(t) = ${AN}(${base})^{t}`;
+      const wrong = distract(right, [[`V(t) = ${AN}(${(p / 100).toFixed(2)})^{t}`, "used the percent lost as the factor"], [`V(t) = ${AN}(${((100 + p) / 100).toFixed(2)})^{t}`, "used growth instead of decay"],
+        [`V(t) = ${AN} - ${p}t`, "treated the decline as linear"], [`V(t) = ${AN}(1 - ${p})^{t}`, "forgot to convert the percent"], [`V(t) = ${AN}(${base})t`, "multiplied by t instead of raising to the power"], [`V(t) = ${AN} - ${(A * p) / 100}t`, "linear decrease by the first year's loss"]], (z) => z);
       return { stem: `The value of a machine was ${money(A)} when it was bought. Its value declined by ${p}% per year after that. Which function gives the value, in dollars, of the machine ${m("t")} years after it was bought?`,
         ...mcq(m(right), wrong.map(([v, w]) => [m(v), w])), expl: `Losing ${p}% keeps ${100 - p}% each year: factor ${base}. So ${m(right)}.`,
         steps: ["Decay factor = 1 - rate", "Raise it to the number of years"], value: m(right) };
     }
     // H: period conversion. f(t) = A(b)^t per year; rewrite in quarter-years (q quarters): A(b^{1/4})^q ; or per month t/12
     const b = r.pick(["1.08", "1.12", "1.2", "0.9", "1.16"]), unit = r.pick([["quarter", 4], ["month", 12]]);
-    const right = `f(q) = ${num(A)}(${b})^{\\frac{q}{${unit[1]}}}`;
-    const wrong = distract(right, [[`f(q) = ${num(A)}(${b})^{${unit[1]}q}`, "multiplied by the number of periods instead of dividing"], [`f(q) = ${num(A)}(${b})^{q}`, "kept the yearly exponent"],
-      [`f(q) = ${num(A)}\\left(\\frac{${b}}{${unit[1]}}\\right)^{q}`, "divided the factor instead of the exponent"], [`f(q) = \\frac{${num(A)}}{${unit[1]}}(${b})^{q}`, "divided the starting value"],
-      [`f(q) = ${num(A)}(${b})^{q - ${unit[1]}}`, "subtracted the periods"], [`f(q) = ${unit[1]}(${num(A)})(${b})^{q}`, "multiplied the starting value"]], (z) => z);
-    return { stem: `The function ${m(`f(t) = ${num(A)}(${b})^{t}`)} models a quantity ${m("t")} years after it was first measured. Which function models the same quantity ${m("q")} ${unit[0]}s after it was first measured?`,
+    const AT = num(A).replace(/,/g, "{,}");   // thousands comma without TeX's list spacing
+    const right = `g(q) = ${AT}(${b})^{\\frac{q}{${unit[1]}}}`;
+    const wrong = distract(right, [[`g(q) = ${AT}(${b})^{${unit[1]}q}`, "multiplied by the number of periods instead of dividing"], [`g(q) = ${AT}(${b})^{q}`, "kept the yearly exponent"],
+      [`g(q) = ${AT}\\left(\\frac{${b}}{${unit[1]}}\\right)^{q}`, "divided the factor instead of the exponent"], [`g(q) = \\frac{${AT}}{${unit[1]}}(${b})^{q}`, "divided the starting value"],
+      [`g(q) = ${AT}(${b})^{q - ${unit[1]}}`, "subtracted the periods"], [`g(q) = ${unit[1]}(${AT})(${b})^{q}`, "multiplied the starting value"]], (z) => z);
+    return { stem: `The function ${m(`f(t) = ${AT}(${b})^{t}`)} models a quantity ${m("t")} years after it was first measured. Which function ${m("g")} models the same quantity ${m("q")} ${unit[0]}s after it was first measured?`,
       ...mcq(m(right), wrong.map(([v, w]) => [m(v), w])), expl: `${m("q")} ${unit[0]}s is ${m(`\\frac{q}{${unit[1]}}`)} years, so substitute ${m(`t = \\frac{q}{${unit[1]}}`)}: ${m(right)}.`,
       steps: ["Write years in terms of the new unit", "Substitute into the exponent"], value: m(right) };
   },
@@ -156,7 +174,7 @@ export default [
     const fn = S.speed ? `${S.f}(s)` : `${S.f}(${S.v})`;
     const desc = S.speed ? `The function ${m(S.f)} gives the stopping distance, in feet, of a car moving at ${m("s")} miles per hour.` : S.units ? `The function ${m(S.f)} gives the total cost, in dollars, to produce ${m("n")} units of a product.` : `The function ${m(S.f)} gives the number of birds in a wildlife area ${m("t")} years after 2010.`;
     void fn;
-    return { stem: `${desc}${model} What is the best interpretation of the statement ${m(`${S.f}(${a}) = ${b}`)} in this context?`,
+    return { stem: `${desc}${model} What does ${m(`${S.f}(${a}) = ${b}`)} tell you in this situation?`,
       ...mcq(right, distract(right, wrong, (z) => z)), expl: `${m(`${S.f}(${a}) = ${b}`)} means the input is ${a} and the output is ${b}. ${right}`,
       steps: ["Identify the input (inside the parentheses)", "Identify the output (the value)", "Translate both with units"], value: right };
   },
@@ -186,7 +204,7 @@ export default [
     if (kind === "negexp") {
       // f(x) = -a^x + b passes through (0, y0) and (1, y1): find a + b  (a>1)
       const a = r.int(2, 9), b = r.int(5, 40), y0 = -1 + b, y1 = -a + b;
-      return { stem: `The function ${m("f")} is defined by ${m("f(x) = -a^{x} + b")}, where ${m("a")} and ${m("b")} are positive constants. The graph of ${m("y = f(x)")} passes through the points ${m(`(0, ${y0})`)} and ${m(`(1, ${y1})`)}. What is the value of ${m("a + b")}?`,
+      return { stem: `Let ${m("f(x) = -a^{x} + b")} for some positive constants ${m("a")} and ${m("b")}. The points ${m(`(0, ${y0})`)} and ${m(`(1, ${y1})`)} are on the graph of ${m("y = f(x)")}. Find ${m("a + b")}.`,
         accepted: [String(a + b)], value: a + b, expl: `${m(`f(0) = -1 + b = ${y0}`)}, so ${m(`b = ${b}`)}. ${m(`f(1) = -a + ${b} = ${y1}`)}, so ${m(`a = ${a}`)}. Sum ${a + b}.`,
         steps: ["Use a^0 = 1 at x = 0 to find b", "Use x = 1 to find a", "Add"] };
     }
@@ -213,7 +231,7 @@ export default [
       return wa && wb ? "read both signs backwards" : wa ? "matched an increasing graph to a negative coefficient (or the reverse)" : "took the sign of b from the starting x-value instead of its opposite";
     };
     const wrong = combos.filter((t) => t !== right).map((t) => [t, why(t)]);
-    wrong.push([`a = ${start} \\text{ and } b = ${Math.abs(a)}`, "used the starting point as the coefficients"], [`${aNeg ? "a > 0" : "a < 0"} \\text{ and } b = 0`, "assumed the graph starts at the origin"]);
+    wrong.push([`${aNeg ? "a < 0" : "a > 0"} \\text{ and } b = ${start}`, "took b equal to the starting x-value instead of its opposite"], [`${aNeg ? "a > 0" : "a < 0"} \\text{ and } b = 0`, "assumed the graph starts at the origin"]);
     return { stem: `The function ${m("f")} is defined by ${m("f(x) = a\\sqrt{x + b}")}, where ${m("a")} and ${m("b")} are constants. The graph of ${m("y = f(x)")} in the ${m("xy")}-plane starts at the point ${m(startTxt)} and is ${dir} for all ${m(`x > ${start}`)}. Which of the following must be true?`,
       ...mcq(m(right), distract(right, wrong, (z) => z).map(([v, w]) => [m(v), w])),
       expl: `The graph starts where ${m("x + b = 0")}, so ${m(`x = -b = ${start}`)} and ${m(`b = ${b}`)}. A square root increases, so ${dir} means ${m(aNeg ? "a < 0" : "a > 0")}.`,

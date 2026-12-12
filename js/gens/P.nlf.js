@@ -5,6 +5,7 @@ import { m, distract, mcq, money, num } from "./lib.js";
 import { poly, fac, pmul, sg } from "./alg.js";
 import more from "./P.nlf.more.js";
 import { P_NLF } from "./gaps3-hp.js";
+import { P4_NLF } from "./gaps4-p.js";
 import { NLF as GAPS2C } from "./gaps2-c.js";   // coverage gaps batch 2c
 
 export default [
@@ -28,7 +29,7 @@ export default [
     const h = r.nonzero(-8, 8), k = r.int(-20, 20), a = r.pick([1, 2, 3, -1, -2]);
     if (d === "M") {
       const what = a > 0 ? "minimum" : "maximum";
-      return { stem: `The function ${m("g")} is defined by ${m(`g(x) = ${a === 1 ? "" : a === -1 ? "-" : a}(x ${sg(-h)})^{2} ${sg(k)}`)}. What is the ${what} value of ${m("g(x)")}?`,
+      return { stem: `The function ${m("g")} is defined by ${m(`g(x) = ${a === 1 ? "" : a === -1 ? "-" : a}(x ${sg(-h)})^{2}${k ? " " + sg(k) : ""}`)}. What is the ${what} value of ${m("g(x)")}?`,
         accepted: [String(k)], value: k, expl: `In vertex form ${m("a(x - h)^{2} + k")} the vertex is ${m(`(${h}, ${k})`)}; since ${m(`a ${a > 0 ? ">" : "<"} 0`)}, ${k} is the ${what}.`,
         steps: ["Read the vertex from vertex form", "Use the sign of a to decide min or max"] };
     }
@@ -51,7 +52,10 @@ export default [
 {
   id: "P.nlf.intercepts", skill: "P.nlf", fmt: "mcq", diffs: ["E", "M", "H"], tags: ["zeros", "factored-form"],
   gen(r, d) {
-    const p = r.nonzero(-9, 9); let q = r.nonzero(-9, 9); if (q === p) q = -p || 4;
+    // q = -p would make the "signs flipped" trap the same pair of points in the other order (a second correct choice)
+    let p = r.nonzero(-9, 9), q = r.nonzero(-9, 9);
+    if (q === p || q === -p) return this.gen(r, d);
+    if (p > q) [p, q] = [q, p];
     const a = d === "E" ? 1 : r.pick([2, 3, -1]);
     const form = d === "H" ? poly(pmul([a, -a * p], [1, -q])) : `${a === 1 ? "" : a === -1 ? "-" : a}${fac(1, -p)}${fac(1, -q)}`;
     const right = `(${p}, 0) \\text{ and } (${q}, 0)`;
@@ -68,23 +72,23 @@ export default [
 {
   id: "P.nlf.exp-model", skill: "P.nlf", fmt: "mcq", diffs: ["E", "M", "H"], tags: ["exponential", "interpretation"],
   gen(r, d) {
-    const grow = r.next() < 0.5, pct = r.pick([2, 4, 5, 8, 10, 12, 15, 20, 25]), A = r.pick([120, 250, 400, 800, 1500, 3000]);
+    const grow = r.next() < 0.5, pct = r.pick([2, 4, 5, 8, 10, 12, 15, 20, 25]), A = r.pick([120, 150, 200, 250, 300, 400, 500, 600, 800, 1200, 1500, 2000, 2500, 3000, 4500]);
     const base = grow ? (100 + pct) / 100 : (100 - pct) / 100, bs = base.toFixed(2).replace(/0$/, "");
-    const thing = grow ? r.pick(["the number of bacteria in a sample", "the number of members of a club", "the number of visitors to a website"]) : r.pick(["the amount, in milligrams, of a medicine in the body", "the value, in dollars, of a laptop", "the number of fish in a pond"]);
-    const unit = r.pick(["year", "hour", "week"]);
-    const model = `f(t) = ${num(A)}(${bs})^{t}`;
+    const [thing, unit, after] = grow ? r.pick([["the number of bacteria in a sample", "hour", "after the sample was first counted"], ["the number of members of a club", "year", "after the club was founded"], ["the number of visitors to a website", "week", "after the website launched"], ["the number of rabbits on an island", "year", "after the rabbits were first counted"]])
+      : r.pick([["the amount, in milligrams, of a medicine in a patient's body", "hour", "after the dose was taken"], ["the value, in dollars, of a laptop", "year", "after it was bought"], ["the number of fish in a pond", "year", "after a survey of the pond began"], ["the mass, in grams, of a radioactive sample", "day", "after it was first measured"]]);
+    const model = `f(t) = ${num(A).replace(",", "{,}")}(${bs})^{t}`;
     if (d === "E") {
       const right = String(A);
       const wrong = [[bs, "picked the base"], [String(pct), "picked the percent"], [String(Math.round(A * base)), "computed the value after one period"], [String(A * pct / 100), "computed one period's change instead of the starting value"], ["0", "thought anything times 0 is 0 (exponent 0)"], ["1", "computed only the power (base^0 = 1)"]];
-      return { stem: `The function ${m(model)} models ${thing} ${m("t")} ${unit}s after the start of a study. What is the value at the start of the study (${m("t = 0")})?`,
-        ...mcq(m(num(A)), distract(String(A), wrong, (z) => z).map(([v, w]) => [m(v), w])), expl: `At ${m("t = 0")}, ${m(`(${bs})^{0} = 1`)}, so the value is ${num(A)}.`, steps: ["Substitute t = 0", "Anything to the 0 power is 1"], value: A };
+      return { stem: `The function ${m(model)} models ${thing} ${m("t")} ${unit}s ${after}. According to the model, what is this value when ${m("t = 0")}?`,
+        ...mcq(m(num(A).replace(",", "{,}")), distract(String(A), wrong, (z) => z).map(([v, w]) => [m(num(+v).replace(",", "{,}")), w])), expl: `At ${m("t = 0")}, ${m(`(${bs})^{0} = 1`)}, so the value is ${num(A)}.`, steps: ["Substitute t = 0", "Anything to the 0 power is 1"], value: A };
     }
     if (d === "M") {
       const right = `${grow ? "Increases" : "Decreases"} by ${pct}% each ${unit}`;
       const wrong = [[`${grow ? "Increases" : "Decreases"} by ${Math.round(base * 100)}% each ${unit}`, "read the base as the percent change"],
         [`${grow ? "Decreases" : "Increases"} by ${pct}% each ${unit}`, "direction of change"], [`${grow ? "Increases" : "Decreases"} by ${pct} each ${unit}`, "treated it as linear change"],
         [`${grow ? "Increases" : "Decreases"} by ${num(A * pct / 100)} each ${unit}`, "treated the first period's change as constant (linear)"], [`${grow ? "Increases" : "Decreases"} by ${bs}% each ${unit}`, "read the base itself as a percent"], [`${grow ? "Increases" : "Decreases"} by ${pct}% in total`, "ignored the exponent t"]];
-      return { stem: `The function ${m(model)} models ${thing} ${m("t")} ${unit}s after the start of a study. Which statement best describes how the quantity changes?`,
+      return { stem: `The function ${m(model)} models ${thing} ${m("t")} ${unit}s ${after}. Which statement best describes how the quantity changes?`,
         ...mcq(right, distract(right, wrong, (z) => z)), expl: `The base ${bs} is ${grow ? "1 + " : "1 - "}${(pct / 100).toFixed(2).replace(/0$/, "")}, so the quantity ${grow ? "grows" : "shrinks"} by ${pct}% per ${unit}.`,
         steps: ["Compare the base with 1", "Base - 1 is the percent change per period"], value: right };
     }
@@ -95,7 +99,7 @@ export default [
       [`${grow ? "Increases" : "Decreases"} by ${pct * k}% every ${k} ${unit}s`, "multiplied the percent by k"],
       [`${grow ? "Increases" : "Decreases"} by ${Math.round(pct / k * 10) / 10}% each ${unit}`, "divided the percent evenly (that's linear, not exponential)"],
       [`${grow ? "Decreases" : "Increases"} by ${pct}% every ${k} ${unit}s`, "direction of change"], [`${grow ? "Increases" : "Decreases"} by ${Math.round(base * 100)}% every ${k} ${unit}s`, "read the base as the percent change"], [`${grow ? "Increases" : "Decreases"} by ${pct}% every ${unit} for the first ${k} ${unit}s`, "read the exponent t/k as a time limit"]];
-    return { stem: `The function ${m(`f(t) = ${num(A)}(${bs})^{\\frac{t}{${k}}}`)} models ${thing} ${m("t")} ${unit}s after the start of a study. Which statement is true?`,
+    return { stem: `The function ${m(`f(t) = ${num(A).replace(",", "{,}")}(${bs})^{\\frac{t}{${k}}}`)} models ${thing} ${m("t")} ${unit}s ${after}. Which statement is true?`,
       ...mcq(right, distract(right, wrong, (z) => z)), expl: `The exponent ${m(`\\frac{t}{${k}}`)} increases by 1 each time ${m("t")} increases by ${k}, so the ${pct}% change happens every ${k} ${unit}s.`,
       steps: ["Find how much t must grow for the exponent to grow by 1", "Read the percent change from the base"], value: right };
   },
@@ -103,10 +107,14 @@ export default [
 {
   id: "P.nlf.exp-spr", skill: "P.nlf", fmt: "spr", diffs: ["M", "H"], tags: ["exponential", "evaluate"],
   gen(r, d) {
-    const A = r.pick([2, 3, 5, 10, 25, 50, 100]), b = r.pick([2, 3]), t = r.int(2, d === "H" ? 4 : 3);
+    const A = r.pick([2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20, 25, 50, 100]), b = r.pick([2, 3, 4, 5]), t = r.int(2, d === "H" ? 4 : 3);
     const v = A * b ** t;
-    if (d === "M") return { stem: `${m(`f(x) = ${A}(${b})^{x}`)}<br>What is the value of ${m(`f(${t})`)}?`, accepted: [String(v)], value: v,
-      expl: `${m(`${A} \\cdot ${b}^{${t}} = ${A} \\cdot ${b ** t} = ${v}`)}.`, steps: ["Evaluate the power first", "Multiply by the initial value"] };
+    if (String(v).length > 5) return this.gen(r, d);   // SPR answers fit 5 characters
+    if (d === "M") {
+      const fn = r.pick(["f", "g", "h", "p"]), x = r.pick(["x", "t", "n"]);
+      return { stem: `${m(`${fn}(${x}) = ${A}(${b})^{${x}}`)}<br>${r.pick(["What is the value of", "For the function defined above, what is"])} ${m(`${fn}(${t})`)}?`, accepted: [String(v)], value: v,
+        expl: `${m(`${A} \\cdot ${b}^{${t}} = ${A} \\cdot ${b ** t} = ${v}`)}.`, steps: ["Evaluate the power first", "Multiply by the initial value"] };
+    }
     // H: f(x) = a*b^x with f(0) and f(1) given; find f(t)
     return { stem: `For the exponential function ${m("f")}, ${m(`f(0) = ${A}`)} and ${m(`f(1) = ${A * b}`)}. If ${m("f(x) = ab^{x}")}, where ${m("a")} and ${m("b")} are constants, what is the value of ${m(`f(${t})`)}?`,
       accepted: [String(v)], value: v, expl: `${m(`a = f(0) = ${A}`)}; ${m(`b = \\frac{f(1)}{f(0)} = ${b}`)}; ${m(`f(${t}) = ${A}(${b})^{${t}} = ${v}`)}.`,
@@ -133,4 +141,5 @@ export default [
 ...more,
 ...GAPS2C,
 ...P_NLF,
+...P4_NLF,
 ];

@@ -6,6 +6,8 @@
 //  H: completing the square for center/radius, radius-scaled circle equation, interior points, sector area
 import { fr, ftex, fstr, m, num, distract, mcq } from "./lib.js";
 import { svg, NOTE, circ, seg, dot, text, piTex } from "./geo.js";
+import { S4_CIRC } from "./gaps4-s.js";
+const sgn = (v) => (v < 0 ? `- ${-v}` : `+ ${v}`);   // "13 - 8", never "13 - (8)"
 import { CIRC } from "./S.gaps.js";   // coverage-gap templates
 import { CIRC2 } from "./gaps2-c.js";   // coverage gaps batch 2c (tangents)
 
@@ -70,7 +72,7 @@ export default [
     if (kind === "arcs") {
       const n = r.pick([3, 4, 5, 6, 8, 9, 10, 12]), minor = r.int(3, 40), major = minor * (n - 1), tot = minor * n;
       const wrong = distract(tot, [[major, "gave the major arc"], [major - minor, "subtracted the arcs"], [minor * 2, "doubled the minor arc"], [Math.round(tot / 2), "halved the total"], [tot + minor, "counted the minor arc twice"], [minor, "gave the minor arc"], [major * 2, "doubled the major arc"]]);
-      return { stem: `Points ${m("M")}, ${m("N")}, and ${m("P")} lie on a circle. Minor arc ${m("MN")} has a length of ${m(minor)} ${u}, and major arc ${m("MPN")} has a length of ${m(num(major))} ${u}. What is the circumference, in ${u}, of the circle?`,
+      return { stem: `Points ${m("M")} and ${m("N")} split a circle into two arcs: the shorter arc is ${m(minor)} ${u} long and the longer arc is ${m(num(major))} ${u} long. Find the circumference of the circle, in ${u}.`,
         ...mcq(m(num(tot)), wrong.map(([v, w]) => [m(num(v)), w])),
         expl: `The minor arc and the major arc together make the whole circle: ${m(`${minor} + ${major} = ${tot}`)}.`, steps: ["Minor arc + major arc = whole circle", "Add"], value: tot };
     }
@@ -153,7 +155,7 @@ export default [
     const h = r.nonzero(-12, 12), k = r.nonzero(-12, 12), rad = r.int(2, 13);
     if (d === "E") {
       const wrong = distract(rad, [[rad * rad, "gave r squared instead of r"], [rad * rad / 2, "halved r squared"], [2 * rad, "gave the diameter"], [Math.abs(h), "used a coordinate of the center"], [Math.abs(k), "used a coordinate of the center"], [rad + 1, "arithmetic slip"], [rad + 3, "arithmetic slip"], [rad + 5, "arithmetic slip"], [Math.abs(h) + Math.abs(k), "added the center coordinates"], [Math.round(Math.sqrt(rad)) === Math.sqrt(rad) ? Math.sqrt(rad) : null, "took the square root twice"], [Math.abs(h - k) || null, "subtracted the center coordinates"], [rad * rad * 2, "doubled r squared"], [4 * rad, "doubled the diameter"], [rad * rad - Math.abs(h), "subtracted a center coordinate from r squared"]].filter(([v]) => v == null || v > 0));
-      return { stem: `${m(circEq(h, k, rad * rad))}<br>The graph of the given equation in the ${m("xy")}-plane is a circle. What is the length of the radius of this circle?`,
+      return { stem: `${m(circEq(h, k, rad * rad))}<br>This equation's graph in the ${m("xy")}-plane is a circle. How long is its radius?`,
         ...mcq(m(rad), wrong.map(([v, w]) => [m(v), w])),
         expl: `In ${m("(x - h)^2 + (y - k)^2 = r^2")}, ${m(`r^2 = ${rad * rad}`)}, so ${m(`r = ${rad}`)}.`,
         steps: ["Match the equation to (x − h)² + (y − k)² = r²", "Take the square root of the right side"], value: rad };
@@ -168,7 +170,7 @@ export default [
           [m(circEq(px, py, R2)), "swapped the center and the point"], [m(circEq(-h, -k, Math.sqrt(R2))), "sign error and used r instead of r squared"], [m(circEq(h, k, a + b)), "added the coordinate differences instead of using the distance formula"], [m(circEq(h, k, (a + b) ** 2)), "squared the sum of the differences"], [m(circEq(px, py, Math.sqrt(R2))), "used the point as the center and r instead of r squared"]]);
         return { stem: `A circle in the ${m("xy")}-plane has its center at ${m(`(${h}, ${k})`)}, and the point ${m(`(${px}, ${py})`)} lies on the circle. Which equation represents this circle?`,
           ...mcq(right, wrong),
-          expl: `${m(`r^2 = (${px} - (${h}))^2 + (${py} - (${k}))^2 = ${a * a} + ${b * b} = ${R2}`)}. So ${right}.`,
+          expl: `${m(`r^2 = (${px}${h === 0 ? "" : " " + sgn(-h)})^2 + (${py}${k === 0 ? "" : " " + sgn(-k)})^2 = ${a * a} + ${b * b} = ${R2}`)}. So ${right}.`,
           steps: ["Find r² with the distance formula", "Write (x − h)² + (y − k)² = r²"], value: right };
       }
       if (kind === "translate") {
@@ -188,7 +190,7 @@ export default [
       }
       const right = m(`(${h}, ${k})`);
       const wrong = distract(right, [[m(`(${-h}, ${-k})`), "took the signs as written in the equation"], [m(`(${k}, ${h})`), "swapped x and y"], [m(`(${h}, ${-k})`), "sign error on y"], [m(`(${-h}, ${k})`), "sign error on x"], [m(`(${-k}, ${-h})`), "swapped x and y and took the signs as written"], [m(`(${h}, ${rad})`), "read the radius as a coordinate"], [m(`(${rad}, ${rad})`), "gave the radius for both coordinates"]]);
-      return { stem: `${m(circEq(h, k, rad * rad))}<br>The graph of the given equation is a circle in the ${m("xy")}-plane. What are the coordinates of the center of the circle?`,
+      return { stem: `${m(circEq(h, k, rad * rad))}<br>When graphed in the ${m("xy")}-plane, this equation gives a circle. Where is the circle's center?`,
         ...mcq(right, wrong), expl: `${m("(x - h)^2 + (y - k)^2 = r^2")} has center ${m("(h, k)")}: here ${right}.`,
         steps: ["Rewrite each square as (x − h)² and (y − k)²", "Read h and k with the correct signs"], value: right };
     }
@@ -209,13 +211,13 @@ export default [
       const right = m(circEq(h, k, R2));
       const wrong = distract(right, [[m(circEq(h, k, f * R1 * R1)), "multiplied r squared by the factor instead of its square"], [m(circEq(f * h, f * k, R1 * R1)), "multiplied the center coordinates by the factor"],
         [m(circEq(f * h, f * k, f * R1 * R1)), "scaled the center and multiplied r squared by the factor"], [m(circEq(h, k, R1 * R1 + f)), "added the factor to r squared"]]);
-      return { stem: `In the ${m("xy")}-plane, circle M is the graph of the equation ${m(circEq(h, k, R1 * R1))}. Circle P has the same center as circle M, but its radius is ${f === 2 ? "twice" : "three times"} the radius of circle M. Which equation represents circle P?`,
+      return { stem: `Circle M in the ${m("xy")}-plane has equation ${m(circEq(h, k, R1 * R1))}. Circle P shares its center with circle M and has a radius ${f === 2 ? "2 times" : "3 times"} as long. Which equation describes circle P?`,
         ...mcq(right, wrong), expl: `Circle M has radius ${m(R1)}, so circle P has radius ${m(f * R1)} and ${m(`r^2 = ${R2}`)}; the center stays ${m(`(${h}, ${k})`)}.`,
         steps: ["Read the center and radius of circle M", `Multiply the radius (not r²) by ${f}`, "Square the new radius"], value: right };
     }
     if (hk < 0.72) {
       const D = -2 * h, E = -2 * k, F = h * h + k * k - rad * rad;
-      const stem = `${m(`x^2 + y^2${term(D, "x")}${term(E, "y")}${F === 0 ? "" : ` ${F < 0 ? "-" : "+"} ${Math.abs(F)}`} = 0`)}<br>The graph of the given equation in the ${m("xy")}-plane is a circle. What is the radius of the circle?`;
+      const stem = `${m(`x^2 + y^2${term(D, "x")}${term(E, "y")}${F === 0 ? "" : ` ${F < 0 ? "-" : "+"} ${Math.abs(F)}`} = 0`)}<br>This equation's graph in the ${m("xy")}-plane is a circle. Find the circle's radius.`;
       const wrong = distract(rad, [[rad * rad, "gave r squared"], [Math.sqrt(Math.abs(F)), "used the constant term as r squared"], [Math.sqrt(h * h + k * k + F), "added the constant instead of subtracting it"],
         [Math.abs(F), "used the constant term"], [Math.sqrt(D * D + E * E - F), "added the coefficients' squares without halving"], [2 * rad, "gave the diameter"], [Math.abs(h), "gave a coordinate of the center"], [Math.abs(k), "gave a coordinate of the center"], [Math.abs(D), "used the x-coefficient without halving"], [h * h + k * k, "added the completed squares and stopped"], [Math.abs(h) + Math.abs(k), "added the center coordinates"], [Math.abs(D) + Math.abs(E), "added the x- and y-coefficients"], [2 * rad * rad, "doubled r squared"], [rad * rad - Math.abs(F), "subtracted the constant from r squared"], [h * h + k * k + F, "added the constant and forgot the square root"], [Math.abs(h * k), "multiplied the center coordinates"], [4 * rad, "doubled the diameter"], [rad * rad + h * h + k * k, "added r squared to the completed squares"], [rad + 1, "arithmetic slip completing the square"], [rad + 2, "arithmetic slip"], [rad + 3, "arithmetic slip"]].filter(([v]) => Number.isInteger(v) && v > 0));
       return { stem, ...mcq(m(rad), wrong.map(([v, w]) => [m(v), w])),
@@ -232,7 +234,7 @@ export default [
     const P = (p) => m(`(${h + p[0]}, ${k + p[1]})`);
     const right = P(o);
     const wrongs = pts.map((p) => [P(p), `this point is inside: its squared distance from the center is ${p[0] * p[0] + p[1] * p[1]}, less than ${R * R}`]);
-    return { stem: `A circle in the ${m("xy")}-plane has equation ${m(circEq(h, k, R * R))}. Which of the following points does NOT lie in the interior of the circle?`,
+    return { stem: `The equation ${m(circEq(h, k, R * R))} describes a circle in the ${m("xy")}-plane. Which of these points is NOT inside the circle?`,
       ...mcq(right, distract(right, wrongs)),
       expl: `A point is inside when ${m(`(x - h)^2 + (y - k)^2 < ${R * R}`)}. For ${right}: ${m(`${o[0]}^2 + ${o[1]}^2 = ${o[0] * o[0] + o[1] * o[1]}`)} ${m("\\ge")} ${m(R * R)}, so it is not inside.`,
       steps: ["Find each point's squared distance from the center", `Compare with ${m(`r^2 = ${R * R}`)}`], value: right };
@@ -250,16 +252,16 @@ export default [
     if (d === "M") {
       if (r.next() < 0.5) {
         // point (h + a, c) on circle, c > k
-        const h = r.int(-9, 9), k = r.int(-9, 9), [a, b] = r.pick([[3, 4], [4, 3], [5, 12], [12, 5], [6, 8], [8, 6], [0, 5], [0, 7]]);
+        const h = r.int(-9, 9), k = r.int(-9, 9), [a, b] = r.pick([[3, 4], [4, 3], [5, 12], [12, 5], [6, 8], [8, 6], [9, 12], [12, 9], [8, 15], [15, 8]]);   // a = 0 put the point straight above the center (trivial)
         const sx = r.pick([1, -1]), c = k + b, R2 = a * a + b * b, x0 = h + sx * a;
         return { stem: `In the ${m("xy")}-plane, the graph of ${m(circEq(h, k, R2))} is a circle. The point ${m(`(${x0}, c)`)}, where ${m("c")} is a constant, lies on the circle. If ${m(`c > ${k}`)}, what is the value of ${m("c")}?`,
           accepted: [String(c)], value: c,
-          expl: `${m(`(${x0} - (${h}))^2 = ${a * a}`)}, so ${m(sq("c", k) + ` = ${R2} - ${a * a} = ${b * b}`)} and ${m(`c = ${k} \\pm ${b}`)}. Since ${m(`c > ${k}`)}, ${m(`c = ${c}`)}.`,
+          expl: `${m(`(${x0}${h === 0 ? "" : " " + sgn(-h)})^2 = ${a * a}`)}, so ${m(sq("c", k) + ` = ${R2} - ${a * a} = ${b * b}`)} and ${m(`c = ${k} \\pm ${b}`)}. Since ${m(`c > ${k}`)}, ${m(`c = ${c}`)}.`,
           steps: ["Substitute the x-coordinate", "Solve for (c − k)²", "Take the root that satisfies the condition"] };
       }
-      const t = r.pick([30, 45, 60, 90, 120, 135, 150, 180, 225, 270, 300, 330]), f = fr(t, 180);
+      const t = r.pick([20, 30, 40, 45, 60, 72, 75, 105, 120, 135, 150, 160, 210, 225, 240, 270, 300, 315, 330]), f = fr(t, 180);   // no 180 (k = 1) or 90: one-glance answers
       return { stem: `The measure of angle ${m("Z")} is ${m(`${t}^\\circ`)}. The measure of angle ${m("Z")} is ${m("k\\pi")} radians. What is the value of ${m("k")}?`,
-        accepted: [fstr(f)], value: f[0] / f[1], expl: `${m(`${t} \\cdot \\frac{\\pi}{180} = ${ftex(f)}\\pi`)}.`,
+        accepted: [fstr(f)], value: f[0] / f[1], expl: `${m(`${t} \\cdot \\frac{\\pi}{180} = ${f[0] === 1 && f[1] === 1 ? "" : ftex(f)}\\pi`)}, so ${m(`k = ${ftex(f)}`)}.`,
         steps: ["Multiply degrees by π/180", "Reduce"] };
     }
     if (r.next() < 0.5) {
@@ -276,7 +278,7 @@ export default [
     const scale = r.pick([1, 1, 2, 3]);
     const co = (c) => c * scale;
     const lhs = `${scale === 1 ? "" : scale}x^2 + ${scale === 1 ? "" : scale}y^2${term(co(D), "x")}${term(co(E), "y")}${F === 0 ? "" : ` ${co(F) < 0 ? "-" : "+"} ${Math.abs(co(F))}`}`;
-    return { stem: `${m(`${lhs} = 0`)}<br>The equation defines a circle in the ${m("xy")}-plane. What is the radius of the circle?`,
+    return { stem: `${m(`${lhs} = 0`)}<br>This equation's graph in the ${m("xy")}-plane is a circle. Find the circle's radius.`,
       accepted: [String(rad)], value: rad,
       expl: `${scale === 1 ? "" : `Divide by ${scale}. `}Complete the square: ${m(circEq(h, k, rad * rad))}, so ${m(`r = ${rad}`)}.`,
       steps: [scale === 1 ? "Group x- and y-terms" : `Divide every term by ${scale}`, "Complete the square in x and in y", "Read r² and take the square root"] };
@@ -284,4 +286,5 @@ export default [
 },
 ...CIRC,
 ...CIRC2,
+...S4_CIRC,
 ];

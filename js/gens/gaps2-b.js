@@ -111,19 +111,25 @@ export const ONE2 = [
     const C = r.pick(VCTX), v0 = r.pick(C.v0), vals = [0, 1, 2, 3, 4].map((i) => v0 + i), [GA, GB] = r.pick(GROUPS), [gA, gB] = [short(GA), short(GB)];
     const ex = (f) => vals.flatMap((v, i) => Array(f[i]).fill(v));
     const ask = r.pick(["Which statement best compares", "Which of the following correctly compares", "Which choice best describes the relationship between"]);
-    if (d === "M") { // mirrored histograms: compare means
-      let fA; do { fA = vals.map(() => r.int(1, 12)); } while (Math.abs(mean(ex(fA)) - mean(ex([...fA].reverse()))) < 0.3 || Math.max(...fA) < 5);
-      const fB = [...fA].reverse(), mA = mean(ex(fA)), mB = mean(ex(fB)), gt = mA > mB, N = sum(fA);
+    if (d === "M") { // compare means: mirrored histograms (half) or two independent distributions
+      const capS = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+      const mirror = r.next() < 0.5;
+      let fA, fB;
+      if (mirror) { do { fA = vals.map(() => r.int(1, 12)); } while (Math.abs(mean(ex(fA)) - mean(ex([...fA].reverse()))) < 0.3 || Math.max(...fA) < 5); fB = [...fA].reverse(); }
+      else { do { fA = vals.map(() => r.int(1, 12)); fB = vals.map(() => r.int(1, 12)); } while (Math.abs(mean(ex(fA)) - mean(ex(fB))) < 0.4 || Math.max(...fA) < 5 || Math.max(...fB) < 5); }
+      const mA = mean(ex(fA)), mB = mean(ex(fB)), gt = mA > mB, NA = sum(fA), NB = sum(fB);
       const S = (rel) => `The mean ${C.what} for ${gA} is ${rel} the mean ${C.what} for ${gB}.`;
       const right = S(gt ? "greater than" : "less than"), wrongRel = S(gt ? "less than" : "greater than");
-      const Ya = yAxis(Math.max(...fA));
+      const Ya = yAxis(Math.max(...fA, ...fB));
       const figs = histogram({ counts: fA, labels: vals, ...Ya, xlabel: C.x, ylabel: "Frequency", title: GA }) + "<br>" + histogram({ counts: fB, labels: vals, ...Ya, xlabel: C.x, ylabel: "Frequency", title: GB });
-      return { passage: figs, stem: `The histograms summarize the ${C.what} for ${N} ${C.things} in ${gA} and ${N} ${C.things} in ${gB}. ${ask} the means of the two groups?`,
-        ...tmcq(right, [[wrongRel, "reversed the comparison (the taller bars on the right pull the mean up)"], [S("equal to"), "thought the same values and the same number of values give the same mean"],
-          ["There is not enough information to compare the means.", "thought a histogram cannot show a mean"],
-          [`The means are equal because both groups have the same range.`, "thought equal ranges mean equal means"],
-          [`The means are equal because the two histograms have the same bar heights.`, "thought the same bar heights in a different order give the same mean"]]),
-        expl: `The bars for ${gB} are the bars for ${gA} in reverse order. Mean for ${gA} ${m(`= \\frac{${fA.map((c, i) => `${vals[i]}(${c})`).join(" + ")}}{${N}} \\approx ${rd(mA, 2)}`)}; mean for ${gB} ${m(`\\approx ${rd(mB, 2)}`)}. ${gt ? gA : gB} has more of its values at the high end, so its mean is greater.`,
+      const traps = [[wrongRel, "reversed the comparison (the taller bars on the right pull the mean up)"], [S("equal to"), mirror ? "thought the same values and the same number of values give the same mean" : "thought histograms with the same values have the same mean"],
+        ["There is not enough information to compare the means.", "thought a histogram cannot show a mean"],
+        [`The means are equal because both groups have the same range.`, "thought equal ranges mean equal means"]];
+      if (mirror) traps.push([`The means are equal because the two histograms have the same bar heights.`, "thought the same bar heights in a different order give the same mean"]);
+      const meanTex = (f, n) => m(`= \\frac{${f.map((c, i) => `${vals[i]}(${c})`).join(" + ")}}{${n}}`);
+      return { passage: figs, stem: `The histograms summarize the ${C.what} for ${NA} ${C.things} in ${gA} and ${NB} ${C.things} in ${gB}. ${ask} the means of the two groups?`,
+        ...tmcq(right, traps),
+        expl: `${mirror ? `The bars for ${gB} are the bars for ${gA} in reverse order. ` : ""}Mean for ${gA} ${meanTex(fA, NA)} ${m(`\\approx ${rd(mA, 2)}`)}; mean for ${gB} ${mirror ? "" : meanTex(fB, NB) + " "}${m(`\\approx ${rd(mB, 2)}`)}. ${capS(gt ? gA : gB)} has more of its values at the high end, so its mean is greater.`,
         steps: ["Notice where each data set has most of its values", "Estimate or compute each mean (value × frequency, divided by count)", "Compare"], value: right };
     }
     // H: same center and range, different spread
@@ -211,10 +217,11 @@ export const ONE3 = [
     const why = { median: ["read the median lines in the wrong order", "thought overlapping boxes must have the same median"],
       "interquartile range": ["compared the positions of the boxes instead of their lengths", "thought the boxes are the same length"],
       range: ["compared the maximum values instead of maximum minus minimum", "thought the whiskers cover the same distance"] };
-    const st = (name, x, rel, y) => `The ${name} of the ${x} data is ${rel} the ${name} of the ${y} data.`;
+    const dn = (x) => (/^data set/i.test(x) ? x : `the ${x} data`), capS = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+    const st = (name, x, rel, y) => `The ${name} of ${dn(x)} is ${rel} the ${name} of ${dn(y)}.`;
     const fig = boxplot({ plots: [{ label: GA, q: A }, { label: GB, q: B }], lo, hi: lo + 13 * s, step: s, lab: 2 * s, xlabel: C.x });
     const intro = `The box plots summarize ${C.what.replace("N", `${nA + nB}`)}: ${nA} in ${gA} and ${nB} in ${gB}.`;
-    const expl = `${gA}: median ${A[2]}, IQR ${m(`${A[3]} - ${A[1]} = ${A[3] - A[1]}`)}, range ${m(`${A[4]} - ${A[0]} = ${A[4] - A[0]}`)}. ${gB}: median ${B[2]}, IQR ${m(`${B[3]} - ${B[1]} = ${B[3] - B[1]}`)}, range ${m(`${B[4]} - ${B[0]} = ${B[4] - B[0]}`)}.`;
+    const expl = `${capS(gA)}: median ${A[2]}, IQR ${m(`${A[3]} - ${A[1]} = ${A[3] - A[1]}`)}, range ${m(`${A[4]} - ${A[0]} = ${A[4] - A[0]}`)}. ${capS(gB)}: median ${B[2]}, IQR ${m(`${B[3]} - ${B[1]} = ${B[3] - B[1]}`)}, range ${m(`${B[4]} - ${B[0]} = ${B[4] - B[0]}`)}.`;
     const steps = ["Read the five-number summary of each plot", "Median = line in the box; IQR = box length; range = whisker to whisker", "Compare"];
     if (r.next() < 0.5) { // one named measure: by how much / which is greater
       const [name, f] = r.pick(meas), [big, small] = f(A) > f(B) ? [gA, gB] : [gB, gA], diff = Math.abs(f(A) - f(B));
@@ -230,7 +237,7 @@ export const ONE3 = [
     for (const [name, f] of meas) {
       const [big, small] = f(A) > f(B) ? [gA, gB] : [gB, gA];
       trues.push(st(name, big, "greater than", small));
-      falses.push([st(name, small, "greater than", big), why[name][0]], [`The ${name}s of the ${gA} and ${gB} data are equal.`, why[name][1]]);
+      falses.push([st(name, small, "greater than", big), why[name][0]], [/^data set/i.test(gA) ? `The ${name}s of ${gA} and ${gB} are equal.` : `The ${name}s of the ${gA} and ${gB} data are equal.`, why[name][1]]);
     }
     const right = trues[r.int(0, 2)];
     return { passage: fig, stem: `${intro} ${r.pick(["Which of the following statements is true?", "Which statement about the two data sets is true?", "Based on the box plots, which statement must be true?"])}`,
@@ -256,6 +263,9 @@ export const ONE3 = [
     if (r.next() < 0.5) { // one value of the listed data set is unknown
       const pos = r.pick([0, 1, 4, 6, 8]), xv = [...set].sort((x, y) => x - y)[pos];
       const rest = [...set].sort((x, y) => x - y); rest.splice(pos, 1);
+      // k must be the ONLY number that keeps this box plot (repeated values let a whole range of k fit)
+      let fits = 0; for (let v = sc(mn) - 3 * s; v <= sc(mx) + 3 * s; v += 0.5) if (key([...rest, v]) === key(set)) fits++;
+      if (fits !== 1) return this.gen(r, d);
       const shown = order([...rest, -1]).map((v) => (v === -1 ? "k" : v));
       if (d === "M") { shown.sort((x, y) => (x === "k" ? xv : x) - (y === "k" ? xv : y)); }
       const names = ["minimum", "first quartile", "", "", "median", "", "third quartile", "", "maximum"];
@@ -302,16 +312,19 @@ function pts(r, f, n, amp, xmax = 10) {
 
 // contexts for curved-model scatterplots: x/y axis labels and prose
 const SCTX = [
-  { x: "Time (hours)", y: "Number of bacteria (thousands)", xs: "time, in hours,", ys: "the number of bacteria, in thousands," },
-  { x: "Years since purchase", y: "Value (hundreds of dollars)", xs: "the number of years since a car was purchased", ys: "its value, in hundreds of dollars," },
-  { x: "Day", y: "Number of users (hundreds)", xs: "the day number", ys: "the number of users of an app, in hundreds," },
-  { x: "Time (minutes)", y: "Temperature (°F)", xs: "time, in minutes,", ys: "the temperature of a liquid, in degrees Fahrenheit," },
-  { x: "Speed (tens of mph)", y: "Fuel used (gallons)", xs: "speed, in tens of miles per hour,", ys: "the fuel used, in gallons," },
-  { x: "Time (seconds)", y: "Height (meters)", xs: "time, in seconds,", ys: "the height of a ball, in meters," },
-  { x: "Price (dollars)", y: "Profit (hundreds of dollars)", xs: "the price of an item, in dollars,", ys: "the profit, in hundreds of dollars," },
-  { x: "Week", y: "Plant mass (grams)", xs: "the week number", ys: "the mass of a plant, in grams," },
-  { x: "x", y: "y", xs: "two variables, $x$", ys: "$y$" },
+  // ok: the curve shapes the context makes sense for (eu/ed exponential up/down, lu/ld linear, qu/qd parabola opening up/down)
+  { x: "Time (hours)", y: "Number of bacteria (thousands)", xs: "time, in hours,", ys: "the number of bacteria, in thousands,", ok: ["eu", "lu"] },
+  { x: "Years since purchase", y: "Value (hundreds of dollars)", xs: "the number of years since a car was purchased", ys: "its value, in hundreds of dollars,", ok: ["ed", "ld"] },
+  { x: "Day", y: "Number of users (hundreds)", xs: "the day number", ys: "the number of users of an app, in hundreds,", ok: ["eu", "lu", "ld", "qd"] },
+  { x: "Time (minutes)", y: "Temperature (°F)", xs: "time, in minutes,", ys: "the temperature of a liquid, in degrees Fahrenheit,", ok: ["ed", "lu", "ld", "qu"] },
+  { x: "Speed (tens of mph)", y: "Fuel used (gallons)", xs: "a car's steady speed, in tens of miles per hour,", ys: "the fuel it uses on a 200-mile trip, in gallons,", ok: ["qu"] },
+  { x: "Time (seconds)", y: "Height (meters)", xs: "time, in seconds,", ys: "the height of a ball, in meters,", ok: ["qd"] },
+  { x: "Price (dollars)", y: "Profit (hundreds of dollars)", xs: "the price of an item, in dollars,", ys: "the profit, in hundreds of dollars,", ok: ["qd"] },
+  { x: "Week", y: "Plant mass (grams)", xs: "the week number", ys: "the mass of a plant, in grams,", ok: ["eu", "lu"] },
+  { x: "x", y: "y", xs: "two variables, $x$", ys: "$y$", ok: ["eu", "ed", "lu", "ld", "qu", "qd"] },
 ];
+// a context whose real-world behavior matches the curve (no car value growing exponentially, no profit lowest at a middle price)
+const ctxFor = (r, shape) => r.pick(SCTX.filter((c) => c.ok.includes(shape)));
 const relIntro = (C) => C.x === "x" ? `The scatterplot shows the relationship between two variables, ${m("x")} and ${m("y")}` : `The scatterplot shows the relationship between ${C.xs} ${m("x")}, and ${C.ys} ${m("y")}`;
 
 export const TWO2 = [
@@ -320,12 +333,12 @@ export const TWO2 = [
   gen(r, d) {
     const kind = d === "E" ? r.pick(["ie", "de", "il", "dl", "q", "ie", "de"]) : r.pick(["ie", "de", "q"]);
     let f, a, b, h, k;
-    const C = r.pick(SCTX);
     if (kind === "ie") { a = r.int(2, 9); b = r.pick([1.3, 1.35, 1.4, 1.45, 1.5]); f = (x) => a * b ** x; }
     else if (kind === "de") { a = r.int(8, 20) * 10; b = r.pick([0.6, 0.65, 0.7, 0.75]); f = (x) => a * b ** x; }
     else if (kind === "il") { a = r.int(2, 12); b = r.int(3, 9); f = (x) => a + b * x; }
     else if (kind === "dl") { a = r.int(60, 99); b = r.int(4, 8); f = (x) => a - b * x; }
     else { const up = r.next() < 0.5; h = r.int(3, 7); k = up ? r.int(4, 20) : r.int(55, 85); a = up ? r.pick([2, 3]) : -r.pick([2, 3]); f = (x) => a * (x - h) ** 2 + k; if (!up && f(0) < 2) return this.gen(r, d); }
+    const C = ctxFor(r, kind === "q" ? (a > 0 ? "qu" : "qd") : { ie: "eu", de: "ed", il: "lu", dl: "ld" }[kind]);
     const P = pts(r, f, r.int(8, 14), 0); const top = Math.max(...P.map((p) => p[1])); const Y = niceMax(top * 1.08); const amp = Y.ymax * 0.025;
     const data = P.map(([x, y]) => [x, rd(Math.min(Y.ymax * 0.98, Math.max(Y.ymax * 0.02, y + (r.next() - 0.5) * 2 * amp)), 1)]);
     const fig = scatter({ pts: data, xmax: 10, ymax: Y.ymax, xstep: 1, ystep: Y.ystep, xlabel: C.x === "x" ? "x" : `${C.x}, x`, ylabel: C.y === "y" ? "y" : `${C.y}, y` });
@@ -340,7 +353,7 @@ export const TWO2 = [
       }[kind];
       return { passage: fig, stem: `${intro} ${r.pick(["Which of the following best describes a model that fits the data?", "Which type of function best models the relationship between x and y?", "Which of the following best describes the relationship shown?"]).replace("x and y", `${m("x")} and ${m("y")}`)}`,
         ...tmcq(KIND[kind], [...Object.entries(why).map(([kk, w]) => [KIND[kk], w]), ["No association", "thought a curved pattern shows no association"]]),
-        expl: kind === "q" ? "The points fall and then rise (or rise and then fall), turning around once: a quadratic model fits." : kind[1] === "e" ? `The points ${kind === "ie" ? "rise faster and faster" : "fall, but by less and less, leveling off toward 0"}: the change is not constant but by a constant factor, so an ${KIND[kind].toLowerCase()} model fits.` : `The points lie close to a straight line that ${kind === "il" ? "rises" : "falls"}: ${KIND[kind].toLowerCase()}.`,
+        expl: kind === "q" ? "The points fall and then rise (or rise and then fall), turning around once: a quadratic model fits." : kind[1] === "e" ? `The points ${kind === "ie" ? "rise faster and faster" : "fall, but by less and less, leveling off toward 0"}: the change is not constant but by a constant factor, so ${/^[aeiou]/.test(KIND[kind].toLowerCase()) ? "an" : "a"} ${KIND[kind].toLowerCase()} model fits.` : `The points lie close to a straight line that ${kind === "il" ? "rises" : "falls"}: ${KIND[kind].toLowerCase()}.`,
         steps: ["Look at the direction (rising or falling)", "Check whether the change is constant (line), speeds up / levels off (exponential), or turns around (quadratic)"], value: KIND[kind] };
     }
     // M: which equation could model the data (no curve shown)
@@ -367,8 +380,8 @@ export const TWO2 = [
 {
   id: "Q.two.exp-fit", skill: "Q.two", fmt: "mcq", diffs: ["M", "H"], tags: ["scatterplot", "exponential-model", "growth-factor", "percent-change"],
   gen(r, d) {
-    const C = r.pick(SCTX), XL = C.x === "x" ? "x" : `${C.x}, x`, YL = C.y === "y" ? "y" : `${C.y}, y`;
     const decay = d === "H" ? r.next() < 0.7 : r.next() < 0.5;
+    const C = ctxFor(r, decay ? "ed" : "eu"), XL = C.x === "x" ? "x" : `${C.x}, x`, YL = C.y === "y" ? "y" : `${C.y}, y`;
     const b = decay ? r.int(75, 90) / 100 : r.int(110, 130) / 100;
     const xmax = r.pick([10, 12, 14]), xstep = 2;
     const a = decay ? r.pick([60, 80, 100, 120, 140]) : r.pick([5, 8, 10, 12, 15]);
@@ -379,7 +392,7 @@ export const TWO2 = [
       const cands = decay ? [[rd(1 + b, 2), "added 1, which would make the model grow"], [rd(1 / b, 2), "used the reciprocal (a growth factor)"], [a, "gave the starting value a"], [rd(1 - b, 2), "gave the rate of decrease instead of the factor"],
         [rd(a * b, 2), "gave the y-value at x = 1"], [rd(100 * (1 - b), 2), "gave the percent decrease"]]
         : [[rd(b - 1, 2), "gave the growth rate instead of the factor"], [rd(1 / b, 2), "used the reciprocal (a decay factor)"], [a, "gave the starting value a"], [rd(1 + b, 2), "added 1 to the factor"], [rd(a * b, 2), "gave the y-value at x = 1"], [rd(100 * (b - 1), 2), "gave the percent increase"]];
-      return { passage: fig, stem: `${relIntro(C)} for ${data.length} ${r.pick(["data points", "observations", "measurements"])}, along with an exponential model. An equation for the model can be written as ${m("y = a(b)^{x}")}, where ${m("a")} and ${m("b")} are positive constants. Which of the following is closest to the value of ${m("b")}?`,
+      return { passage: fig, stem: `${relIntro(C)} for ${data.length} ${r.pick(["data points", "observations", "measurements"])}, along with an exponential model. The model has the form ${m("y = a(b)^{x}")} for some positive constants ${m("a")} and ${m("b")}. Which value is closest to ${m("b")}?`,
         ...nmcq(b, cands, (v) => String(rd(v, 2))),
         expl: `The model ${decay ? "decreases" : "increases"}, so ${decay ? m("0 < b < 1") : m("b > 1")}. It passes near ${m(`(0, ${a})`)} and ${m(`(2, ${rd(f(2), 1)})`)}: ${m(`b^{2} \\approx \\frac{${rd(f(2), 1)}}{${a}}`)}, so ${m(`b \\approx ${b}`)}.`,
         steps: ["Decide growth (b > 1) or decay (0 < b < 1) from the curve", "Read a at x = 0", "Use a second point: b^x = y ÷ a"], value: b };
@@ -396,7 +409,7 @@ export const TWO2 = [
 {
   id: "Q.two.quad-fit", skill: "Q.two", fmt: "mcq", diffs: ["M", "H"], tags: ["scatterplot", "quadratic-model", "curve-of-best-fit"],
   gen(r, d) {
-    const C = r.pick(SCTX), up = r.next() < 0.5, A = r.pick(d === "H" ? [0.25, 0.5, 0.75] : [0.5, 1, 1.5, 2]), a = up ? A : -A, h = r.int(2, 8);
+    const up = r.next() < 0.5, C = ctxFor(r, up ? "qu" : "qd"), A = r.pick(d === "H" ? [0.25, 0.5, 0.75] : [0.5, 1, 1.5, 2]), a = up ? A : -A, h = r.int(2, 8);
     const k = up ? r.int(1, 12) : r.int(14, 50);
     const bq = rd(-2 * a * h, 2), c = rd(a * h * h + k, 2);
     const f = (x) => a * (x - h) ** 2 + k, top = Math.max(f(0), f(10), k);
@@ -407,6 +420,7 @@ export const TWO2 = [
     if (r.next() < (d === "H" ? 0.5 : 0.35)) { // read the model's vertex / intercept and interpret
       const askMax = d === "H" && r.next() < 0.5;
       if (askMax) {
+        if (k % Y.ystep) return this.gen(r, d);   // the vertex value must sit on a gridline to be readable
         const out = { passage: fig, stem: `${intro} According to the model, what is the ${up ? "minimum" : "maximum"} value of ${m("y")} for ${m("0 \\le x \\le 10")}, to the nearest whole number?`,
           ...nmcq(k, [[h, "gave the x-coordinate of the vertex"], [c, "gave the y-intercept"], [rd(f(10), 0), "gave the value at the right end of the graph"], [up ? Math.round(Math.max(f(0), f(10))) : Math.round(Math.min(f(0), f(10))), `gave the ${up ? "maximum" : "minimum"} instead`],
             [Math.round(up ? Math.min(...data.map((q) => q[1])) : Math.max(...data.map((q) => q[1]))), "used the most extreme data point instead of the model"], [k + Y.ystep, "misread the scale by one grid line"]], (v) => num(rd(v, 1))),
@@ -433,26 +447,28 @@ export const TWO2 = [
 {
   id: "Q.two.curve-predict", skill: "Q.two", fmt: "spr", diffs: ["E", "M"], tags: ["scatterplot", "exponential-model", "quadratic-model", "prediction"],
   gen(r, d) {
-    const C = r.pick(SCTX);
     const exp = r.next() < 0.5;
-    let f, Y, tex, xs, k;
+    let f, Y, tex, xs, k, C;
     if (exp) {
       const dec = r.next() < 0.5, b = dec ? 0.5 : 2, a = dec ? r.pick([160, 320, 640]) : r.pick([2, 3, 5, 10]);
+      C = ctxFor(r, dec ? "ed" : "eu");
       f = (x) => a * b ** x; Y = niceMax(Math.max(f(0), f(6)) * 1.05); xs = 1;
       tex = `y = ${a}(${b})^{x}`;
       const ok = [1, 2, 3, 4, 5].filter((x) => Number.isInteger(f(x)) && f(x) % Y.ystep === 0 && f(x) > 0);
       if (!ok.length) return this.gen(r, d);
       k = r.pick(ok);
-      if (d === "M") k = r.pick([7, 8].filter((x) => Number.isInteger(f(x)) && String(f(x)).length <= 5)) ?? 7;
+      // M: an x inside the plotted range where the curve falls BETWEEN gridlines, so the equation (not a read) gives the exact value
+      if (d === "M") { const mk = [1, 2, 3, 4, 5, 6].filter((x) => Number.isInteger(f(x)) && f(x) % Y.ystep !== 0 && f(x) < Y.ymax); if (!mk.length) return this.gen(r, d); k = r.pick(mk); }
     } else {
       const up = r.next() < 0.5, a = up ? r.pick([1, 2]) : -r.pick([1, 2]), h = r.int(2, 4), kk = up ? r.int(1, 5) * 2 : r.int(10, 16) * 2;
+      C = ctxFor(r, up ? "qu" : "qd");
       f = (x) => a * (x - h) ** 2 + kk; tex = `y = ${poly([a, -2 * a * h, a * h * h + kk]).replace(/^1x/, "x").replace(/^-1x/, "-x")}`; xs = 1;
       const top = Math.max(f(0), f(6), kk); if (Math.min(f(0), f(6)) < 0 || top > 100) return this.gen(r, d);
       Y = niceMax(top * 1.1);
       const ok = [0, 1, 2, 3, 4, 5, 6].filter((x) => f(x) % Y.ystep === 0 && x !== h);
       if (!ok.length) return this.gen(r, d);
       k = r.pick(ok);
-      if (d === "M") k = r.int(8, 12);
+      if (d === "M") { const mk = [1, 2, 3, 4, 5, 6].filter((x) => f(x) % Y.ystep !== 0 && x !== h);   /* x = 0 just returns the constant term */ if (!mk.length) return this.gen(r, d); k = r.pick(mk); }
     }
     const v = f(k);
     if (!Number.isInteger(v) || String(v).replace("-", "").length > 5) return this.gen(r, d);
@@ -465,7 +481,7 @@ export const TWO2 = [
     }
     return { passage: fig, stem: `${relIntro(C)}. ${exp ? "An exponential" : "A quadratic"} model for the data is ${m(tex)}, shown as a curve. According to the model, what is the predicted value of ${m("y")} when ${m(`x = ${k}`)}?`,
       accepted: [String(v)], value: v, expl: `Substitute ${m(`x = ${k}`)}: ${m(`${tex.replace(/x/g, `(${k})`)} = ${v}`)}.`,
-      steps: ["The graph stops before this x, so use the equation", `Substitute x = ${k}`, "Evaluate (exponent or square first)"] };
+      steps: ["The curve is between gridlines here, so use the equation, not a read", `Substitute x = ${k}`, "Evaluate (exponent or square first)"] };
   },
 },
 ];
@@ -505,7 +521,7 @@ export const NLE2 = [
       const e = (c * xb) / a - x; void t;
       if (e === b || x + e === 0) return this.gen(r, d);
       return { stem: `${m(`\\frac{${a}}{${den(b)}} = \\frac{${c}}{${den(e)}}`)}<br>What value of ${m("x")} satisfies the given equation?`, accepted: [String(x)], value: x,
-        expl: `Cross-multiply: ${m(`${a}(${den(e)}) = ${c}(${den(b)})`)}, so ${m(`${a}x ${sg(a * e)} = ${c}x ${sg(c * b)}`)}. Then ${m(`${a - c}x = ${c * b - a * e}`)} and ${m(`x = ${x}`)}.`,
+        expl: `Cross-multiply: ${m(`${a}(${den(e)}) = ${c}(${den(b)})`)}, so ${m(`${a}x${a * e ? " " + sg(a * e) : ""} = ${c}x${c * b ? " " + sg(c * b) : ""}`)}. Then ${m(`${a - c === 1 ? "" : a - c === -1 ? "-" : a - c}x = ${c * b - a * e}`)} and ${m(`x = ${x}`)}.`,
         steps: ["Cross-multiply", "Distribute", "Collect x-terms and solve", "Check neither denominator is 0"] };
     }
     // H: p/(x - a) + q/(x - b) = 1 -> sum of solutions = a + b + p + q

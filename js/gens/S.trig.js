@@ -7,6 +7,9 @@
 //     as a radical expression, square inscribed in a circle, radians <-> degrees
 import { fr, sfr, ftex, fstr, m, distract, mcq } from "./lib.js";
 import { triFig, rightTriPts, sqrtTex, surd } from "./geo.js";
+import { S4_TRIG } from "./gaps4-s.js";
+// n√2 / 2 in lowest terms (an unsimplified "8√2/2" choice is a giveaway)
+const halfRt2 = (n) => (n % 2 ? `\\frac{${n}\\sqrt{2}}{2}` : `${n / 2 === 1 ? "" : n / 2}\\sqrt{2}`);
 import { TRIG } from "./S.gaps.js";   // coverage-gap templates
 import { SC } from "./gaps3-qs.js";   // multistep-figure + special-triangle SPR gap templates
 
@@ -43,7 +46,7 @@ export default [
       const a = r.int(2, 15); let b = r.int(2, 15); if (b === a) b = a + 1;
       const right = m(`${a}^2 + ${b}^2`);
       const wrong = distract(right, [[m(`${b}^2 - ${a}^2`), "subtracted the squares"], [m(`(${a} + ${b})^2`), "squared the sum of the legs"], [m(`${a}^2 \\cdot ${b}^2`), "multiplied the squares"], [m(`${a} + ${b}`), "added the legs without squaring"]]);
-      return { stem: `The lengths of the legs of a right triangle are ${m(a)} and ${m(b)}. The length of the hypotenuse is ${m("c")}. Which expression represents the value of ${m("c^2")}?`,
+      return { stem: `A right triangle has legs ${m(a)} and ${m(b)} units long and a hypotenuse ${m("c")} units long. Which expression is equal to ${m("c^2")}?`,
         ...mcq(right, wrong), expl: `Pythagorean theorem: ${m(`c^2 = ${a}^2 + ${b}^2`)}.`, steps: ["Legs squared and added give the hypotenuse squared"], value: right };
     }
     if (d === "E") {
@@ -62,7 +65,7 @@ export default [
       const S = (v) => Math.round(v * dec * 10) / 10; [a, b, c] = [S(a), S(b), S(c)];
       const unit = r.pick(["centimeters", "millimeters", "inches", "meters"]);
       const wrong = distract(b, [[Math.round(Math.sqrt(a * a + c * c) * 10) / 10, "added the squares instead of subtracting"], [Math.round((c - a) * 10) / 10, "subtracted the sides without squaring"], [Math.round((c * c - a * a) * 100) / 100, "forgot to take the square root"], [Math.round((b + dec) * 10) / 10, "arithmetic slip"], [Math.round((c + a) * 10) / 10, "added the leg and hypotenuse"], [Math.round(Math.sqrt(c * c - a * a) * Math.sqrt(2) * 10) / 10, "multiplied by √2 at the end"], [Math.round(((c * c - a * a) / 2) * 10) / 10, "halved instead of taking the square root"], [Math.round(Math.sqrt(c - a) * 10) / 10, "subtracted before squaring"]].filter(([v]) => v > 0));
-      return { stem: `One leg of a right triangle has a length of ${m(a)} ${unit}. The hypotenuse of the triangle has a length of ${m(c)} ${unit}. What is the length of the other leg of the triangle, in ${unit}?`,
+      return { stem: `A right triangle has a hypotenuse ${m(c)} ${unit} long, and one of its legs is ${m(a)} ${unit} long. How long, in ${unit}, is its other leg?`,
         ...mcq(m(b), wrong.map(([v, w]) => [m(v), w])),
         expl: `${m(`b = \\sqrt{${c}^2 - ${a}^2} = \\sqrt{${Math.round((c * c - a * a) * 100) / 100}} = ${b}`)}.`,
         steps: ["Subtract the square of the known leg from the square of the hypotenuse", "Take the square root"], value: b };
@@ -110,7 +113,7 @@ export default [
         // sin R given, angle R + S = 90 -> cos S = sin R  (ask cos S)
         const right = F(a, c);
         const wrong = distract(right, [[F(b, c), "used sin S = cos R instead"], [F(c, a), "took the reciprocal"], [F(a, b), "used the tangent"], [F(b, a), "used the cotangent"], [F(c, b), "took the reciprocal of cos R"], [F(c - a, c), "subtracted sin R from 1"]]);
-        return { stem: `In right triangle ${m("RST")}, the sum of the measures of ${m("\\angle R")} and ${m("\\angle S")} is ${m("90^\\circ")}. The value of ${m("\\sin R")} is ${F(a, c)}. What is the value of ${m("\\cos S")}?`,
+        return { stem: `Triangle ${m("RST")} has a right angle at ${m("T")}, so angles ${m("R")} and ${m("S")} are complementary. If ${m("\\sin R")} equals ${F(a, c)}, what is ${m("\\cos S")}?`,
           ...mcq(right, wrong), expl: `${m("R")} and ${m("S")} are complementary, so ${m("\\cos S = \\sin R")} ${m(`= ${ftex(fr(a, c))}`)}.`,
           steps: ["R and S are complementary acute angles", "sin of an angle equals cos of its complement"], value: right };
       }
@@ -147,7 +150,7 @@ export default [
     if (hv < 0.72) {
       const right = F(b, a);
       const wrong = distract(right, [[F(a, b), "assumed both acute angles have the same tangent"], [F(b, c), "gave the sine of the other angle (used the hypotenuse)"], [F(a, c), "gave the cosine of the other angle"], [F(c - a, b), "subtracted instead of swapping the legs"], [F(-a, b), "took the negative"]]);
-      return { stem: `In a right triangle, the tangent of one of the two acute angles is ${F(a, b)}. What is the tangent of the other acute angle?`,
+      return { stem: `A right triangle has two acute angles. If the tangent of one of them equals ${F(a, b)}, what does the tangent of the other one equal?`,
         ...mcq(right, wrong), expl: `The opposite and adjacent legs switch roles for the other acute angle, so its tangent is the reciprocal: ${m(ftex(fr(b, a)))}.`,
         steps: ["Draw the triangle with legs in the given ratio", "For the other angle, opposite and adjacent swap", "Take the reciprocal"], value: right };
     }
@@ -198,12 +201,12 @@ export default [
       // isosceles right: legs equal -> hypotenuse, or hypotenuse -> leg, or square diagonal
       if (r.next() < 0.4) {
         const sd = r.int(3, 25), right = m(`${sd}\\sqrt{2}`), obj = r.pick(["square", "square tile", "square courtyard"]);
-        const wrong = distract(right, [[m(`${2 * sd}`), "doubled the side"], [m(`${sd}\\sqrt{3}`), "used the 30-60-90 ratio"], [m(`\\frac{${sd}\\sqrt{2}}{2}`), "divided by √2 instead of multiplying"], [m(`${sd * sd}`), "gave the area"], [m(`${4 * sd}`), "gave the perimeter"], [m(`${sd}`), "assumed the diagonal equals a side"], [m(`\\sqrt{${2 * sd}}`), "added the sides before taking the root"]]);
+        const wrong = distract(right, [[m(`${2 * sd}`), "doubled the side"], [m(`${sd}\\sqrt{3}`), "used the 30-60-90 ratio"], [m(halfRt2(sd)), "divided by √2 instead of multiplying"], [m(`${sd * sd}`), "gave the area"], [m(`${4 * sd}`), "gave the perimeter"], [m(`${sd}`), "assumed the diagonal equals a side"], [m(`\\sqrt{${2 * sd}}`), "added the sides before taking the root"]]);
         return { stem: `A ${obj} has a side length of ${m(sd)} units. What is the length, in units, of a diagonal of the ${obj}?`, ...mcq(right, wrong),
           expl: `A diagonal splits the square into two 45°-45°-90° triangles, so diagonal ${m(`= ${sd}\\sqrt{2}`)}.`, steps: ["The diagonal is the hypotenuse of an isosceles right triangle", "Multiply the side by √2"], value: right };
       }
       const L = r.int(3, 24), right = m(`${L}\\sqrt{2}`);
-      const wrong = distract(right, [[m(`${2 * L}`), "doubled the leg"], [m(`${L}\\sqrt{3}`), "used the 30-60-90 ratio"], [m(`\\frac{${L}\\sqrt{2}}{2}`), "divided by √2 instead of multiplying"], [m(`${L * L * 2}`), "forgot the square root"], [m(`\\sqrt{${2 * L}}`), "added the legs before taking the root"], [m(`${L}`), "assumed the hypotenuse equals a leg"], [m(`${L}\\sqrt{2}\\cdot 2`), "doubled after multiplying by √2"]]);
+      const wrong = distract(right, [[m(`${2 * L}`), "doubled the leg"], [m(`${L}\\sqrt{3}`), "used the 30-60-90 ratio"], [m(halfRt2(L)), "divided by √2 instead of multiplying"], [m(`${L * L * 2}`), "forgot the square root"], [m(`\\sqrt{${2 * L}}`), "added the legs before taking the root"], [m(`${L}`), "assumed the hypotenuse equals a leg"], [m(`${L}\\sqrt{2}\\cdot 2`), "doubled after multiplying by √2"]]);
       return { passage: triFig(rightTriPts(1, 1), { sides: [String(L), "", String(L)], right: 0 }),
         stem: "What is the length of the hypotenuse of the right triangle shown?", ...mcq(right, wrong),
         expl: `Both legs are ${m(L)}, so it is a 45°-45°-90° triangle: hypotenuse ${m(`= ${L}\\sqrt{2}`)} (check: ${m(`\\sqrt{${L}^2 + ${L}^2} = \\sqrt{${2 * L * L}}`)}).`,
@@ -213,8 +216,8 @@ export default [
     if (kind === "square-circle") {
       const s = r.int(4, 40), right = m(`${s}`);
       const rad = s % 2 === 0 ? `${s / 2}\\sqrt{2}` : `\\frac{${s}\\sqrt{2}}{2}`;
-      const wrong = distract(right, [[m(`${s}\\sqrt{2}`), "used the diameter as the side"], [m(rad), "used the radius as the side"], [m(`\\frac{${s}}{2}`), "divided the radius by √2 instead of doubling"], [m(`${2 * s}`), "doubled the side"], [m(`${s}\\sqrt{3}`), "used the 30-60-90 ratio"], [m(`${2 * s}\\sqrt{2}`), "doubled the diameter"], [m(`\\frac{${s}\\sqrt{2}}{4}`), "halved the radius"]]);
-      return { stem: `A square is inscribed in a circle. The radius of the circle is ${m(rad)} inches. What is the side length, in inches, of the square?`,
+      const wrong = distract(right, [[m(`${s}\\sqrt{2}`), "used the diameter as the side"], [m(rad), "used the radius as the side"], [m(s % 2 ? `\\frac{${s}}{2}` : `${s / 2}`), "divided the radius by √2 instead of doubling"], [m(`${2 * s}`), "doubled the side"], [m(`${s}\\sqrt{3}`), "used the 30-60-90 ratio"], [m(`${2 * s}\\sqrt{2}`), "doubled the diameter"], [m(`\\frac{${s}\\sqrt{2}}{4}`), "halved the radius"]]);
+      return { stem: r.pick([`All four vertices of a square lie on a circle whose radius is ${m(rad)} inches. How long, in inches, is each side of the square?`, `A circle with a radius of ${m(rad)} inches passes through all four corners of a square. What is the length, in inches, of one side of the square?`]),
         ...mcq(right, wrong), expl: `The diagonal of the square is a diameter: ${m(`${s}\\sqrt{2}`)}. A square's diagonal is side ${m("\\times \\sqrt{2}")}, so the side is ${m(s)}.`,
         steps: ["The square's diagonal equals the circle's diameter", "Diagonal = side · √2", "Divide the diameter by √2"], value: right };
     }
@@ -223,7 +226,7 @@ export default [
       // ask for the short leg given hyp, or the hypotenuse given the long leg
       if (given === "hyp") {
         const right = m(`${x}\\sqrt{3}`);
-        const wrong = distract(right, [[m(`${x}`), "found the shorter leg"], [m(`${x}\\sqrt{2}`), "used the 45-45-90 ratio"], [m(`${2 * x}\\sqrt{3}`), "multiplied the hypotenuse by √3"], [m(`\\frac{${x}\\sqrt{3}}{3}`), "divided by √3"], [m(`${2 * x}`), "gave the hypotenuse"], [m(`${x}\\sqrt{3}\\cdot 2`), "doubled the long leg"], [m(`${4 * x}`), "doubled the hypotenuse"]]);
+        const wrong = distract(right, [[m(`${x}`), "found the shorter leg"], [m(`${x}\\sqrt{2}`), "used the 45-45-90 ratio"], [m(`${2 * x}\\sqrt{3}`), "multiplied the hypotenuse by √3"], [m(`\\frac{${x}\\sqrt{3}}{3}`), "divided by √3"], [m(`${2 * x}`), "gave the hypotenuse"], [m(`${4 * x}`), "doubled the hypotenuse"]]);
         return { stem: `In right triangle ${m("XYZ")}, the measure of ${m("\\angle Y")} is ${m("90^\\circ")} and the measure of ${m("\\angle X")} is ${m("30^\\circ")}. If ${m(`XZ = ${2 * x}`)}, what is the length of ${m("\\overline{XY}")}?`,
           ...mcq(right, wrong),
           expl: `${m("XZ")} is the hypotenuse, ${m(2 * x)}. The short leg (opposite 30°) is ${m("YZ")} ${m(`= ${x}`)}, and ${m("XY")} is opposite 60°: ${m(`${x}\\sqrt{3}`)}.`,
@@ -235,8 +238,14 @@ export default [
         ...mcq(right, wrong), expl: `Long leg ${m(`= x\\sqrt{3}`)} with ${m(`x = ${x}`)}; the hypotenuse is ${m(`2x = ${2 * x}`)}.`,
         steps: ["Long leg = short leg × √3, so short leg = " + x, "Hypotenuse = 2 × short leg"], value: right };
     }
-    const h = 2 * r.int(2, 15), right = m(`${h / 2}\\sqrt{2}`);
-    const wrong = distract(right, [[m(`${h}\\sqrt{2}`), "multiplied by √2 instead of dividing"], [m(`${h / 2}`), "halved the hypotenuse"], [m(`${h / 2}\\sqrt{3}`), "used the 30-60-90 ratio"], [m(`\\frac{${h}}{4}`), "divided twice"], [m(`\\frac{${h}\\sqrt{2}}{4}`), "rationalized and halved again"], [m(`${h}`), "assumed the legs equal the hypotenuse"], [m(`\\sqrt{${h}}`), "took the square root of the hypotenuse"]]);
+    const h = 2 * r.int(2, 15), right = m(`${h / 2}\\sqrt{2}`), R2 = Math.SQRT2;
+    // traps carry their numeric value: two choices with equal values (sqrt 4 and 4/2, sqrt 16 and 16/4) would both be correct-looking
+    const q4 = fr(h, 4);
+    const cands = [[`${h}\\sqrt{2}`, h * R2, "multiplied by √2 instead of dividing"], [`${h / 2}`, h / 2, "halved the hypotenuse"], [`${h / 2}\\sqrt{3}`, (h / 2) * Math.sqrt(3), "used the 30-60-90 ratio"],
+      [q4[1] === 1 ? `${q4[0]}` : `\\frac{${q4[0]}}{${q4[1]}}`, h / 4, "divided by 2 twice"], [halfRt2(h / 2), (h / 4) * R2, "divided by 2 after rationalizing"],
+      [`${h}`, h, "assumed the legs equal the hypotenuse"], [Number.isInteger(Math.sqrt(h)) ? null : `\\sqrt{${h}}`, Math.sqrt(h), "took the square root of the hypotenuse"]];
+    const seenV = [(h / 2) * R2], wrong = [];
+    for (const [t, v, w] of cands) { if (!t || seenV.some((u) => Math.abs(u - v) < 1e-9)) continue; seenV.push(v); wrong.push([m(t), w]); }
     return { stem: `The hypotenuse of an isosceles right triangle has length ${m(h)} units. What is the length, in units, of each leg?`,
       ...mcq(right, wrong), expl: `Leg ${m(`= \\frac{${h}}{\\sqrt{2}} = \\frac{${h}\\sqrt{2}}{2} = ${h / 2}\\sqrt{2}`)}.`,
       steps: ["Isosceles right triangle: hypotenuse = leg × √2", "Divide by √2 and rationalize"], value: right };
@@ -250,7 +259,7 @@ export default [
       const vv = fr(b, c);
       return { stem: `Triangle ${m("ABC")} is similar to triangle ${m("DEF")}, where ${m("A")} corresponds to ${m("D")} and ${m("C")} and ${m("F")} are right angles. The lengths of the sides of triangle ${m("ABC")} are ${m(`BC = ${a * k}`)}, ${m(`AC = ${b * k}`)}, and ${m(`AB = ${c * k}`)}. What is the value of ${m("\\cos D")}?`,
         accepted: [fstr(vv)], value: b / c,
-        expl: `Corresponding angles are congruent, so ${m("\\cos D = \\cos A = \\frac{AC}{AB}")} ${m(`= \\frac{${b * k}}{${c * k}} = ${ftex(vv)}`)}.`,
+        expl: `Corresponding angles are congruent, so ${m("\\cos D = \\cos A = \\frac{AC}{AB}")} ${m(`= \\frac{${b * k}}{${c * k}}` + (ftex(vv) === `\\frac{${b * k}}{${c * k}}` ? "" : ` = ${ftex(vv)}`))}.`,
         steps: ["Similar triangles have equal corresponding angles", "cos A = adjacent / hypotenuse", "Reduce the fraction"] };
     }
     if (d === "M") {
@@ -263,23 +272,30 @@ export default [
           steps: ["Acute angles of a right triangle add to 90°", "sin of an angle = cos of its complement", "Subtract"] };
       }
       if (r.next() < 0.33) {
-        const L = r.int(4, 30);
-        return { passage: triFig(rightTriPts(1, 1), { sides: [String(L), "", String(L)], angles: ["", "x°", ""], right: 0 }),
-          stem: `In the triangle shown, what is the value of ${m("x")}?`, accepted: ["45"], value: 45,
-          expl: `The legs are equal, so the acute angles are equal: ${m("2x = 90")}, ${m("x = 45")}.`,
-          steps: ["Equal legs mean equal opposite angles", "The acute angles sum to 90°"] };
+        // 45-45-90 with a labeled leg: the hypotenuse is k√2 (the old "find x = 45" item was a one-glance read)
+        const L = r.int(3, 30);
+        return { passage: triFig(rightTriPts(1, 1), { sides: [String(L), "", String(L)], angles: ["", "45°", ""], right: 0 }),
+          stem: `In the right triangle shown, each leg has length ${m(L)}. The length of the hypotenuse is ${m("k\\sqrt{2}")}. What is the value of ${m("k")}?`, accepted: [String(L)], value: L,
+          expl: `In a 45°-45°-90° triangle the hypotenuse is ${m("\\sqrt{2}")} times a leg: ${m(`${L}\\sqrt{2}`)}, so ${m(`k = ${L}`)}.`,
+          steps: ["Equal legs: a 45°-45°-90° triangle", "Hypotenuse = leg × √2"] };
       }
-      const deg = r.pick([20, 30, 36, 40, 45, 60, 72, 90, 120, 135, 150, 210, 240, 270, 300, 315]), f = fr(deg, 180);
+      const deg = r.pick([10, 15, 18, 20, 24, 30, 36, 40, 50, 72, 80, 100, 108, 120, 135, 150, 160, 165, 200, 210, 240, 270, 300, 315, 330]), f = fr(deg, 180);
       return { stem: `An angle measures ${m(`${deg}^\\circ`)}. Its measure in radians is ${m("k\\pi")}. What is the value of ${m("k")}?`,
         accepted: [fstr(f)], value: f[0] / f[1],
-        expl: `Multiply by ${m("\\frac{\\pi}{180}")}: ${m(`${deg} \\cdot \\frac{\\pi}{180} = ${ftex(f)}\\pi`)}, so ${m(`k = ${ftex(f)}`)}.`,
+        expl: `Multiply by ${m("\\frac{\\pi}{180}")}: ${m(`${deg} \\cdot \\frac{\\pi}{180} = ${f[0] === 1 && f[1] === 1 ? "" : ftex(f)}\\pi`)}, so ${m(`k = ${ftex(f)}`)}.`,
         steps: ["Radians = degrees × π/180", "Reduce the fraction"] };
     }
     if (r.next() < 0.5) {
-      const f = r.pick([[1, 6], [1, 4], [1, 3], [5, 12], [2, 3], [3, 4], [5, 6], [7, 6], [5, 4], [4, 3], [3, 2], [5, 3], [7, 4], [11, 6]]), deg = (180 * f[0]) / f[1];
-      return { stem: `What is the measure, in degrees, of an angle of ${m(`\\frac{${f[0] === 1 ? "" : f[0]}\\pi}{${f[1]}}`)} radians?`,
-        accepted: [String(deg)], value: deg, expl: `Multiply by ${m("\\frac{180}{\\pi}")}: ${m(`\\frac{${f[0]} \\cdot 180}{${f[1]}} = ${deg}`)}.`,
-        steps: ["Degrees = radians × 180/π", "Simplify"] };
+      // H: a conversion inside a second step (a bare radians-to-degrees conversion is an Easy item)
+      const f = r.pick([[2, 3], [3, 4], [5, 6], [7, 6], [5, 4], [4, 3], [3, 2], [5, 3], [7, 4], [11, 6], [7, 12], [11, 12]]), tot = (180 * f[0]) / f[1];
+      const one = r.int(1, Math.floor(tot / 5) - 1) * 5, ans = tot - one;
+      const ftx = `\\frac{${f[0] === 1 ? "" : f[0]}\\pi}{${f[1]}}`;
+      return { stem: r.next() < 0.5
+          ? `The sum of the measures of angle ${m("A")} and angle ${m("B")} is ${m(ftx)} radians. The measure of angle ${m("A")} is ${m(`${one}^\\circ`)}. What is the measure, in degrees, of angle ${m("B")}?`
+          : `Two angles together measure ${m(ftx)} radians. One of them measures ${m(`${one}^\\circ`)}. What is the measure of the other angle, in degrees?`,
+        accepted: [String(ans)], value: ans,
+        expl: `Convert the sum: ${m(`${ftx} \\cdot \\frac{180}{\\pi} = ${tot}^\\circ`)}. Then the other angle is ${m(`${tot} - ${one} = ${ans}`)} degrees.`,
+        steps: ["Convert the radian measure to degrees (× 180/π)", "Subtract the known angle"] };
     }
     // tan from the hypotenuse and one leg (needs the Pythagorean theorem first)
     const [a, b, c] = pickTriple(r, 1), k = r.int(2, 6);
@@ -292,5 +308,6 @@ export default [
 },
 ...TRIG,
 ...SC,
+...S4_TRIG,
 ];
 void surd;

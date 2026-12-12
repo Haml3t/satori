@@ -1,7 +1,7 @@
 // H.sys coverage-gap templates (imported by H.sys.js): solution read from two graphed lines; word problem ->
 // choose the system; systems with parameters / structure (intersection at a given point, dependent system,
 // "which could be the second equation").
-import { fr, ftex, fstr, lin, lin2, coef, m, distract, mcq, money, gcd } from "./lib.js";
+import { fr, ftex, fstr, lin, lin2, coef, m, distract, mcq, money, gcd, aN } from "./lib.js";
 import { plane, win } from "./graph.js";
 const sys = (e1, e2) => `$\\begin{aligned} ${e1} \\\\ ${e2} \\end{aligned}$`;
 const sysM = (e1, e2) => `\\begin{aligned} ${e1} \\\\ ${e2} \\end{aligned}`;
@@ -20,6 +20,8 @@ export default [
     const x0 = r.nonzero(-4, 4), y0 = r.nonzero(-4, 4);
     let m1 = r.nonzero(-3, 3), m2 = r.nonzero(-3, 3); while (m2 === m1) m2 = r.nonzero(-3, 3);
     const b1 = y0 - m1 * x0, b2 = y0 - m2 * x0;
+    // far-off y-intercepts force a tall equal-aspect window that is ~70 px wide on a phone: keep them near the origin
+    if (Math.abs(b1) > 7 || Math.abs(b2) > 7) return this.gen(r, d);
     const w = win([[x0, y0], [0, b1], [0, b2]], { pad: 2, min: 10 });
     const fig = plane({ ...w, curves: [{ f: (x) => m1 * x + b1 }, { f: (x) => m2 * x + b2 }] });
     if (d === "E") {
@@ -49,26 +51,35 @@ export default [
   id: "H.sys.choose", skill: "H.sys", fmt: "mcq", diffs: ["M", "H"], tags: ["modeling", "word-problem", "choose-system"],
   gen(r, d) {
     if (d === "M") {
-      const N = r.int(30, 120), a = r.int(2, 6), b = a + r.int(1, 5), T = r.int(N * a + 1, N * b - 1);
-      const S = r.pick([["muffins", "cookies", "a bake sale"], ["adult tickets", "child tickets", "a school play"], ["notebooks", "folders", "a supply drive"]]);
-      const [X, Y, ev] = [S[1], S[0], S[2]];
+      // pick the counts first so the system has a whole-number solution (a student who checks by solving finds real counts)
+      const a = r.int(2, 6), b = a + r.int(1, 5), x = r.int(8, 70), y = r.int(8, 70), N = x + y, T = a * x + b * y;
+      const S = r.pick([["muffins", "cookies", "a bake sale", "baked goods"], ["adult tickets", "child tickets", "a school play", "tickets"], ["notebooks", "folders", "a supply drive", "supplies"],
+        ["large plants", "small plants", "a garden club sale", "plants"]]);
+      const [X, Y, ev, all] = [S[1], S[0], S[2], S[3]];
       const right = sysM(`x + y = ${N}`, `${a}x + ${b}y = ${T}`);
       const wrong = distract(right, [[sysM(`x + y = ${T}`, `${a}x + ${b}y = ${N}`), "swapped the count total and the money total"], [sysM(`x + y = ${N}`, `${b}x + ${a}y = ${T}`), "matched each price to the wrong item"],
         [sysM(`x + y = ${N}`, `${a + b}(x + y) = ${T}`), "combined both prices"], [sysM(`${a}x + y = ${N}`, `x + ${b}y = ${T}`), "put one price in each equation"],
         [sysM(`x - y = ${N}`, `${a}x + ${b}y = ${T}`), "subtracted the counts"], [sysM(`x + y = ${N}`, `\\frac{x}{${a}} + \\frac{y}{${b}} = ${T}`), "divided by the prices"]], (z) => z);
-      return { stem: `At ${ev}, ${X} sold for ${money(a)} each and ${Y} sold for ${money(b)} each. A total of ${N} of these items were sold, for a total of ${money(T)}. Which system of equations can be used to find the number of ${X}, ${m("x")}, and the number of ${Y}, ${m("y")}, that were sold?`,
-        ...mcq(m(right), wrong.map(([v, wh]) => [m(v), wh])), expl: `Count: ${m(`x + y = ${N}`)}. Money: ${m(`${a}x + ${b}y = ${T}`)}.`,
+      const stem = r.pick([
+        `At ${ev}, ${X} cost ${money(a)} each and ${Y} cost ${money(b)} each. Altogether ${N} ${all} were sold, and the sales brought in ${money(T)}. If ${m("x")} ${X} and ${m("y")} ${Y} were sold, which system of equations models these sales?`,
+        `${ev[0].toUpperCase() + ev.slice(1)} sold ${N} ${all} in all: ${X} at ${money(a)} each and ${Y} at ${money(b)} each. The money collected was ${money(T)}. If ${m("x")} is the number of ${X} sold and ${m("y")} is the number of ${Y} sold, which system of equations represents this situation?`,
+      ]);
+      return { stem, ...mcq(m(right), wrong.map(([v, wh]) => [m(v), wh])), expl: `Count: ${m(`x + y = ${N}`)}. Money: ${m(`${a}x + ${b}y = ${T}`)}. (It is solved by ${m(`x = ${x}`)}, ${m(`y = ${y}`)}.)`,
         steps: ["Write the count equation", "Write the value equation (price times count)"], value: m(right) };
     }
-    // H: mixture of two solutions with total volume and concentration, percents as decimals
-    const p1 = r.pick([10, 15, 20, 25]), p2 = r.pick([40, 50, 60, 75]), V = r.int(4, 20) * 5, p = r.int(p1 + 2, p2 - 2);
+    // H: mixture of two solutions with total volume and concentration, percents as decimals.
+    // The final percent is chosen so the two volumes are whole numbers.
+    const p1 = r.pick([10, 15, 20, 25]), p2 = r.pick([40, 50, 60, 75]), V = r.int(4, 20) * 5;
+    const xs = []; for (let x = 5; x < V; x += 5) if ((p1 * x + p2 * (V - x)) % V === 0) xs.push(x);
+    if (!xs.length) return this.gen(r, d);
+    const xv = r.pick(xs), p = (p1 * xv + p2 * (V - xv)) / V;
     const dp = (x) => (x / 100).toFixed(2), tot = ((p * V) / 100).toFixed(2).replace(/\.?0+$/, "");
     const right = sysM(`x + y = ${V}`, `${dp(p1)}x + ${dp(p2)}y = ${tot}`);
     const wrong = distract(right, [[sysM(`x + y = ${V}`, `${dp(p1)}x + ${dp(p2)}y = ${dp(p)}`), "used the final percent instead of the amount of acid"],
       [sysM(`x + y = ${V}`, `${p1}x + ${p2}y = ${tot}`), "used percents as whole numbers"], [sysM(`x + y = ${tot}`, `${dp(p1)}x + ${dp(p2)}y = ${V}`), "swapped the volume and acid totals"],
       [sysM(`x + y = ${V}`, `${dp(p2)}x + ${dp(p1)}y = ${tot}`), "matched the concentrations to the wrong solutions"], [sysM(`x + y = ${V}`, `${dp(p1 + p2)}(x + y) = ${tot}`), "added the concentrations"],
       [sysM(`x + y = ${V}`, `${dp(p1)}x + ${dp(p2)}y = ${dp(p)}(${V})(100)`), "scaled the total twice"]], (z) => z);
-    return { stem: `A lab technician mixes ${m("x")} milliliters of a ${p1}% acid solution with ${m("y")} milliliters of a ${p2}% acid solution to make ${V} milliliters of a ${p}% acid solution. Which system of equations represents this situation?`,
+    return { stem: `A lab technician mixes ${m("x")} milliliters of ${aN(p1)} ${p1}% acid solution with ${m("y")} milliliters of ${aN(p2)} ${p2}% acid solution to make ${V} milliliters of ${aN(p)} ${p}% acid solution. Which system of equations represents this situation?`,
       ...mcq(m(right), wrong.map(([v, wh]) => [m(v), wh])), expl: `Volume: ${m(`x + y = ${V}`)}. Acid: ${m(`${dp(p1)}x + ${dp(p2)}y = ${dp(p)}(${V}) = ${tot}`)}.`,
       steps: ["Write the volume equation", "Acid = concentration times volume for each part", "Total acid = final concentration times total volume"], value: m(right) };
   },
@@ -83,7 +94,7 @@ export default [
       let w = r.nonzero(-9, 9); while (w === a) w = r.nonzero(-9, 9); const c = Y - w * q;
       return { stem: `${sys(`y = ${lin(a, b)}`, `y = wx${c === 0 ? "" : c < 0 ? ` - ${-c}` : ` + ${c}`}`)}<br>In the given system, ${m("w")} is a constant. If the graphs of the equations intersect at the point ${m(`(q, ${Y})`)}, what is the value of ${m("w")}?`,
         accepted: [String(w)], value: w,
-        expl: `The point is on the first line: ${m(`${Y} = ${lin(a, b, "q")}`)}, so ${m(`q = ${q}`)}. It's also on the second: ${m(`${Y} = ${q}w${c === 0 ? "" : c < 0 ? ` - ${-c}` : ` + ${c}`}`)}, so ${m(`w = ${w}`)}.`,
+        expl: `The point is on the first line: ${m(`${Y} = ${lin(a, b, "q")}`)}, so ${m(`q = ${q}`)}. It's also on the second: ${m(`${Y} = ${coef(q, "w")}${c === 0 ? "" : c < 0 ? ` - ${-c}` : ` + ${c}`}`)}, so ${m(`w = ${w}`)}.`,
         steps: ["Substitute the known y into the equation without the constant", "Solve for q", "Substitute (q, y) into the other equation", "Solve for w"] };
     }
     // fractions: (1/p)x + (1/q) y = c  and Ax + ky = D, infinitely many: find k
@@ -91,7 +102,7 @@ export default [
     const s = p * r.pick([2, 3, 4, 6, q, 2 * q]), c = r.int(2, 9);   // multiplier s: k = s/q may be a fraction
     // multiply first by s: (s/p)x + (s/q) y = s c
     const k = fr(s, q), A = s / p, D = s * c;
-    return { stem: `${sys(`\\frac{1}{${p}}x + \\frac{1}{${q}}y = ${c}`, `${coef(A)} + ky = ${D}`)}<br>In the given system, ${m("k")} is a constant. If the system has infinitely many solutions, what is the value of ${m("k")}?`,
+    return { stem: `${sys(`\\frac{1}{${p}}x + \\frac{1}{${q}}y = ${c}`, `${coef(A)} + ky = ${D}`)}<br>For one value of the constant ${m("k")}, the two equations above describe the same line, so the system has infinitely many solutions. What is that value of ${m("k")}?`,
       accepted: [fstr(k)], value: k[0] / k[1],
       expl: `The second equation must be a multiple of the first. Compare the ${m("x")}-terms: ${m(`${A} \\div \\frac{1}{${p}} = ${s}`)}. Then ${m(`k = ${s} \\cdot \\frac{1}{${q}} = ${ftex(k)}`)} (and ${m(`${s} \\cdot ${c} = ${D}`)} checks).`,
       steps: ["Find the multiplier from the x-coefficients", "Apply it to the y-coefficient", "Check the constants"] };
@@ -110,7 +121,7 @@ export default [
       const right = pt(a, c);
       const wrong = distract(right, [[pt(-a, c), "sign error on the r-term when solving for y"], [pt(a, -c), "sign error on the constant"], [`\\left(${yr(a, c)}, r\\right)`, "swapped the coordinates"],
         [pt(b, c), "used the y-coefficient as the x-coefficient"], [pt(a, k * c), "used the second equation's constant without dividing by its y-coefficient"], [pt(a, c + b), "arithmetic slip moving the constant"]], (z) => z);
-      return { stem: `${sys(`${lin2(a, b)} = ${c}`, `${lin2(k * a, k * b)} = ${k * c}`)}<br>For each real number ${m("r")}, which of the following points lies on the graphs of both equations in the ${m("xy")}-plane?`,
+      return { stem: `${sys(`${lin2(a, b)} = ${c}`, `${lin2(k * a, k * b)} = ${k * c}`)}<br>Which of the following points is on the graph of each equation above for every real number ${m("r")}?`,
         ...mcq(m(right), wrong.map(([v, wh]) => [m(v), wh])), expl: `The second equation is ${k} times the first, so both graphs are the same line. Solve the first for ${m("y")} with ${m("x = r")}: ${m(`y = ${yr(a, c)}`)}.`,
         steps: ["Notice the equations are multiples (same line)", "Let x = r", "Solve for y"], value: m(right) };
     }

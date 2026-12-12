@@ -57,7 +57,7 @@ export const AV = [
       [Math.round(Math.sqrt(Math.max(0, sl * sl - s * s))) || null, "subtracted the square of the whole base side"], [lat / s, "divided the lateral area by the base side (that is 2 times the slant height)"],
       [Math.round(lat / (4 * s)), "left out the ½ in a triangle's area and got half the slant height"], [Math.round(Math.sqrt(tot)), "took the square root of the total area"]]
       .filter(([v]) => v > 0 && Number.isInteger(v)));
-    return { stem: `A right square pyramid has a total surface area of ${N(tot)} square inches. The combined area of its four triangular faces is ${N(lat)} square inches. What is the height, in inches, of the pyramid?`,
+    return { stem: `The five faces of a right square pyramid have a combined area of ${N(tot)} square inches, and the four triangular faces alone have a combined area of ${N(lat)} square inches. How tall, in inches, is the pyramid?`,
       ...mcq(N(hgt), wrong.map(([v, w]) => [N(v), w])),
       expl: `Base area ${m(`= ${tot} - ${lat} = ${base}`)}, so the base side is ${m(`\\sqrt{${base}} = ${s}`)}. Each face has area ${m(`\\frac{${lat}}{4} = ${lat / 4} = \\frac{1}{2}(${s})\\ell`)}, so the slant height is ${m(`\\ell = ${sl}`)}. The height, half the base side, and the slant height form a right triangle: ${m(`h = \\sqrt{${sl}^2 - ${half}^2} = ${hgt}`)}.`,
       steps: ["Base area = total − lateral; take the square root for the side", "One face = lateral ÷ 4 = ½ · side · slant height", "Height² = slant² − (half the side)²"], value: hgt };
@@ -71,12 +71,12 @@ export const AV = [
     const solid = r.pick(["right rectangular prism", "right circular cylinder", "square pyramid"]);
     const SX = q * q * r.int(3, 30), SY = (SX * p * p) / (q * q), VX = q ** 3 * r.int(2, 25), VY = (VX * p ** 3) / q ** 3;
     if (d === "M" || r.next() < 0.6) {
-      return { stem: `${solid[0].toUpperCase() + solid.slice(1)} X is similar to ${solid} Y. The surface area of X is ${N(SX)} square centimeters, and the surface area of Y is ${N(SY)} square centimeters. The volume of X is ${N(VX)} cubic centimeters. What is the volume, in cubic centimeters, of Y?`,
+      return { stem: `Solids X and Y are similar; each is a ${solid}. X has ${N(SX)} square centimeters of surface area and Y has ${N(SY)} square centimeters. If X has a volume of ${N(VX)} cubic centimeters, how many cubic centimeters is the volume of Y?`,
         accepted: [String(VY)], value: VY,
         expl: `Area ratio ${m(`\\frac{${SY}}{${SX}} = ${ftex(fr(p * p, q * q))}`)}, so the length ratio is ${m(ftex(fr(p, q)))} and the volume ratio is ${m(`\\left(${ftex(fr(p, q))}\\right)^3 = ${ftex(fr(p ** 3, q ** 3))}`)}. ${m(`V_Y = ${VX} \\cdot ${ftex(fr(p ** 3, q ** 3))} = ${VY}`)}.`,
         steps: ["Surface-area ratio = (length ratio)²: take the square root", "Volume ratio = (length ratio)³", "Multiply the volume of X by the volume ratio"] };
     }
-    return { stem: `${solid[0].toUpperCase() + solid.slice(1)} X is similar to ${solid} Y. The volume of X is ${N(VX)} cubic meters, and the volume of Y is ${N(VY)} cubic meters. The surface area of X is ${N(SX)} square meters. What is the surface area, in square meters, of Y?`,
+    return { stem: `Solids X and Y are similar; each is a ${solid}. X has a volume of ${N(VX)} cubic meters and Y has a volume of ${N(VY)} cubic meters. If X has ${N(SX)} square meters of surface area, how many square meters of surface area does Y have?`,
       accepted: [String(SY)], value: SY,
       expl: `Volume ratio ${m(`\\frac{${VY}}{${VX}} = ${ftex(fr(p ** 3, q ** 3))}`)}, so the length ratio is ${m(ftex(fr(p, q)))} (cube root) and the area ratio is ${m(ftex(fr(p * p, q * q)))}. ${m(`S_Y = ${SX} \\cdot ${ftex(fr(p * p, q * q))} = ${SY}`)}.`,
       steps: ["Volume ratio = (length ratio)³: take the cube root", "Area ratio = (length ratio)²", "Multiply the surface area of X by the area ratio"] };
@@ -134,7 +134,7 @@ export const CIRC = [
       [h + r.int(1, rad - 1), "confused NOT possible with possible"], [h - r.int(1, rad - 1), "confused NOT possible with possible"], [inside(k) ? k : null, "rejected a value because it is the center's y-coordinate"],
       [inside(-h) ? -h : null, "rejected the value as if the center were at the opposite sign"], [inside(0) ? 0 : null, "thought 0 is never a possible coordinate"]];
     const wrong = distract(right, cands.filter(([v]) => v != null && inside(v)));
-    return { stem: `The graph of the equation ${eq} in the ${m("xy")}-plane is a circle. The point ${m(`(${p}, ${q})`)} lies on the circle. Which of the following is NOT a possible value of ${m(p)}?`,
+    return { stem: `The graph of the equation ${eq} in the ${m("xy")}-plane is a circle, and ${m(`(${p}, ${q})`)} is a point on it. Which of these values can ${m(p)} NOT equal?`,
       ...mcq(m(right), wrong.map(([v, w]) => [m(v), w])),
       expl: `Center ${m(`(${h}, ${k})`)}, radius ${m(rad)}. Every point on the circle has x-coordinate between ${m(lo)} and ${m(hi)}, inclusive. ${m(right)} is outside that interval.`,
       steps: ["Read the center and radius", "x-coordinates on the circle run from h − r to h + r", "Pick the value outside that interval"], value: right };
@@ -148,17 +148,17 @@ export const CIRC = [
     if (d === "E") k12 = 6 * r.int(3, 60);                          // multiple of pi/2: sin(42pi), cos(37pi/2)
     else k12 = (d === "M" ? 2 : r.pick([2, 3])) * r.int(7, 120);    // multiples of pi/6 (M) or pi/6, pi/4 (H)
     if (d !== "E" && k12 % 6 === 0) k12 += 2;
+    if (d !== "E" && k12 < 24) k12 += 24;   // at least one full turn: the item is about removing turns
     const a = fr(k12, 12), [c, s] = cosSin(k12), val = fn === "sin" ? s : c, other = fn === "sin" ? c : s;
-    // raw (unreduced) presentation like 56pi/6 for M/H sometimes
-    let ang = a[1] === 1 ? piTex(a[0]) : `\\frac{${a[0]}\\pi}{${a[1]}}`;
-    if (d !== "E" && a[1] > 1 && 6 % a[1] === 0 && a[1] < 6 && r.next() < 0.5) ang = `\\frac{${a[0] * (6 / a[1])}\\pi}{6}`;   // unreduced, e.g. 56π/6
+    // always in lowest terms: official stems print 565π/6 or 92π/3, never a reducible 88π/6
+    const ang = a[1] === 1 ? piTex(a[0]) : `\\frac{${a[0]}\\pi}{${a[1]}}`;
     // reference-angle magnitudes
     const absV = val.replace("-", ""), absO = other.replace("-", "");
     const cands = [[neg(val), "right reference value, wrong sign (check the quadrant)"], [other, `found ${fn === "sin" ? "cos" : "sin"} instead of ${fn}`], [neg(other), `found ${fn === "sin" ? "cos" : "sin"} with the wrong sign`],
       [absV === "0" ? "1" : absV === "1" ? "0" : absV === "h" ? "r3" : absV === "r3" ? "h" : "1", "used the wrong special-angle value"],
       [absV === "0" ? "-1" : absV === "1" ? "h" : absV === "h" ? "-r3" : absV === "r3" ? "-h" : "0", "used the wrong special-angle value and sign"],
-      [absV === "r2" ? "h" : "r2", "treated the reference angle as π/4"], [absV === "r2" ? "-h" : "-r2", "treated the reference angle as π/4 with the wrong sign"],
-      [absO === absV ? null : absV === "0" ? "h" : "0", "thought large multiples of π give 0"]];
+      [absV === "r2" ? "h" : "r2", absV === "r2" ? "used the π/6 or π/3 value instead of the π/4 value" : "treated the reference angle as π/4"], [absV === "r2" ? "-h" : "-r2", absV === "r2" ? "used the π/6 or π/3 value with the wrong sign" : "treated the reference angle as π/4 with the wrong sign"],
+      [absO === absV ? null : absV === "0" ? "h" : "0", "thought any multiple of π gives 0"]];
     const wrong = distract(val, cands.filter(([v]) => v != null && EX[v] !== undefined), (v) => EX[v]);
     const turns = Math.floor(k12 / 24), red = k12 % 24, redTex = red === 0 ? "0" : piTex(fr(red, 12));
     return { stem: `What is the value of ${m(`\\${fn}\\left(${ang}\\right)`)}?`,
@@ -176,7 +176,7 @@ export const CIRC = [
     if (kind === "const") {
       // x^2 + Dx + y^2 + Ey = c, radius given -> c = r^2 - h^2 - k^2
       const c = rad * rad - h * h - k * k;
-      return { stem: `The equation ${m(`x^2${lin(D, "x")} + y^2${lin(E, "y")} = c`)}, where ${m("c")} is a constant, defines a circle in the ${m("xy")}-plane with radius ${m(rad)}. What is the value of ${m("c")}?`,
+      return { stem: `The equation ${m(`x^2${lin(D, "x")} + y^2${lin(E, "y")} = c`)}, is the equation of a circle in the ${m("xy")}-plane for a certain constant ${m("c")}. If the circle's radius is ${m(rad)}, what is ${m("c")}?`,
         accepted: [String(c)], value: c,
         expl: `Complete the square: ${m(`${sq("x", h)} + ${sq("y", k)} = c + ${h * h} + ${k * k}`)}. So ${m(`c + ${h * h + k * k} = ${rad}^2 = ${rad * rad}`)} and ${m(`c = ${c}`)}.`,
         steps: ["Complete the square in x and in y", "Add the same constants to the right side", "Set the right side equal to r² and solve for c"] };
@@ -184,7 +184,7 @@ export const CIRC = [
     if (kind === "coef") {
       // x^2 + t x + y^2 + Ey = C, center x-coordinate h given -> t = -2h
       const C = rad * rad - h * h - k * k;
-      return { stem: `The equation ${m(`x^2 + tx + y^2${lin(E, "y")} = ${C}`)}, where ${m("t")} is a constant, defines a circle in the ${m("xy")}-plane. The center of the circle is ${m(`(${h}, ${k})`)}. What is the value of ${m("t")}?`,
+      return { stem: `The equation ${m(`x^2 + tx + y^2${lin(E, "y")} = ${C}`)}, is the equation of a circle in the ${m("xy")}-plane for a certain constant ${m("t")}. If the circle is centered at ${m(`(${h}, ${k})`)}, what is ${m("t")}?`,
         accepted: [String(D)], value: D,
         expl: `A circle with center ${m(`(${h}, ${k})`)} has ${m(sq("x", h))} in its equation, which expands to ${m(`x^2${lin(D, "x")} + ${h * h}`)}. Matching the ${m("x")}-terms gives ${m(`t = ${D}`)}.`,
         steps: ["Write (x − h)² for the given center", "Expand: the x-coefficient is −2h", "Match it with t"] };
@@ -206,7 +206,7 @@ export const TRIG = [
   gen(r) {
     const legs = r.next() < 0.6;
     let a = r.int(11, 79) / 10, b = r.int(11, 99) / 10;
-    if (Math.abs(a - b) < 1) b = Math.min(9.9, a + r.int(10, 40) / 10);
+    if (Math.abs(a - b) < 1) b = Math.min(9.9, Math.round((a + r.int(10, 40) / 10) * 10) / 10);   // round: 8.1 + 1.5 printed as 9.600000000000001
     const sqr = (v) => Math.round(v * v * 100) / 100;
     let x, given, find, wrongs;
     const nm = (n) => `${m(n)} and ${m(n + 1)}`;
@@ -234,7 +234,7 @@ export const TRIG = [
     const pts = legs ? rightTriPts(b, a) : rightTriPts(x, a);
     const sides = legs ? [`${b}`, "x", `${a}`] : ["x", `${b}`, `${a}`];
     return { passage: triFig(pts, { sides, right: 0 }),
-      stem: `In the right triangle shown, ${given}. The length of the ${find} is ${m("x")}. The value of ${m("x")} is between which two consecutive integers?`,
+      stem: `In the right triangle shown, ${given}. The length of the ${find} is ${m("x")}. Which two consecutive whole numbers is ${m("x")} between?`,
       ...mcq(nm(right), wrong.map(([v, w]) => [nm(v), w])),
       expl: legs ? `${m(`x^2 = ${a}^2 + ${b}^2 = ${sqr(a)} + ${sqr(b)} = ${Math.round((a * a + b * b) * 100) / 100}`)}. Since ${m(`${right}^2 = ${right * right}`)} and ${m(`${right + 1}^2 = ${(right + 1) ** 2}`)}, ${m("x")} is between ${m(right)} and ${m(right + 1)}.`
         : `${m(`x^2 = ${b}^2 - ${a}^2 = ${sqr(b)} - ${sqr(a)} = ${Math.round((b * b - a * a) * 100) / 100}`)}. Since ${m(`${right}^2 = ${right * right}`)} and ${m(`${right + 1}^2 = ${(right + 1) ** 2}`)}, ${m("x")} is between ${m(right)} and ${m(right + 1)}.`,
@@ -248,17 +248,19 @@ export const TRIG = [
     const [P, T] = r.pick([["p", "t"], ["a", "b"], ["u", "w"]]), c = r.pick([2, 3, 4, 6, 8, 10]), e = r.int(0, 9);
     const half = fr(c, 2), rt = `${piTex(half)}${e ? ` + ${e}` : ""}`;
     const asT = (k) => `${piTex(fr(k[0], k[1]))}${e ? ` + ${e}` : ""}`;
-    const cands = [[`${c * 90}${e ? ` + ${e}` : ""}`, "used 90 degrees instead of π/2 radians"], [asT([c, 1]), "used p + t = π (supplementary) instead of π/2"],
-      [asT([c, 4]), "used p + t = π/4"], [e ? `${e}` : "0", "thought p + t = 0"], [`${piTex(fr(c, 2))}`, e ? "dropped the constant term" : null],
-      [asT([1, 2]), "did not multiply π/2 by the coefficient"], [`${c}${e ? ` + ${e}` : ""}`, "thought p + t = 1"], [asT([2 * c, 1]), "used p + t = 2π"]];
+    // trap values are simplified numbers (no "900 + 8"), and their labels use this item's letters
+    const pt = `${P} + ${T}`;
+    const cands = [[`${c * 90 + e}`, "used 90 degrees instead of π/2 radians"], [asT([c, 1]), `used ${pt} = π (supplementary) instead of π/2`],
+      [asT([c, 4]), `used ${pt} = π/4`], [e ? `${e}` : "0", `thought ${pt} = 0`], [`${piTex(fr(c, 2))}`, e ? "dropped the constant term" : null],
+      [asT([1, 2]), "did not multiply π/2 by the coefficient"], [`${c + e}`, `thought ${pt} = 1`], [asT([2 * c, 1]), `used ${pt} = 2π`]];
     const wrong = distract(rt, cands.filter(([, w]) => w), (s) => s);
     const fn = r.next() < 0.5;
     const expr = `${c}${P} + ${c}${T}${e ? ` + ${e}` : ""}`;
     return { stem: fn
-        ? `Acute angle ${m(P.toUpperCase())} has a measure of ${m(P)} radians, and acute angle ${m(T.toUpperCase())} has a measure of ${m(T)} radians. The function ${m("g")} is defined by ${m(`g(x) = ${c}${P}x + ${c}${T}${e ? ` + ${e}` : ""}`)}. If ${m(`\\sin ${P} = \\cos ${T}`)}, what is the value of ${m("g(1)")}?`
-        : `Acute angles ${m(P.toUpperCase())} and ${m(T.toUpperCase())} have measures of ${m(P)} radians and ${m(T)} radians, respectively. If ${m(`\\sin ${P} = \\cos ${T}`)}, what is the value of ${m(expr)}?`,
+        ? `Two acute angles measure ${m(P)} radians and ${m(T)} radians. The function ${m("g")} is defined by ${m(`g(x) = ${c}${P}x + ${c}${T}${e ? ` + ${e}` : ""}`)}. If ${m(`\\sin ${P} = \\cos ${T}`)}, what is the value of ${m("g(1)")}?`
+        : `Two acute angles measure ${m(P)} radians and ${m(T)} radians. If ${m(`\\sin ${P} = \\cos ${T}`)}, what is the value of ${m(expr)}?`,
       ...mcq(m(rt), wrong.map(([s, w]) => [m(s), w])),
-      expl: `For acute angles, ${m(`\\sin ${P} = \\cos ${T}`)} means the angles are complementary: ${m(`${P} + ${T} = \\frac{\\pi}{2}`)}. ${fn ? `${m(`g(1) = ${c}${P} + ${c}${T}${e ? ` + ${e}` : ""}`)} ` : ""}${m(`= ${c}(${P} + ${T})${e ? ` + ${e}` : ""} = ${rt}`)}.`,
+      expl: `For acute angles, ${m(`\\sin ${P} = \\cos ${T}`)} means the angles are complementary: ${m(`${P} + ${T} = \\frac{\\pi}{2}`)}. ${m(`${fn ? "g(1)" : expr} = ${fn ? `${c}${P} + ${c}${T}${e ? ` + ${e}` : ""} = ` : ""}${c}(${P} + ${T})${e ? ` + ${e}` : ""} = ${rt}`)}.`,
       steps: ["sin of an angle = cos of its complement", "So the two angles add to π/2 radians (90°)", `Factor ${c} out and substitute`], value: m(rt) };
   },
 },

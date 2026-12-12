@@ -47,7 +47,7 @@ export default [
       const P = m0 + dpm, q = r.int(-10, 12), b = q - (dpm * dpm) / 4;
       const wrong = distract(b, [[q + (dpm * dpm) / 4, "sign error solving for b"], [q - dpm * dpm, "forgot to divide by 4"], [q - dpm / 2, "used half the coefficient without squaring"],
         [q - (P * P) / 4, "ignored the line's slope in the x-coefficient"], [-b, "sign error"], [q, "set b equal to the parabola's constant"], [q - (dpm * dpm) / 2, "divided by 2 instead of 4"], [q - (P * P - m0 * m0) / 4, "subtracted the squares instead of squaring the difference"], [(dpm * dpm) / 4 - q, "moved q to the wrong side"], [b + m0, "added the slope to the answer"]].filter(([x]) => Number.isInteger(x)));
-      return { stem: `$\\begin{aligned} y &= ${poly([1, P, q])} \\\\ y &= ${m0 === 1 ? "" : m0 === -1 ? "-" : m0}x + b \\end{aligned}$<br>In the given system, ${m("b")} is a constant. If the system has exactly one distinct real solution, what is the value of ${m("b")}?`,
+      return { stem: `$\\begin{aligned} y &= ${poly([1, P, q])} \\\\ y &= ${m0 === 1 ? "" : m0 === -1 ? "-" : m0}x + b \\end{aligned}$<br>The line and the parabola above touch at exactly one point for one value of the constant ${m("b")}. What is that value?`,
         ...mcq(m(b), wrong.map(([v, w]) => [m(v), w])),
         expl: `Set equal: ${m(`${poly([1, dpm, q])} - b = 0`)}${dpm ? "" : ""}. One solution means discriminant 0: ${m(`(${dpm})^{2} - 4(${q} - b) = 0`)}, so ${m(`b = ${q} - \\frac{${dpm * dpm}}{4} = ${b}`)}.`,
         steps: ["Set the two expressions for y equal", "Move everything to one side", "Set the discriminant equal to 0", "Solve for b"], value: b };

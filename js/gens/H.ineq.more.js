@@ -22,7 +22,7 @@ export default [
     const wrong = distract(right, [[ineq(flip[op]), "shaded side reversed"], [ineq(strictToggle[op]), op.length === 1 ? "a dashed line means a strict inequality" : "a solid line includes the boundary (not strict)"],
       [ineq(op, fr(-sl[0], sl[1])), "slope sign error"], [ineq(op, sl, -b), "y-intercept sign error"], [ineq(flip[op], fr(-sl[0], sl[1])), "reversed both the slope sign and the shading"],
       sl[0] !== 0 ? [ineq(op, fr(sl[1], sl[0])), "used run over rise for the slope"] : [null, ""], [ineq(strictToggle[flip[op]]), "shaded side and boundary both wrong"]].filter(([v]) => v), (z) => z);
-    return { passage: fig, stem: `The shaded region shown represents the solutions to an inequality. Which inequality is it?`,
+    return { passage: fig, stem: `Every point in the shaded region of the graph, and no other point, satisfies a certain inequality. Which inequality could it be?`,
       ...mcq(m(right), wrong.map(([v, wh]) => [m(v), wh])),
       expl: `The boundary has ${m("y")}-intercept ${b} and slope ${m(ftex(sl))}. The line is ${op.length === 1 ? "dashed (strict)" : "solid (boundary included)"}, and the shading is ${op[0] === ">" ? "above" : "below"} it: ${m(right)}.`,
       steps: ["Write the boundary line from the graph", "Dashed means < or >, solid means ≤ or ≥", "Shading above means y >, below means y <"], value: m(right) };
@@ -108,14 +108,14 @@ export default [
         steps: [`Use the ${ask === "least" ? "minimum" : "maximum"} daily amount`, "Multiply by the number of days"] };
     }
     // two items, at least A total units and at most B weight: max number of the heavy item
-    const wl = r.int(2, 6), wh = wl + r.int(3, 10), N = r.int(10, 30);
+    const wl = 5 * r.int(3, 8), wh = wl + 5 * r.int(2, 8), N = r.int(10, 30);   // box weights in pounds a van really carries
     const k = r.int(2, N - 2), cap = wl * (N - k) + wh * k + r.int(0, wh - wl - 1);
     // need x + y >= N, wl*x + wh*y <= cap. max y: take x = N - y -> wl(N - y) + wh y <= cap -> y <= (cap - wl N)/(wh - wl)
     const ymax = Math.floor((cap - wl * N) / (wh - wl));
-    return { stem: `A cargo helicopter can carry at most ${num(cap)} pounds of supplies. Each small crate weighs ${wl} pounds and each large crate weighs ${wh} pounds. A delivery must include at least ${N} crates in total. What is the greatest number of large crates that can be in the delivery?`,
+    return { stem: `A delivery van has a load limit of ${num(cap)} pounds. On one trip it carries small boxes that weigh ${wl} pounds each and large boxes that weigh ${wh} pounds each, and the trip must include at least ${N} boxes in all. At most how many large boxes can be on the trip?`,
       accepted: [String(ymax)], value: ymax,
-      expl: `With ${m("y")} large crates, use the fewest small crates: ${m(`${N} - y`)}. Then ${m(`${wl}(${N} - y) + ${wh}y \\le ${cap}`)}, so ${m(`${wh - wl}y \\le ${cap - wl * N}`)} and ${m(`y \\le ${((cap - wl * N) / (wh - wl)).toFixed(2).replace(/\.00$/, "")}`)}. The greatest whole number is ${ymax}.`,
-      steps: ["Write the count and weight inequalities", "Use the fewest small crates to leave room for large ones", "Solve and round down"] };
+      expl: `With ${m("y")} large boxes, use the fewest small boxes: ${m(`${N} - y`)}. Then ${m(`${wl}(${N} - y) + ${wh}y \\le ${cap}`)}, so ${m(`${wh - wl}y \\le ${cap - wl * N}`)} and ${m(`y \\le ${((cap - wl * N) / (wh - wl)).toFixed(2).replace(/\.00$/, "")}`)}. The greatest whole number is ${ymax}.`,
+      steps: ["Write the count and weight inequalities", "Use the fewest small boxes to leave room for large ones", "Solve and round down"] };
   },
 },
 ];

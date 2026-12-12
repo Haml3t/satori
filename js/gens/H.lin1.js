@@ -7,6 +7,7 @@ import { fr, sfr, ftex, fstr, lin, coef, m, distract, mcq, num, money } from "./
 import more from "./H.lin1.more.js";
 import { H_LIN1 } from "./gaps3-hp.js";
 
+import { H4_LIN1 } from "./gaps4-h.js";
 export default [
 {
   id: "H.lin1.solve", skill: "H.lin1", fmt: "mcq", diffs: ["E", "M"], tags: ["solve-for-x"],
@@ -32,7 +33,7 @@ export default [
         [sfr(e - b, c), "divided by the wrong coefficient"], [x + 2, "arithmetic slip"], [x - 1, "arithmetic slip"]].map(([v, w]) => [v == null || Array.isArray(v) ? v : fr(v), w]), (f) => fstr(f));
       return { stem: `What value of ${m("x")} satisfies the equation ${m(`${lin(a, b)} = ${lin(c, e)}`)}?`,
         ...mcq(m(x), wrong.map(([v, w]) => [m(ftex(v)), w])),
-        expl: `Collect x-terms: ${m(`${coef(a - c)} = ${e - b}`)}, so ${m(`x = ${x}`)}.`,
+        expl: `Collect x-terms: ${m(`${coef(a - c)} = ${e - b}`)}${a - c === 1 ? "." : `, so ${m(`x = ${x}`)}.`}`,
         steps: ["Move the x-terms to one side", "Move the constants to the other side", `Divide by ${a - c}`], value: x };
     }
     // M (second form): p(qx + s) = cx + e  (was labeled H; official Hard items are a step beyond this)
@@ -45,7 +46,7 @@ export default [
       [fr(e - p * s), "forgot to divide by the x-coefficient"], [sfr(e - s, q - c), "ignored the outside factor"], [fr(x + 1), "arithmetic slip"]], fstr);
     return { stem: `What is the solution to the equation ${m(`${p}(${lin(q, s)}) = ${lin(c, e)}`)}?`,
       ...mcq(m(x), wrong.map(([v, w]) => [m(ftex(v)), w])),
-      expl: `Distribute: ${m(`${lin(a, p * s)} = ${lin(c, e)}`)}. Collect: ${m(`${coef(a - c)} = ${e - p * s}`)}, so ${m(`x = ${x}`)}.`,
+      expl: `Distribute: ${m(`${lin(a, p * s)} = ${lin(c, e)}`)}. Collect: ${m(`${coef(a - c)} = ${e - p * s}`)}${a - c === 1 ? "." : `, so ${m(`x = ${x}`)}.`}`,
       steps: ["Distribute", "Move the x-terms to one side", "Move the constants to the other side", `Divide by ${a - c}`], value: x };
   },
 },
@@ -123,12 +124,16 @@ export default [
       const cands = [
         [other, want === "none" ? "picked the identity (infinitely many solutions)" : "picked the equation with no solution"],
         [`${L} = ${lin(a, B)}`, "matched the constant but not the distributed x-coefficient (one solution)"],
-        [`${L} = ${lin(-A, B)}`, "opposite x-coefficients still give one solution"],
-        [`${L} = ${lin(A + k, want === "none" ? C : B)}`, "x-coefficients look close but differ (one solution)"],
+        // one-solution traps get different constants so no two of them share a solution set (x = 0 for all of them before)
+        [`${L} = ${lin(-A, C)}`, "opposite x-coefficients still give one solution"],
+        [`${L} = ${lin(A + k, C)}`, "x-coefficients look close but differ (one solution)"],
         [`${L} = ${lin(a, b)}`, "forgot to distribute the outside factor (one solution)"],
-        want === "inf" ? [`${L} = ${lin(A, b)}`, "distributed to the x-term only (no solution)"] : [`${L} = ${lin(B, A)}`, "swapped coefficient and constant (one solution)"],
+        [`${L} = ${lin(B, A)}`, "swapped coefficient and constant (one solution)"],
       ];
-      const wrong = distract(right, cands, (e) => e);
+      // drop a one-solution trap whose solution equals an earlier trap's (two choices with the same solution set)
+      const solOf = (e) => { const mm = e.match(/= (-?\d*)x ([+-]) (\d+)$/); if (!mm) return null; const c = mm[1] === "" ? 1 : mm[1] === "-" ? -1 : +mm[1], d0 = (mm[2] === "-" ? -1 : 1) * +mm[3]; return c === A ? null : (d0 - B) / (A - c); };
+      const seenSol = new Set();
+      const wrong = distract(right, cands.filter(([e]) => { const s = solOf(e); if (s == null) return true; if (seenSol.has(s)) return false; seenSol.add(s); return true; }), (e) => e);
       const tag = want === "none" ? "no solution" : "infinitely many solutions";
       return { stem: `Which of the following equations has ${tag}?`, ...mcq(m(right), wrong.map(([e, w]) => [m(e), w])),
         expl: `Distribute: ${m(`${L} = ${lin(A, B)}`)}. ${want === "none" ? `No solution needs the same x-coefficient ${A} with a different constant: ${m(none)}.` : `Infinitely many needs both sides identical: ${m(inf)}.`}`,
@@ -144,13 +149,15 @@ export default [
     let U = u;
     if (kind === "none") w = Number.isInteger(b / t) ? b / t + r.pick([1, -1, 2]) : Math.round(b / t) + 1;
     if (kind === "one") U = u + r.pick([1, -1, 2]);
+    if (U === 0) return this.gen(r, d);   // right side would print as "6(1)": no x-term at all
     if (!Number.isInteger(w)) w = Math.round(w);
     if (w === 0) w = kind === "inf" ? w : (b / t === 1 ? 2 : 1);
+    if (d === "H" && (t === 1 || w === 0)) return this.gen(r, d);   // H: the match must be hidden behind a factor, never "2(2x + 1) = 3x + 2"
     const inf = kind === "inf" && t * w === b;
     const realKind = U !== u ? "one" : t * w === b ? "inf" : "none";
     const choices = ["Exactly one", "Exactly two", "Infinitely many", "Zero"];
     const right = { one: 0, inf: 2, none: 3 }[realKind];
-    const why = { 0: "assumed a linear equation always has one solution", 1: "confused with a quadratic", 2: "saw matching x-terms and stopped", 3: "saw matching x-terms and stopped" };
+    const why = { 0: "assumed a linear equation always has one solution", 1: "confused with a quadratic", 2: "saw matching x-terms and assumed the two sides are identical", 3: "saw matching x-terms and assumed the constants differ" };
     const order = [right, ...[0, 1, 2, 3].filter((i) => i !== right)];
     void inf;
     let rhs = t === 1 ? lin(U, w) : w === 0 ? `${t * U}x` : `${t}(${lin(U, w)})`;
@@ -173,7 +180,7 @@ export default [
       const mm = r.pick([2, 3, 4, 5, 6, 7, 8, 9, 12, 14, 15, 21]), c = r.int(2, 30), e = r.nonzero(-90, 90), p = fr(c, mm);
       const wrong = distract(p, [[fr(-c, mm), "sign error moving the x-term"], [fr(mm, c), "divided the wrong way"], [fr(e, mm), "used the constant on the right"], [fr(c), "ignored the coefficient of px"], [fr(c + mm, mm), "added the coefficients"],
         [fr(e, c), "set the x-coefficient equal to the constant"], [fr(-e, mm), "solved as if the right side had to be 0"]], fstr);
-      return { stem: `${m(`-${c}x + ${mm}px = ${e}`)}<br>In the given equation, ${m("p")} is a constant. The equation has no solution. What is the value of ${m("p")}?`,
+      return { stem: `${m(`-${c}x + ${mm}px = ${e}`)}<br>The constant ${m("p")} is chosen so that no value of ${m("x")} satisfies this equation. What is ${m("p")}?`,
         ...mcq(m(ftex(p)), wrong.map(([v, w]) => [m(ftex(v)), w])),
         expl: `Factor: ${m(`(${mm}p - ${c})x = ${e}`)}. With ${m(`${e} \\ne 0`)}, there is no solution exactly when the coefficient of ${m("x")} is 0: ${m(`${mm}p = ${c}`)}, so ${m(`p = ${ftex(p)}`)}.`,
         steps: ["Factor x out of the x-terms", "No solution: coefficient of x is 0 but the constant is not", "Solve for p"], value: p[0] / p[1] };
@@ -184,7 +191,7 @@ export default [
       const k = E * A / D, n = B / D, v = k * n;
       const wrong = distract(v, [[A * n, "used the numerator's x-coefficient as k"], [k * B, "forgot to divide the constant by the denominator"], [(A / D) * n * 1, "forgot to scale k by its denominator"], [-v, "sign error"], [k + n, "added instead of multiplying"],
         [A * B, "multiplied the numerator's coefficients directly"], [k * n * D, "forgot to divide the constant by the denominator"], [E * n, "used the denominator of k as k"]].filter(([x]) => Number.isInteger(x)));
-      return { stem: `${m(`\\frac{${lin(A, B)}}{${D}} = \\frac{k}{${E}}x + n`)}<br>In the given equation, ${m("k")} and ${m("n")} are constants. The equation has infinitely many solutions. What is the value of ${m("kn")}?`,
+      return { stem: `${m(`\\frac{${lin(A, B)}}{${D}} = \\frac{k}{${E}}x + n`)}<br>The constants ${m("k")} and ${m("n")} make this equation true for every value of ${m("x")}. What is ${m("kn")}?`,
         ...mcq(m(v), wrong.map(([u, w]) => [m(u), w])),
         expl: `Split the left side: ${m(`\\frac{${A}}{${D}}x ${B < 0 ? "-" : "+"} ${Math.abs(n)}`)}. Infinitely many solutions means both sides are identical: ${m(`\\frac{k}{${E}} = \\frac{${A}}{${D}}`)}, so ${m(`k = ${k}`)}, and ${m(`n = ${n}`)}. Then ${m(`kn = ${v}`)}.`,
         steps: ["Rewrite the left side as (coefficient)x + constant", "Match x-coefficients to find k", "Match constants to find n", "Multiply"], value: v };
@@ -195,7 +202,7 @@ export default [
     const k = a * q;
     const wrong = distract(k, [[q, "ignored the factor outside the parentheses"], [a * s, "matched the constants instead"], [-k, "sign error"], [k + a, "added the outside factor instead of multiplying"],
       [b, "matched k to the constant on the left"], [a, "used only the outside factor"], [q + a, "added the factor and the coefficient"]]);
-    return { stem: `${m(`kx ${b < 0 ? "-" : "+"} ${Math.abs(b)} = ${a}(${lin(q, s)})`)}<br>In the given equation, ${m("k")} is a constant. The equation has no solution. What is the value of ${m("k")}?`,
+    return { stem: `${m(`kx ${b < 0 ? "-" : "+"} ${Math.abs(b)} = ${a}(${lin(q, s)})`)}<br>The constant ${m("k")} is chosen so that no value of ${m("x")} satisfies this equation. What is ${m("k")}?`,
       ...mcq(m(k), wrong.map(([v, w]) => [m(v), w])),
       expl: `The right side is ${m(lin(k, a * s))}. No solution means equal x-coefficients with different constants, so ${m(`k = ${k}`)} (and ${b} ≠ ${a * s}).`,
       steps: ["Distribute the right side", "Set x-coefficients equal (no solution rule)", "Check the constants differ"], value: k };
@@ -205,11 +212,51 @@ export default [
   id: "H.lin1.word", skill: "H.lin1", fmt: "spr", diffs: ["E", "M"], tags: ["word-problem"],
   gen(r, d) {
     if (d === "E") {
+      const kind = r.pick(["tri", "rect", "seats", "gym"]);
+      if (kind === "rect") {
+        const L = r.int(9, 40), w = r.int(3, L - 1), P = 2 * L + 2 * w;
+        return { stem: `A rectangular garden is ${L} feet long, and the fence around its edge is ${P} feet long. How wide, in feet, is the garden?`,
+          accepted: [String(w)], value: w, expl: `${m(`2(${L}) + 2w = ${P}`)}, so ${m(`2w = ${P - 2 * L}`)} and ${m(`w = ${w}`)}.`,
+          steps: ["Write the perimeter equation", "Solve for the width"] };
+      }
+      if (kind === "seats") {
+        const per = r.pick([12, 15, 18, 24, 30, 36, 44]), n = r.int(3, 14), extra = r.int(2, 40), T = per * n + extra;
+        return { stem: `A school is sending ${T} people on a trip. ${extra} of them will ride in cars, and the rest will ride in vans that each hold ${per} people. If every van is full, how many vans are needed?`,
+          accepted: [String(n)], value: n, expl: `${m(`${per}v + ${extra} = ${T}`)}, so ${m(`${per}v = ${T - extra}`)} and ${m(`v = ${n}`)}.`,
+          steps: ["Write the equation", "Subtract the people in cars", "Divide by the van size"] };
+      }
+      if (kind === "gym") {
+        const fee = r.int(2, 10) * 5, rate = r.int(15, 45), n = r.int(2, 12), T = fee + rate * n;
+        return { stem: `A gym charges a ${money(fee)} sign-up fee plus ${money(rate)} for each month of membership. Ines has paid ${money(T)} in all. For how many months has she been a member?`,
+          accepted: [String(n)], value: n, expl: `${m(`${fee} + ${rate}n = ${T}`)}, so ${m(`${rate}n = ${T - fee}`)} and ${m(`n = ${n}`)}.`,
+          steps: ["Write the equation", "Subtract the fee", "Divide by the monthly charge"] };
+      }
       const side = r.int(12, 40), base = r.int(5, 2 * side - 1), P = 2 * side + base;
-      return { stem: `The perimeter of an isosceles triangle is ${P} inches. Each of the two congruent sides has a length of ${side} inches. What is the length, in inches, of the third side?`,
+      return { stem: `A triangle has two sides of equal length, ${side} inches each, and its three sides add up to ${P} inches. How long, in inches, is the remaining side?`,
         accepted: [String(base)], value: base,
         expl: `${m(`2(${side}) + x = ${P}`)}, so ${m(`x = ${P} - ${2 * side} = ${base}`)}.`,
         steps: ["Write the equation", "Solve for the unknown side"] };
+    }
+    const kind = r.pick(["fee", "drain", "save", "reading"]);
+    if (kind === "drain") {
+      const rate = r.pick([4, 5, 6, 8, 10, 12, 15]), h = r.int(3, 12), left = r.int(2, 30) * 2, W = left + rate * h;
+      return { stem: `A water bowl for a dog holds ${W} ounces of water when it is filled. The water level drops by ${rate} ounces each hour. How many hours after it is filled will the bowl hold ${left} ounces of water?`,
+        accepted: [String(h)], value: h, expl: `${m(`${W} - ${rate}h = ${left}`)}, so ${m(`${rate}h = ${W - left}`)} and ${m(`h = ${h}`)}.`,
+        steps: ["Write the equation", "Move the starting amount", "Divide by the rate"] };
+    }
+    if (kind === "save") {
+      const have = r.int(4, 30) * 5, per = r.pick([15, 20, 25, 30, 35, 40]), w = r.int(3, 16), goal = have + per * w;
+      return { stem: `Marco has ${money(have)} saved toward a bike that costs ${money(goal)}. He will save ${money(per)} each week. After how many weeks will he have exactly enough for the bike?`,
+        accepted: [String(w)], value: w, expl: `${m(`${have} + ${per}w = ${goal}`)}, so ${m(`${per}w = ${goal - have}`)} and ${m(`w = ${w}`)}.`,
+        steps: ["Write the equation", "Subtract the savings", "Divide by the weekly amount"] };
+    }
+    if (kind === "reading") {
+      // rate from two readings, then solve: a tank drains at a constant rate
+      const rate = r.pick([2, 3, 4, 5, 6]), t1 = r.int(1, 3), t2 = t1 + r.int(2, 4), end = r.int(4, 12), start = rate * (t2 + end);
+      const v1 = start - rate * t1, v2 = start - rate * t2, ans = t2 + end;
+      return { stem: `A tank is being drained at a constant rate. ${t1} ${t1 === 1 ? "hour" : "hours"} after draining began, the tank held ${v1} gallons; ${t2} hours after draining began, it held ${v2} gallons. How many hours after draining began will the tank be empty?`,
+        accepted: [String(ans)], value: ans, expl: `The rate is ${m(`\\frac{${v1} - ${v2}}{${t2} - ${t1}} = ${rate}`)} gallons per hour, so at the start the tank held ${m(`${v1} + ${rate}(${t1}) = ${start}`)} gallons. Solve ${m(`${start} - ${rate}h = 0`)}: ${m(`h = ${ans}`)}.`,
+        steps: ["Find the rate from the two readings", "Find the starting amount", "Solve for when the amount is 0"] };
     }
     const fee = r.int(3, 12) * 5, rate = r.pick([35, 40, 45, 55, 60, 65, 75, 85]), h = r.int(2, 9), T = fee + rate * h;
     return { stem: `A plumber charges a one-time fee of ${money(fee)} plus ${money(rate)} per hour of work. For one job the total charge was ${money(T)}. How many hours did the plumber work on this job?`,
@@ -220,4 +267,5 @@ export default [
 },
 ...more,
 ...H_LIN1,
+...H4_LIN1,
 ];

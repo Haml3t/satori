@@ -1,10 +1,11 @@
 // Equivalent expressions. Patterns (official survey): expand a product and pick the equivalent form;
 // coefficient of a term after expanding; factor (difference of squares, GCF, trinomial); exponent rules
 // and rational exponents; combine rational expressions; "which is equivalent" with a constant to find (H).
-import { m, distract, mcq, gcd } from "./lib.js";
+import { m, distract, mcq, gcd, coef } from "./lib.js";
 import { poly, fac, pmul, padd } from "./alg.js";
 import more from "./P.eqx.more.js";
 
+import { P4_EQX } from "./gaps4-p.js";
 const key = (s) => s;
 // drop ^{1} and y^{0}
 const cl = (t) => t.replace(/([xy])\^\{1\}/g, "$1").replace(/y\^\{0\}/g, "").replace(/x\^\{0\}/g, "");
@@ -47,7 +48,7 @@ export default [
       [poly([a * c, a * e, b * e]), "used only the outer product for the middle term"], [poly([a * c, b * c, b * e]), "used only the inner product for the middle term"],
     ], key);
     return { stem, ...mcq(m(poly(P)), wrong.map(([v, w]) => [m(v), w])),
-      expl: `FOIL: outer ${m(`${a * e}x`)}, inner ${m(`${b * c}x`)}, so ${m(poly(P))}.`,
+      expl: `FOIL: outer ${m(coef(a * e))}, inner ${m(coef(b * c))}, so ${m(poly(P))}.`,
       steps: ["Multiply each term in the first factor by each term in the second", "Combine the middle terms"], value: m(poly(P)) };
   },
 },
@@ -76,8 +77,8 @@ export default [
       const g = r.pick([2, 3, 4, 5, 6]), p = r.int(2, 7); let q = r.nonzero(-9, 9); while (gcd(p, q) !== 1) q = r.nonzero(-9, 9);  // GCF must be the greatest
       const right = `${g}x(${p}x ${q < 0 ? "-" : "+"} ${Math.abs(q)})`;
       const wrong = distract(right, [[`${g}(${p}x^{2} ${q < 0 ? "-" : "+"} ${Math.abs(q)})`, "left an x inside"], [`${g}x(${p}x ${q < 0 ? "+" : "-"} ${Math.abs(q)})`, "sign error"], [`x(${g * p}x ${q < 0 ? "-" : "+"} ${Math.abs(q)})`, "didn't divide the second term by the GCF"], [`${g}x(${p + 1}x ${q < 0 ? "-" : "+"} ${Math.abs(q)})`, "arithmetic slip"],
-        [`${g}x(${g * p}x ${q < 0 ? "-" : "+"} ${Math.abs(g * q)})`, "factored out without dividing the terms"], [`${g}x^{2}(${p} ${q < 0 ? "-" : "+"} ${Math.abs(q)}x)`, "took out x² from the x-term"],
-        [Math.abs(q) === 1 ? null : `${g}x(${p}x ${q < 0 ? "-" : "+"} ${Math.abs(q)}x)`, "left an x on both terms"], [`${g}(${p}x ${q < 0 ? "-" : "+"} ${Math.abs(q)})`, "dropped the x from the factor"]], key);
+        [`${g}x(${g * p}x ${q < 0 ? "-" : "+"} ${Math.abs(g * q)})`, "factored out without dividing the terms"], [`${g}x^{2}(${p} ${q < 0 ? "-" : "+"} ${Math.abs(q) === 1 ? "" : Math.abs(q)}x)`, "took out x² from the x-term"],
+        [`${g}x(${p} ${q < 0 ? "-" : "+"} ${Math.abs(q) === 1 ? "" : Math.abs(q)}x)`, "divided the wrong term by x"], [`${g}(${p}x ${q < 0 ? "-" : "+"} ${Math.abs(q)})`, "dropped the x from the factor"]], key);
       return { stem: `Which expression is equivalent to ${m(poly([g * p, g * q, 0]))}?`, ...mcq(m(right), wrong.map(([v, w]) => [m(v), w])),
         expl: `Factor out the GCF ${m(`${g}x`)}: ${m(right)}.`, steps: ["Find the greatest common factor", "Divide each term by it"], value: m(right) };
     }
@@ -112,7 +113,7 @@ export default [
         expl: `Power of a power multiplies: ${m(`x^{${a * c}}`)}; product adds: ${m(right)}.`, steps: ["Multiply exponents for a power of a power", "Add exponents for a product"], value: m(right) };
     }
     if (d === "M") { // radical -> rational exponent
-      const n = r.pick([3, 4, 5]), k = r.pick([1, 2, 3, 4].filter((x) => x % n !== 0));
+      const n = r.pick([3, 4, 5]), k = r.pick([2, 3, 4].filter((x) => x % n !== 0 && !(x % 2 === 0 && n % 2 === 0)));   // k = 1 made x^{n/1} == x^{kn}; keep k/n in lowest terms
       const right = `x^{\\frac{${k}}{${n}}}`;
       const wrong = distract(right, [[`x^{\\frac{${n}}{${k}}}`, "flipped the fraction"], [`x^{${k * n}}`, "multiplied instead of dividing"], [`x^{${k - n}}`, "subtracted the index from the power"], [`x^{${k + n}}`, "added the index and the power"],
         [`x^{-\\frac{${k}}{${n}}}`, "made the exponent negative (confused roots with reciprocals)"], [`\\frac{x^{${k}}}{${n}}`, "divided by the index instead of using it as an exponent"], [`x^{\\frac{1}{${n * k}}}`, "multiplied the index by the power in the denominator"]], key);
@@ -133,8 +134,25 @@ export default [
 {
   id: "P.eqx.rational", skill: "P.eqx", fmt: "mcq", diffs: ["H"], tags: ["rational-expressions"],
   gen(r) {
+    if (r.next() < 0.5) {
+      // official H: denominators share a factor, A/(x + p) + B/(x^2 + px) = (Ax + B)/(x^2 + px)
+      const p = r.int(1, 9), A = r.int(2, 9), B = r.nonzero(-12, 12);
+      if (B === A * p || B === 0) return this.gen(r);       // numerator would cancel with (x + p)
+      const den = poly([1, p, 0]), right = `\\frac{${poly([A, B])}}{${den}}`;
+      const wrong = distract(right, [[`\\frac{${A + B}}{${den}}`, "added the numerators without rewriting the first fraction"],
+        [`\\frac{${A + B}}{${poly([1, p + 1, p])}}`, "added the numerators and added the denominators"],
+        [`\\frac{${poly([B, A])}}{${den}}`, "multiplied the wrong numerator by x"],
+        [`\\frac{${poly([A, -B])}}{${den}}`, "sign error on the second numerator"],
+        [`\\frac{${poly([A, B])}}{${poly([1, p])}}`, "cancelled x from the denominator only"],
+        [`\\frac{${poly([A, B])}}{${poly([1, 2 * p, p * p, 0])}}`, "multiplied the two denominators instead of using the common factor"]], key);
+      return { stem: `Which expression is equivalent to ${m(`\\frac{${A}}{${poly([1, p])}} ${B < 0 ? "-" : "+"} \\frac{${Math.abs(B)}}{${den}}`)}, for ${m("x > 0")}?`,
+        ...mcq(m(right), wrong.map(([v, w]) => [m(v), w])),
+        expl: `Factor the second denominator: ${m(`${den} = x${fac(1, p)}`)}. The common denominator is ${m(`x${fac(1, p)}`)}, so rewrite the first fraction as ${m(`\\frac{${A}x}{${den}}`)} and add numerators: ${m(right)}.`,
+        steps: ["Factor each denominator", "Use the shared factor for the common denominator", "Rewrite and add the numerators"], value: m(right) };
+    }
     // 1/(x+a) + 1/(x+b) = (2x + a + b) / ((x+a)(x+b))
     const a = r.nonzero(-6, 6); let b = r.nonzero(-6, 6); if (b === a) b = a + 1 || 2;
+    if (a + b === 0) return this.gen(r);   // "2x/x" trap and a numerator of 2x
     const den = poly(pmul([1, a], [1, b]));
     const right = `\\frac{${poly([2, a + b])}}{${den}}`;
     const wrong = distract(right, [[`\\frac{2}{${poly([2, a + b])}}`, "added numerators and denominators"], [`\\frac{2}{${den}}`, "added numerators without cross-multiplying"],
@@ -146,4 +164,5 @@ export default [
   },
 },
 ...more,
+...P4_EQX,
 ];

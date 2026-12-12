@@ -47,14 +47,15 @@ export default [
     const q = r.pick([1, 2, 3]), p = r.nonzero(-4, 4), b = r.nonzero(-5, 5), sl = fr(p, q);
     if (d === "M") {
       const x = sl[1] * r.int(5, 12) * (r.next() < 0.3 ? -1 : 1), v = (sl[0] * x) / sl[1] + b;
-      return { passage: lineFig(sl, b), stem: `The graph of the linear function ${m("f")} is shown, where ${m("y = f(x)")}. What is the value of ${m(`f(${x})`)}?`,
+      if (v === 0) return this.gen(r, d);   // f(x) = 0 is the x-intercept: read straight off the figure
+      return { passage: lineFig(sl, b), stem: `The line shown is the graph of ${m("y = f(x)")} for a linear function ${m("f")}. Find ${m(`f(${x})`)}.`,
         accepted: [String(v)], value: v,
         expl: `From the graph, the ${m("y")}-intercept is ${b} and the slope is ${m(ftex(sl))}, so ${m(`f(x) = ${lineTex(sl, b)}`)} and ${m(`f(${x}) = ${ftex(sl)}(${x}) ${b < 0 ? "-" : "+"} ${Math.abs(b)} = ${v}`)}.`,
         steps: ["Read the y-intercept and slope from the graph", "Write f(x)", "Substitute the x-value"] };
     }
     // H: g(x) = f(x) + c graph shown is f; asks for x where g(x) = target (hidden step: undo the shift, then solve)
-    const c = r.nonzero(-9, 9), x = sl[1] * r.int(-8, 12), tgt = (sl[0] * x) / sl[1] + b + c;
-    return { passage: lineFig(sl, b), stem: `The graph of the linear function ${m("f")} is shown, where ${m("y = f(x)")}. The function ${m("g")} is defined by ${m(`g(x) = f(x) ${c < 0 ? "-" : "+"} ${Math.abs(c)}`)}. For what value of ${m("x")} is ${m(`g(x) = ${tgt}`)}?`,
+    const c = r.nonzero(-9, 9), x = sl[1] * r.nonzero(-8, 12), tgt = (sl[0] * x) / sl[1] + b + c;
+    return { passage: lineFig(sl, b), stem: `The line shown is the graph of ${m("y = f(x)")} for a linear function ${m("f")}. A new function is given by ${m(`g(x) = f(x) ${c < 0 ? "-" : "+"} ${Math.abs(c)}`)}. Which value of ${m("x")} makes ${m(`g(x) = ${tgt}`)} true?`,
       accepted: [String(x)], value: x,
       expl: `${m(`f(x) = ${lineTex(sl, b)}`)}, so ${m(`g(x) = ${lineTex(sl, b + c)}`)}. Setting ${m(`${lineTex(sl, b + c)} = ${tgt}`)} gives ${m(`x = ${x}`)}.`,
       steps: ["Write f(x) from the graph", "Add the shift to get g(x)", "Set g(x) equal to the value and solve"] };
@@ -63,26 +64,30 @@ export default [
 {
   id: "H.linf.choose", skill: "H.linf", fmt: "mcq", diffs: ["M", "H"], tags: ["modeling", "word-problem", "choose-function"],
   gen(r, d) {
-    if (d === "M" || r.next() < 0.5) {
+    if (d === "M") {
       // amount still left: total D, already done S, each unit does A
       const A = r.pick([40, 50, 60, 75, 80, 120]), S = r.int(2, 9) * 25, D = S + A * r.int(6, 20);
-      const [thing, unit, act] = r.pick([["deck", "can of stain", "stained"], ["fence", "gallon of paint", "painted"], ["lawn", "bag of seed", "seeded"]]);
+      const [thing, unit, act, units] = r.pick([["deck", "can of stain", "stained", "cans of stain"], ["fence", "gallon of paint", "painted", "gallons of paint"], ["lawn", "bag of seed", "seeded", "bags of seed"]]);
       const right = `f(c) = ${D - S} - ${A}c`;
       const wrong = distract(right, [[`f(c) = ${D} - ${A}c`, `forgot the area already ${act}`], [`f(c) = ${S} + ${A}c`, `gave the area ${act} so far, not the area left`], [`f(c) = ${D - S} + ${A}c`, "added instead of subtracting"],
         [`f(c) = ${A}c - ${D - S}`, "reversed the subtraction"], [`f(c) = ${D} - ${A}(c + ${S})`, "added the area to the number of units"], [`f(c) = ${D - S}c - ${A}`, "swapped the rate and the starting amount"], [`f(c) = ${D + S} - ${A}c`, `added the area already ${act}`]], (z) => z);
-      return { stem: `A ${thing} has a total area of ${D} square feet. So far, ${S} square feet of the ${thing} have been ${act}. Each ${unit} covers ${A} square feet. Which function ${m("f")} gives the area, in square feet, of the ${thing} that still needs to be ${act} after ${m("c")} more of these units are used?`,
+      return { stem: `A ${thing} has a total area of ${D} square feet. So far, ${S} square feet of the ${thing} have been ${act}. Each ${unit} covers ${A} square feet. Which function ${m("f")} gives the area, in square feet, of the ${thing} that still needs to be ${act} after ${m("c")} more ${units} are used?`,
         ...mcq(m(right), wrong.map(([v, w]) => [m(v), w])),
-        expl: `Area left before any more ${unit}s: ${m(`${D} - ${S} = ${D - S}`)}. Each ${unit} takes away ${A}, so ${m(right)}.`,
+        expl: `Area left before any more ${units} are used: ${m(`${D} - ${S} = ${D - S}`)}. Each ${unit} takes away ${A}, so ${m(right)}.`,
         steps: ["Find the starting amount still left", "Subtract the rate times the number of units"], value: m(right) };
     }
     // H: unit conversion (cents per unit, dollars total)
     const F = r.int(8, 40), c = r.pick([5, 8, 12, 15, 25, 35, 45]);
-    const [svc, u] = r.pick([["a phone plan", "minute"], ["an electric scooter rental", "minute"], ["a cloud storage plan", "gigabyte"]]);
+    const [svc, u] = r.pick([["a phone plan", "minute"], ["an electric scooter rental", "minute"], ["a cloud storage plan", "gigabyte"], ["a parking garage pass", "hour"], ["a print shop account", "page"], ["a bike-share membership", "mile"]]);
     const dec = (c / 100).toFixed(2);
     const right = `C(x) = ${dec}x + ${F}`;
     const wrong = distract(right, [[`C(x) = ${c}x + ${F}`, "mixed cents and dollars"], [`C(x) = ${F}x + ${dec}`, "swapped the rate and the fixed fee"], [`C(x) = ${(c / 10).toFixed(1)}x + ${F}`, "moved the decimal point only one place"],
       [`C(x) = ${F} - ${dec}x`, "subtracted the usage charge"], [`C(x) = ${dec}(x + ${F})`, "applied the rate to the fee too"], [`C(x) = ${F * 100} + ${c}x`, "gave the cost in cents"], [`C(x) = ${c * 100}x + ${F}`, "multiplied by 100 instead of dividing"]], (z) => z);
-    return { stem: `The monthly cost of ${svc} is a fixed fee of ${money(F)} plus ${c} cents for each ${u} used. Which function gives the total monthly cost ${m("C(x)")}, in dollars, when ${m("x")} ${u}s are used?`,
+    const stem = r.pick([
+      `The monthly cost of ${svc} is a fixed fee of ${money(F)} plus ${c} cents for each ${u} used. Which function gives the total monthly cost ${m("C(x)")}, in dollars, when ${m("x")} ${u}s are used?`,
+      `Each month, ${svc} charges ${c} cents per ${u} on top of a flat ${money(F)} fee. Which function ${m("C")} gives the month's total cost, in dollars, for ${m("x")} ${u}s?`,
+    ]);
+    return { stem,
       ...mcq(m(right), wrong.map(([v, w]) => [m(v), w])),
       expl: `${c} cents is ${money(c / 100)}, so the usage charge is ${m(`${dec}x`)} dollars. Add the fee: ${m(right)}.`,
       steps: ["Convert cents to dollars", "Rate times amount plus the fixed fee"], value: m(right) };

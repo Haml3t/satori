@@ -1,6 +1,6 @@
 // H.lin2 coverage-gap templates (imported by H.lin2.js): graphs of two-variable linear equations,
 // word problem -> choose the equation (mixtures, two kinds of items).
-import { fr, ftex, lin, lin2, m, distract, mcq, money, gcd } from "./lib.js";
+import { fr, ftex, lin, lin2, m, distract, mcq, money, gcd, aN } from "./lib.js";
 import { plane, win } from "./graph.js";
 
 export default [
@@ -30,7 +30,7 @@ export default [
     if (r.next() < 0.5) {
       const wrong = distract(perp, [[sl, "gave the slope of the line shown"], [fr(-X, Y), "flipped without changing sign"], [fr(Y, X), "changed the sign without flipping"], [fr(-perp[0] * 2, perp[1]), "doubled the rise"],
         [fr(Y), "used the y-intercept as the slope"], [fr(X), "used the x-intercept as the slope"], [fr(1, X), "took the reciprocal of the x-intercept"], [fr(-1, Y), "took the negative reciprocal of the y-intercept"], [fr(1, Y), "took the reciprocal of the y-intercept"], [fr(-1, X), "took the negative reciprocal of the x-intercept"]], (f) => ftex(f));
-      return { passage: fig, stem: `Line ${m("k")} is shown in the ${m("xy")}-plane. Line ${m("j")} is perpendicular to line ${m("k")}. What is the slope of line ${m("j")}?`,
+      return { passage: fig, stem: `The graph shows line ${m("k")}. Another line, ${m("j")}, crosses line ${m("k")} at a right angle. What is the slope of line ${m("j")}?`,
         ...mcq(m(ftex(perp)), wrong.map(([v, wh]) => [m(ftex(v)), wh])),
         expl: `Line ${m("k")} goes through ${m(`(${X}, 0)`)} and ${m(`(0, ${Y})`)}, so its slope is ${m(`\\frac{${Y} - 0}{0 - (${X})} = ${ftex(sl)}`)}. The perpendicular slope is the negative reciprocal, ${m(ftex(perp))}.`,
         steps: ["Read two points on the line", "Compute the slope", "Take the negative reciprocal"], value: perp[0] / perp[1] };
@@ -65,9 +65,9 @@ export default [
     const p1 = r.pick([2, 4, 5, 6, 8]), p2 = r.pick([10, 12, 15, 20, 25]), S = r.int(6, 30);
     const d1 = (p1 / 100).toFixed(2), d2 = (p2 / 100).toFixed(2);
     const right = `${d1}x + ${d2}y = ${S}`;
-    const wrong = distract(right, [[`${p1}x + ${p2}y = ${S}`, "used the percents as whole numbers"], [`${d2}x + ${d1}y = ${S}`, "matched the percents to the wrong solutions"], [`${d1}x + ${d2}y = ${(S / 100).toFixed(2)}`, "converted the total to a decimal too"],
+    const wrong = distract(right, [[`${p1}x + ${p2}y = ${S}`, "used the percents as whole numbers"], [`${d2}x + ${d1}y = ${S}`, "matched the percents to the wrong solutions"], [`${(1 - p1 / 100).toFixed(2)}x + ${(1 - p2 / 100).toFixed(2)}y = ${S}`, "used the water percent instead of the salt percent"],
       [`x + y = ${S}`, "treated the salt total as the total volume"], [`${((p1 + p2) / 100).toFixed(2)}(x + y) = ${S}`, "added the percents"], [`\\frac{x}{${d1}} + \\frac{y}{${d2}} = ${S}`, "divided by the concentration"], [`${(p1 / 10).toFixed(1)}x + ${(p2 / 10).toFixed(1)}y = ${S}`, "moved the decimal one place"]], (z) => z);
-    return { stem: `A chemist mixes ${m("x")} liters of a ${p1}% salt solution with ${m("y")} liters of a ${p2}% salt solution. The mixture contains a total of ${S} liters of salt. Which equation represents this situation?`,
+    return { stem: `A chemist mixes ${m("x")} liters of ${aN(p1)} ${p1}% salt solution with ${m("y")} liters of ${aN(p2)} ${p2}% salt solution. The mixture contains a total of ${S} liters of salt. Which equation represents this situation?`,
       ...mcq(m(right), wrong.map(([v, w]) => [m(v), w])), expl: `Salt from each: ${m(`${d1}x`)} and ${m(`${d2}y`)} liters. Total salt: ${m(right)}.`,
       steps: ["Convert each percent to a decimal", "Salt = concentration times volume", "Add and set equal to the salt total"], value: m(right) };
   },

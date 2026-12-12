@@ -52,9 +52,9 @@ export const TWO = [
         steps: ["Pick two points on the LINE (not data points), read with the axis scales", "Slope = change in y ÷ change in x", "Check the sign: falling means negative"], value: s };
     }
     // sign pattern: which equation could be the line (axes without the y-intercept region info hidden)
-    const a = P.b, s = P.s, f = (A, B) => `${A < 0 ? "-" : ""}${Math.abs(A)} ${B < 0 ? "-" : "+"} ${Math.abs(B)}x`;
+    const a = P.b, s = P.s, f = (A, B) => `${A < 0 ? "-" : ""}${Math.abs(A)} ${B < 0 ? "-" : "+"} ${Math.abs(B) === 1 ? "" : Math.abs(B)}x`;
     const right = m(`y = ${f(a, s)}`);
-    return { passage: scatter(svgOpts), stem: `The scatterplot shows the relationship between two variables, ${m("x")} and ${m("y")}, along with a line of best fit. Which of the following could be an equation of the line of best fit?`,
+    return { passage: scatter(svgOpts), stem: `The scatterplot shows data for two variables, ${m("x")} and ${m("y")}, with a line of best fit drawn. Which equation could describe that line?`,
       ...tmcq(right, [[m(`y = ${f(a, -s)}`), "wrong sign on the slope"], [m(`y = ${f(-a, s)}`), "wrong sign on the y-intercept"], [m(`y = ${f(-a, -s)}`), "wrong signs on both the slope and the y-intercept"],
         [m(`y = ${f(Math.abs(s), sign * a)}`), "swapped the slope and the y-intercept"], [m(`y = ${f(-Math.abs(s), sign * a)}`), "swapped the slope and the y-intercept and changed a sign"],
         [m(`y = ${f(a, rd(s * 10, 2))}`), "misjudged the slope by a factor of 10"], [m(`y = ${f(rd(a / 10, 2), s)}`), "misread the y-intercept by a factor of 10"]]),
@@ -72,6 +72,8 @@ export const TWO = [
       pts.push([x, y]); if (up) above++;
     }
     if (pts.length < 8 || above === 0 || above === pts.length) return this.gen(r);
+    // a line of BEST fit splits the points roughly evenly (official items: 5 above / 6 below); 10 of 12 above looks wrong
+    const L = pts.length; if (above < Math.ceil(0.35 * L) || above > Math.floor(0.65 * L)) return this.gen(r);
     const C = r.pick(CTX);
     return { passage: scatter({ pts, xmax: P.xmax, ymax: P.ymax, xstep: P.xstep, ystep: P.ystep, xlabel: C.x, ylabel: C.y, line: [P.s, P.b] }),
       stem: `The scatterplot shows ${pts.length} data points, with ${C.xs.replace(/,$/, "")} on the horizontal axis and ${C.ys.replace(/,$/, "")} on the vertical axis, along with a line of best fit. How many of the data points have a ${m("y")}-value greater than the ${m("y")}-value predicted by the line of best fit?`,
@@ -180,11 +182,13 @@ export const ONE = [
       return { passage: `<div style="display:flex;gap:16px;flex-wrap:wrap;justify-content:center">${tb(fa, "A")}${tb(fb, "B")}</div>`,
         stem: `The frequency tables summarize data sets A and B. Which of the following best compares the means and the medians of the two data sets?`,
         ...tmcq(text(c1, c2), wr),
-        expl: `Data set A: ${A.length} values, mean ${m(`\\frac{${sum(A)}}{${A.length}} \\approx ${rd(mA, 2)}`)}, median ${m(dA)}. Data set B: ${B.length} values, mean ${m(`\\frac{${sum(B)}}{${B.length}} \\approx ${rd(mB, 2)}`)}, median ${m(dB)}.`,
+        expl: `Data set A: ${A.length} values, mean ${m(`\\frac{${sum(A)}}{${A.length}} ${Number.isInteger(mA * 100) ? "=" : "\\approx"} ${rd(mA, 2)}`)}, median ${m(dA)}. Data set B: ${B.length} values, mean ${m(`\\frac{${sum(B)}}{${B.length}} ${Number.isInteger(mB * 100) ? "=" : "\\approx"} ${rd(mB, 2)}`)}, median ${m(dB)}.`,
         steps: ["Mean: multiply each value by its frequency, add, divide by the total frequency", "Median: find the middle position (n + 1)/2 and count down the table", "Compare each statistic separately"] };
     }
     // a value is added; which statistics increase / decrease
-    const lo = r.pick([0, 1, 2, 10]), hi = lo + r.int(5, 8), n = r.int(9, 14), counts = {};
+    // context first: its axis title and a plausible value range (no 17 goals per player in one match)
+    const what = r.pick([["the number of books read last month by", "students", "Number of books read", [0, 1, 2, 10]], ["the number of goals scored in a season by", "players", "Number of goals scored", [0, 1, 2]], ["the number of pets owned by", "families", "Number of pets", [0, 1]]]);
+    const lo = r.pick(what[3]), hi = lo + r.int(5, 8), n = r.int(9, 14), counts = {};
     const data = Array.from({ length: n }, () => lo + Math.min(hi - lo, Math.floor(r.next() ** 1.6 * (hi - lo + 1))));
     data.forEach((v) => { counts[v] = (counts[v] || 0) + 1; });
     const v = r.next() < 0.5 ? hi + r.int(2, 9) : r.int(lo, hi), D2 = [...data, v];
@@ -196,9 +200,9 @@ export const ONE = [
       [`thought the median must move; with ${n + 1} values the middle may stay put`, `missed that the middle position shifts toward the new value`],
       [v >= Math.min(...data) && v <= Math.max(...data) ? "thought the range changes; the new value is inside the old minimum and maximum" : `thought the range gets ${dir}; a new extreme value can only make the range larger`, `missed that the new value is a new ${up ? "maximum" : "minimum"}`]];
     why[0][0] = mean(D2) > mean(data) === up ? why[0][0] : `thought the mean must be ${dir}; the new value is ${v > mean(data) ? "above" : "below"} the old mean (${rd(mean(data), 2)}), so the mean moves the other way`;
-    const what = r.pick([["the number of books read last month by", "students"], ["the number of goals scored in a match by", "players"], ["the number of pets owned by", "families"]]);
-    return { passage: dotplot(counts, lo, hi, `Number (${what[1]})`),
-      stem: `The dot plot shows ${what[0]} each of ${n} ${what[1]}. A data value of ${m(v)} is added to this data set to create a new data set of ${n + 1} values. Which of the following is (are) ${dir} for the new data set than for the original data set?${romanList(stmts)}`,
+
+    return { passage: dotplot(counts, lo, hi, what[2]),
+      stem: `The dot plot shows ${what[0]} each of ${n} ${what[1]}. One more value, ${m(v)}, is then included, giving ${n + 1} values in all. Which of these statistics is (are) ${dir} after the new value is included than before?${romanList(stmts)}`,
       ...romanMcq(t, why),
       expl: `Original: mean ${m(rd(mean(data), 2))}, median ${m(median(data))}, range ${m(range(data))}. New: mean ${m(rd(mean(D2), 2))}, median ${m(median(D2))}, range ${m(range(D2))}.`,
       steps: ["Mean: is the new value above or below the old mean?", "Median: find the middle of n + 1 values", "Range: is the new value a new max or min?"] };
@@ -214,7 +218,7 @@ export const INF = [
     const k = r.int(4, 6), A = r.int(12, 95) * (S[3] === "fish nests" ? 1 : 5), base = r.int(15, 80);
     const s = Array.from({ length: k }, () => base + r.int(-8, 8)); const rem = sum(s) % k; s[k - 1] += rem ? k - rem : 0;
     const mu = mean(s), est = mu * A;
-    return { stem: `A ${S[0]} covers ${num(A)} ${S[1]}. To estimate the number of ${S[3]} in the ${S[0]}, a researcher randomly selects ${k} different ${S[2]} and counts the ${S[3]} in each one. The counts are ${s.join(", ")}. Based on these counts, which of the following is the best estimate of the total number of ${S[3]} in the ${S[0]}?`,
+    return { stem: `A ${S[0]} covers ${num(A)} ${S[1]}. A researcher picks ${k} of its ${S[2]} at random and counts the ${S[3]} in each: ${s.join(", ")}. Using these counts, about how many ${S[3]} are there in the whole ${S[0]}?`,
       ...nmcq(est, [[sum(s), "added the sample counts and stopped"], [mu, "gave the mean per parcel, not the total"], [sum(s) * A, "multiplied the sample total (not the mean) by the area"],
         [Math.max(...s) * A, "used the largest count instead of the mean"], [Math.min(...s) * A, "used the smallest count instead of the mean"], [mu * k, "multiplied the mean by the number of parcels sampled"], [rd((A / k) * mu / 10, 0), "place-value slip"], [A * k, "multiplied the area by the number of parcels"]]),
       expl: `Mean per parcel ${m(`= \\frac{${sum(s)}}{${k}} = ${mu}`)}. Total ${m(`\\approx ${mu} \\times ${A} = ${est}`)}.`,
@@ -242,7 +246,7 @@ export const PROB = [
     }
     return { stem: `Set ${m("S")} consists of all the positive integers from ${m(1)} to ${m(N)}, inclusive, with no repeats. If one number is selected at random from set ${m("S")}, what is the probability that the number is ${A.w} and is ${B.w}?`,
       choices: [F(nAB, N), ...w.map((x) => x[0])], answer: 0, mistakes: Object.fromEntries(w.map((x, i) => [i + 1, x[1]])), value: nAB / N,
-      expl: `Count the numbers that satisfy BOTH conditions: there are ${m(nAB)} of them among the ${m(N)} numbers. Probability ${m(`= \\frac{${nAB}}{${N}} = ${ftex(fr(nAB, N))}`)}.`,
+      expl: `Count the numbers that satisfy BOTH conditions: there are ${m(nAB)} of them among the ${m(N)} numbers. Probability ${m(`= \\frac{${nAB}}{${N}}` + (ftex(fr(nAB, N)) === `\\frac{${nAB}}{${N}}` ? "" : ` = ${ftex(fr(nAB, N))}`))}.`,
       steps: ["Restrict to the numbers meeting the second condition", "Count how many of those meet the first condition", "Divide by the total count of the set"] };
   },
 },

@@ -30,7 +30,7 @@ export default [
         { s: `The length of ${m(`\\overline{${X}${Z}}`)} is greater than the length of ${m(`\\overline{${P}${R2}}`)}.`, t: false, why: ["thought knowing which side is longer fixes the shape", ""] },
       ];
       const st = r.sample(pool, 3);
-      return { stem: `For triangles ${m(`${P}${Q}${R2}`)} and ${m(`${X}${Y}${Z}`)}, the measures of ${m(`\\angle ${Q}`)} and ${m(`\\angle ${Y}`)} are each ${D(th)}, ${m(`${P}${Q} = ${ab}`)}, and ${m(`${X}${Y} = ${ab * k}`)}. Which of the following additional pieces of information is (are) sufficient to prove that triangle ${m(`${P}${Q}${R2}`)} is similar to triangle ${m(`${X}${Y}${Z}`)}?${romanList(st.map((x) => x.s))}`,
+      return { stem: `For triangles ${m(`${P}${Q}${R2}`)} and ${m(`${X}${Y}${Z}`)}, the measures of ${m(`\\angle ${Q}`)} and ${m(`\\angle ${Y}`)} are each ${D(th)}, ${m(`${P}${Q} = ${ab}`)}, and ${m(`${X}${Y} = ${ab * k}`)}. Which of the facts below, if added, would be enough on its own to show that triangle ${m(`${P}${Q}${R2}`)} is similar to triangle ${m(`${X}${Y}${Z}`)}?${romanList(st.map((x) => x.s))}`,
         ...romanMcq(st.map((x) => x.t), st.map((x) => x.why)),
         expl: `Already known: one pair of equal angles (${m(`\\angle ${Q}`)} and ${m(`\\angle ${Y}`)}) and the sides next to it in ratio ${m(`1 : ${k}`)}. A second pair of equal angles gives AA; the other side next to the angle in the same ratio gives SAS. A side opposite the angle (SSA), equal sides, or facts true for every such triangle do not prove similarity.`,
         steps: ["List what is already known (one angle, the sides next to it)", "For each statement, check AA, SAS (same ratio, included angle) or SSS", "Reject side-side-angle and facts that hold for every triangle"] };
@@ -47,7 +47,7 @@ export default [
       { s: `Both triangles are acute triangles.`, t: false, why: ["thought the type of triangle fixes its size and shape", ""] },
     ];
     const st = r.sample(pool, 3);
-    return { stem: `In triangle ${m("ABC")} and triangle ${m("DEF")}, ${m("AB")} and ${m("DE")} each have length ${m(s)} ${unit}, and ${m("\\angle A")} and ${m("\\angle D")} each measure ${D(th)}. Which of the following additional pieces of information is (are) sufficient to prove that triangle ${m("ABC")} is congruent to triangle ${m("DEF")}?${romanList(st.map((x) => x.s))}`,
+    return { stem: `In triangle ${m("ABC")} and triangle ${m("DEF")}, ${m("AB")} and ${m("DE")} each have length ${m(s)} ${unit}, and ${m("\\angle A")} and ${m("\\angle D")} each measure ${D(th)}. Which of the facts below, if added, would be enough on its own to show that triangle ${m("ABC")} is congruent to triangle ${m("DEF")}?${romanList(st.map((x) => x.s))}`,
       ...romanMcq(st.map((x) => x.t), st.map((x) => x.why)),
       expl: "Known: one side and one angle at an end of it. Adding the other side next to the angle gives SAS; adding the angle at the other end gives ASA; adding the third angle gives AAS. The side opposite the angle gives only SSA, which does not prove congruence; facts about one triangle or always-true facts add nothing.",
       steps: ["List what is already known (side AB = DE, angle A = angle D)", "Test each statement against SSS, SAS, ASA, AAS", "Side-side-angle is not a congruence rule"] };
@@ -58,11 +58,19 @@ export default [
   gen(r, d) {
     const a = r.int(25, 85), b = r.int(25, 150 - a), c = 180 - a - b;
     if (d === "E") {
-      const k = r.pick([2, 3, 4, 5, "\\frac{1}{2}", "\\frac{1}{3}"]), sides = [r.int(3, 12), r.int(3, 12)];
-      return { stem: `Triangle ${m("PQR")} is dilated by a scale factor of ${m(k)} to form triangle ${m("P'Q'R'")}, where ${m("P'")}, ${m("Q'")}, and ${m("R'")} correspond to ${m("P")}, ${m("Q")}, and ${m("R")}, respectively. In triangle ${m("PQR")}, ${m(`PQ = ${sides[0]}`)}, ${m(`QR = ${sides[1]}`)}, and the measure of ${m("\\angle Q")} is ${D(b)}. What is the measure, in degrees, of ${m("\\angle Q'")}?`,
-        accepted: [String(b)], value: b,
-        expl: `A dilation multiplies lengths by the scale factor but keeps every angle measure. ${m("\\angle Q'")} corresponds to ${m("\\angle Q")}, so it measures ${D(b)}.`,
-        steps: ["Dilations preserve angle measure", "Match Q' with Q", "Lengths scale; angles do not"] };
+      const k = r.pick([2, 3, 4, 5, "\\frac{1}{2}", "\\frac{1}{3}", "\\frac{5}{2}"]), sides = [r.int(3, 12), r.int(3, 12)];
+      const [P, Q, R] = r.pick([["P", "Q", "R"], ["A", "B", "C"], ["D", "E", "F"], ["L", "M", "N"], ["X", "Y", "Z"]]);
+      const at = r.int(0, 2), V = [P, Q, R][at], ang = r.int(25, 130);
+      const near = [[`${P}${Q}`, `${P}${R}`], [`${P}${Q}`, `${Q}${R}`], [`${P}${R}`, `${Q}${R}`]][at];   // the two sides that meet at V
+      const intro = r.pick([
+        `Triangle ${m(`${P}${Q}${R}`)} is dilated by a scale factor of ${m(k)} to form triangle ${m(`${P}'${Q}'${R}'`)}, where each primed vertex is the image of the vertex with the same letter.`,
+        `A dilation with scale factor ${m(k)} maps triangle ${m(`${P}${Q}${R}`)} onto triangle ${m(`${P}'${Q}'${R}'`)}, and ${m(`${P}'`)}, ${m(`${Q}'`)}, and ${m(`${R}'`)} are the images of ${m(P)}, ${m(Q)}, and ${m(R)}.`,
+        `Triangle ${m(`${P}'${Q}'${R}'`)} is the image of triangle ${m(`${P}${Q}${R}`)} after a dilation by a factor of ${m(k)}, with ${m(`${P}'`)}, ${m(`${Q}'`)}, and ${m(`${R}'`)} corresponding to ${m(P)}, ${m(Q)}, and ${m(R)}.`,
+      ]);
+      return { stem: `${intro} In triangle ${m(`${P}${Q}${R}`)}, ${m(`${near[0]} = ${sides[0]}`)}, ${m(`${near[1]} = ${sides[1]}`)}, and the measure of ${m(`\\angle ${V}`)} is ${D(ang)}. What is the measure, in degrees, of ${m(`\\angle ${V}'`)}?`,
+        accepted: [String(ang)], value: ang,
+        expl: `A dilation multiplies lengths by the scale factor but keeps every angle measure. ${m(`\\angle ${V}'`)} corresponds to ${m(`\\angle ${V}`)}, so it measures ${D(ang)}.`,
+        steps: ["Dilations preserve angle measure", `Match ${V}' with ${V}`, "Lengths scale; angles do not"] };
     }
     if (r.next() < 0.5) {
       // similar triangles with a right angle: complementary angle at a non-matching vertex
@@ -105,6 +113,7 @@ export default [
     };
     if (d === "M") {
       const s = r.int(1, 4), t = r.int(1, 3), AB = u * s, DE = v * s, AC = u * t, CD = v * t;
+      if (s === t) return this.gen(r, d);   // s = t makes AB = AC, so the key DE would equal the given CD
       const wrong = distract(DE, [[(AB * u) / v, "set up the ratio upside down"], [AB + CD - AC, "added the difference of the segments instead of scaling"], [AB * CD, "multiplied without dividing by AC"],
         [AC + CD, "added AC and CD (that is AD)"], [CD, "matched DE with CD"], [AB, "assumed the parallel sides are equal"], [(AB * AC) / CD, "matched AB with CD instead of AC"], [(AC * CD) / AB, "used AB in the denominator"], [AB + CD, "added AB and CD"],
         [Math.abs(AB - CD + AC) || null, "subtracted the difference of the segments instead of scaling"], [AC * CD, "multiplied the two segments"], [2 * AB, "assumed a scale factor of 2"],
@@ -119,6 +128,7 @@ export default [
     }
     // H: AB, DE and the whole segment AD given; find CD
     const s = r.int(1, 4), t = r.int(1, 4), AB = u * s, DE = v * s, AD = (u + v) * t, CD = v * t, AC = u * t;
+    if (s === t) return this.gen(r, d);   // s = t makes the key CD equal the given DE
     const wrong = distract(CD, [[AC, "gave AC instead of CD"], [AD / 2, "assumed C is the midpoint of AD"], [(AD * DE) / AB, "used AD itself in the proportion as if it were AC"], [AD - DE, "subtracted DE from AD"],
       [(AD * AB) / DE, "used the ratio upside down with AD"], [AD - AB, "subtracted AB from AD"], [DE, "assumed CD equals DE"], [Math.abs(DE - AB), "subtracted the parallel sides"], [AD, "gave the whole segment AD"], [AB + DE, "added the parallel sides"],
       [Math.round((AD * u) / v), "split AD in the ratio DE : AB (upside down)"], [AD + DE, "added DE to AD"], [Math.round((AD * DE) / (AB + DE + AD)), "divided by the sum of all three lengths"],

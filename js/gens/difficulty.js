@@ -59,6 +59,29 @@ export const diffsOf = (t) => DIFF_OVERRIDE[t.id] || t.diffs;
 
 // Shallow-copy templates whose labels are overridden, so the rest of the app (make/generate/
 // bank/module builder) can keep reading t.diffs without knowing about this file.
+// A served label the generator was not written for must run the base branch it relabels,
+// otherwise gen() falls through to its default branch (e.g. S.av.composite "E" produced the H item
+// and its old M content was unreachable). Labels that exist in the base list map to themselves
+// unless listed here. Seeds stay keyed on the served label (make() builds the rng from it).
+export const DIFF_BASE = {
+  "H.lin2.graph": { E: "M" },
+  "H.lin2.choose": { E: "M", M: "H" },
+  "H.sys.choose": { E: "M", M: "H" },
+  "H.ineq.graph": { E: "M" },
+  "H.ineq.interpret": { M: "H" },
+  "P.nlf.exp-spr": { E: "M", M: "H" },
+  "Q.pct.table-increase": { M: "E" },
+  "Q.one.boxplot-compare": { H: "M" },
+  "S.av.composite": { E: "M" },
+  "S.av.composite-mcq": { E: "M" },
+};
+
 export function withOverrides(list) {
-  return (list || []).map((t) => (DIFF_OVERRIDE[t.id] ? { ...t, baseDiffs: t.diffs, diffs: DIFF_OVERRIDE[t.id] } : t));
+  return (list || []).map((t) => {
+    if (!DIFF_OVERRIDE[t.id]) return t;
+    const map = DIFF_BASE[t.id] || {};
+    for (const d of DIFF_OVERRIDE[t.id]) if (!t.diffs.includes(d) && !map[d]) throw new Error(`difficulty.js: ${t.id} label ${d} has no base label`);
+    // call the original gen with `this` = original template, so `this.gen(r, d)` re-rolls stay on the base label
+    return { ...t, baseDiffs: t.diffs, diffs: DIFF_OVERRIDE[t.id], gen: (r, d) => t.gen.call(t, r, map[d] || d) };
+  });
 }

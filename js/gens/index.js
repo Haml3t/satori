@@ -17,6 +17,10 @@ export async function loadAll(base = new URL(".", import.meta.url).href) {
 
 export const templates = (skill) => (skill ? loaded[skill] || [] : Object.values(loaded).flat());
 
+// Thousands commas inside $...$ must be {,}: KaTeX treats a bare comma as punctuation and prints "10, 000".
+// Display-only (values and accepted answers are untouched); escaped \$ (money in TeX) does not end a segment.
+const texComma = (s) => (typeof s === "string" && s.includes(",") ? s.replace(/(?<!\\)\$(?:\\\$|[^$])*?(?<!\\)\$/g, (seg) => seg.replace(/(\d),(\d{3})(?![\d])/g, "$1{,}$2")) : s);
+
 // Make a concrete item from a template, a difficulty and a seed.
 export function make(t, diff, seed) {
   const r = rng(`${t.id}|${diff}|${seed}`);
@@ -43,8 +47,8 @@ export function make(t, diff, seed) {
     id: `g:${t.id}:${diff}:${(hash(String(seed)) % 1e6).toString(36)}`,
     src: "gen", tpl: t.id, seed, vis: "public",
     skill: t.skill, domain: SKILLS[t.skill].domain, diff, fmt: t.fmt,
-    tags: t.tags || [], passage: q.passage || "", stem: q.stem,
-    choices, answer, mistakes, accepted: q.accepted, expl: q.expl, steps: q.steps || [], value: q.value,
+    tags: t.tags || [], passage: texComma(q.passage || ""), stem: texComma(q.stem),
+    choices: choices && choices.map(texComma), answer, mistakes, accepted: q.accepted, expl: texComma(q.expl), steps: q.steps || [], value: texComma(q.value),
   };
 }
 

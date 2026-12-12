@@ -104,7 +104,7 @@ export const NLF = [
       steps = ["The y-intercept is f(0)", "Expand to standard form ax² + bx + c", "The constant c is displayed"];
     }
     const wrong = distract(right, pool.filter(([v]) => v), (z) => z);
-    return { stem: `${m(`f(x) = ${given}`)}<br>The function ${m("f")} is defined by the given equation. Which of the following is an equivalent form of the equation that displays ${feat} as a constant or coefficient?`,
+    return { stem: `${m(`f(x) = ${given}`)}<br>Which equation below defines the same function ${m("f")} and shows ${feat} directly as one of its numbers?`,
       ...mcq(E(right), wrong.map(([v, w]) => [E(v), w])), expl, steps, value: E(right) };
   },
 },
@@ -123,7 +123,7 @@ export const NLF = [
         [E(a * b ** (c - 1), b, "x"), "used one factor of the base too few"], [E(A, b, `x + ${c}`), "moved b^c to the front but kept the shift (counted it twice)"],
         [m(`f(x) = ${a}(${b ** c})^{x}`), `raised the base to the power ${c} instead of multiplying (not equivalent)`], [m(`f(x) = ${a}(${b})^{x} + ${b ** c}`), "split the exponent into a sum of terms (not equivalent)"],
         [E(a, b ** c, "x + 1"), "rewrote the exponent incorrectly (not equivalent)"]], (z) => z);
-      return { stem: `${m(`f(x) = ${a}(${b})^{x + ${c}}`)}<br>The function ${m("f")} is defined by the given equation. Which of the following equations is equivalent to the given equation and displays the ${m("y")}-coordinate of the ${m("y")}-intercept of the graph of ${m("y = f(x)")} in the ${m("xy")}-plane as a constant or coefficient?`,
+      return { stem: `${m(`f(x) = ${a}(${b})^{x + ${c}}`)}<br>Which equation below defines the same function ${m("f")} and shows, directly as one of its numbers, the ${m("y")}-value where the graph of ${m("y = f(x)")} crosses the ${m("y")}-axis?`,
         ...mcq(right, wrong.map(([v, w]) => [v, w])), value: right,
         expl: `${m(`f(x) = ${a}(${b})^{x}(${b})^{${c}} = ${num(A)}(${b})^{x}`)}. At ${m("x = 0")}, ${m(`f(0) = ${num(A)}`)}, which now appears as the coefficient.`,
         steps: ["Split the exponent: b^(x + c) = b^x · b^c", "Multiply the constants a · b^c", "The coefficient is f(0)"] };
@@ -143,13 +143,13 @@ export const NLF = [
     const simple = decs(1 + (B - 1) / k), dbl = decs(B * B);
     const wrong = distract(right, [[E(AT, Bs, "t"), "kept the given form: it shows the change per year, not per " + per],
       [E(AT, gs, `\\frac{t}{${k}}`), `divided the exponent by ${k} (not equivalent: that is ${gs} per ${k} years)`],
-      [E(AT, simple, `${k}t`), `divided the yearly percent by ${k} (simple-interest thinking, not equivalent)`],
+      [(simple.split(".")[1] || "").length > 4 ? null : E(AT, simple, `${k}t`), `divided the yearly percent by ${k} (simple-interest thinking, not equivalent)`],
       [E(AT, Bs, `${k}t`), "multiplied the exponent but kept the yearly base (not equivalent)"],
-      [dbl.replace(".", "").replace(/^0+/, "").length <= 6 ? E(AT, dbl, "\\frac{t}{2}") : null, "equivalent, but shows the change every 2 years"],
+      [(dbl.split(".")[1] || "").length <= 4 ? E(AT, dbl, "\\frac{t}{2}") : null, "equivalent, but shows the change every 2 years"],
       [E(num(k * A).replace(",", "{,}"), gs, "t"), `multiplied the initial value by ${k} (not equivalent)`],
       [E(AT, gs, `t + ${k}`), "added to the exponent instead of multiplying (not equivalent)"]].filter(([v]) => v), (z) => z);
     const pct = Math.round(Math.abs(G - 10) * 10);
-    return { stem: `The function ${m(`f(t) = ${AT}(${Bs})^{t}`)} models ${ctx[0]} ${m("t")} years after ${ctx[1]}. Which of the following equivalent forms of the function shows, as a constant or coefficient, the percent ${up ? "increase" : "decrease"} in the ${ctx[2]} every ${per}?`,
+    return { stem: `The function ${m(`f(t) = ${AT}(${Bs})^{t}`)} models ${ctx[0]} ${m("t")} years after ${ctx[1]}. Which equivalent form of the function shows the percent ${up ? "increase" : "decrease"} in the ${ctx[2]} per ${per} directly as one of its numbers?`,
       ...mcq(right, wrong.map(([v, w]) => [v, w])), value: right,
       expl: `${m(`${Bs} = (${gs})^{${k}}`)}, so ${m(`(${Bs})^{t} = (${gs})^{${k}t}`)}. Each ${per} is ${m(`\\frac{1}{${k}}`)} year, so ${m(`${k}t`)} counts the ${per} periods and the base ${m(gs)} means a ${pct}% ${up ? "increase" : "decrease"} per period.`,
       steps: [`Write the yearly factor as a power: ${Bs} = ${gs}^${k}`, `Use (b^${k})^t = b^(${k}t)`, `Read the factor per period: ${gs} means ${up ? "+" : "-"}${pct}%`] };
@@ -225,7 +225,7 @@ export const NLF = [
         [m(`y = ${cTex(C.s, C.d)}${facTex([C.roots[0], C.roots[2]])}`), "left out one zero"]);
     }
     const wrong = distract(right, pool, (z) => z);
-    return { passage: cubicFig(C), stem: `Which of the following could be the equation of the graph shown in the ${m("xy")}-plane?`,
+    return { passage: cubicFig(C), stem: `The graph of a function is shown in the ${m("xy")}-plane. Which equation could it be the graph of?`,
       ...mcq(right, wrong), value: right,
       expl: `The graph meets the ${m("x")}-axis at ${uniq.map((z) => m(z)).join(" and ")}${dbl != null ? `, touching (not crossing) at ${m(dbl)}, so that factor is squared` : ", crossing at each"}. ${C.s > 0 ? "It rises to the right, so the leading coefficient is positive" : "It falls to the right, so the leading coefficient is negative"}: ${right}.`,
       steps: ["Read the x-intercepts: each zero r gives a factor (x - r)", "Touching the axis means an even power", "Use the end behavior for the sign of the leading coefficient"] };
@@ -256,7 +256,7 @@ export const NLF = [
     const wrong = distract(right, [[R(a, -h, k), "sign error on the horizontal shift"], [R(a, h, -k), "sign error on the vertical shift"], [R(-a, h, k), "reflected the graph (wrong sign of the numerator)"],
       [R(a, k, h), "swapped the horizontal and vertical shifts"], [R(a, 0, k + h), "put the whole shift outside the fraction"], [R(a, h, 0), "left out the vertical shift"], [R(a, 0, k), "left out the horizontal shift"],
       [R(a + (a > 0 ? 1 : -1), h, k), "misread the marked point (wrong numerator)"], [R(-a, -h, -k), "reflected the whole graph through the origin"]], (z) => z);
-    return { passage: fig, stem: `Which of the following could be the equation of the graph shown in the ${m("xy")}-plane?`, ...mcq(right, wrong), value: right,
+    return { passage: fig, stem: `The graph of a function is shown in the ${m("xy")}-plane. Which equation could it be the graph of?`, ...mcq(right, wrong), value: right,
       expl: `The graph is ${m("y = \\frac{a}{x}")} moved so it breaks at ${m(`x = ${h}`)} and levels off at ${m(`y = ${k}`)}: ${m(`y = \\frac{a}{x ${sg(-h)}} ${sg(k)}`.replace(/x - 0|x \+ 0/, "x").replace(/ \+ 0$/, ""))}. The marked point ${m(`(${h + 1}, ${k + a})`)} gives ${m(`a = ${a}`)}: ${right}.`,
       steps: ["The vertical break x = h gives the factor x - h", "The level the branches approach gives + k", "Substitute a marked point to find the numerator a"] };
   },
@@ -267,10 +267,11 @@ export const NLF = [
   gen(r, d) {
     const mode = d === "M" ? r.pick(["up", "neg"]) : r.pick(["shown-up", "shift-zero", "neg-up", "rat-shift"]);
     if (mode === "rat-shift") {
-      const a = r.pick([1, 2, 3, -1, -2]), h = r.nonzero(-3, 3), k = r.nonzero(-3, 3), s = r.nonzero(-4, 4);
+      const a = r.pick([2, 3, -2, -3]), h = r.nonzero(-3, 3), k = r.nonzero(-3, 3), s = r.nonzero(-4, 4);   // abs(a) >= 2: each branch crosses 2+ gridline intersections (a = 1 only at x = h + 1)
       if (s === h) return this.gen(r, d);
       const f = (x) => a / (x - h) + k, xmin = Math.min(h - 6, -2), xmax = Math.max(h + 6, 2), ymin = Math.min(k - 6, -2), ymax = Math.max(k + 6, 2);
-      const fig = planeV({ xmin, xmax, ymin, ymax, xlab: 2, ylab: 2, size: 300, curves: ratCurves(f, h, xmin, xmax), pts: [[h + 1, k + a]] }, { vx: [h], hy: [k] });
+      // the asymptote x = h is the value read: label EVERY vertical gridline (h may be odd), and mark a lattice point on each branch
+      const fig = planeV({ xmin, xmax, ymin, ymax, xlab: 1, ylab: 2, size: 300, curves: ratCurves(f, h, xmin, xmax), pts: [[h + 1, k + a], [h - 1, k - a]] }, { vx: [h], hy: [k] });
       const ans = h - s;
       return { passage: fig, stem: `The graph of the rational function ${m("f")}, where ${m("y = f(x)")}, is shown. The function ${m("g")} is defined by ${m(`g(x) = f(x ${sg(s)})`)}. For what value of ${m("x")} is ${m("g(x)")} not defined?`,
         accepted: [String(ans)], value: ans,
@@ -278,11 +279,14 @@ export const NLF = [
         steps: ["Read where f is not defined", "Set the inside expression equal to that value", "Solve for x"] };
     }
     const C = cubic(r, { intY0: true });
-    // a readable marked point on f with integer coordinates: a zero, or the y-intercept
+    // a readable marked point on f with integer coordinates. Prefer points OFF the x-axis: at a zero the
+    // answer is just the added constant (reviewers: M felt Easy); zeros stay possible but rare.
     const t = r.nonzero(-5, 5);
+    const lattice = [];
+    for (let x = Math.ceil(C.xmin); x <= Math.floor(C.xmax); x++) { const y = C.f(x); if (Math.abs(y - Math.round(y)) < 1e-9 && Math.round(y) !== 0 && Math.abs(y) <= 5) lattice.push([x, Math.round(y)]); }
+    const pickPt = () => (lattice.length && r.next() < 0.85 ? r.pick(lattice) : r.pick([[0, C.y0], ...C.roots.map((z) => [z, 0])]));
     if (mode === "up" || mode === "neg") {
-      const choices = [[0, C.y0], ...C.roots.map((z) => [z, 0])];
-      const [cx, cy] = r.pick(choices);
+      const [cx, cy] = pickPt();
       const ans = mode === "up" ? cy + t : -cy;
       const fig = cubicFig(C, [[cx, cy]]);
       const gdef = mode === "up" ? `g(x) = f(x) ${sg(t)}` : "g(x) = -f(x)";
@@ -305,13 +309,13 @@ export const NLF = [
     if (mode === "shift-zero") {
       const s = r.nonzero(-5, 5), big = r.next() < 0.5;
       const zs = [...new Set(C.roots)].map((z) => z + s), ans = big ? Math.max(...zs) : Math.min(...zs);
-      return { passage: cubicFig(C), stem: `The graph of the polynomial function ${m("f")}, where ${m("y = f(x)")}, is shown. The function ${m("g")} is defined by ${m(`g(x) = f(x ${sg(-s)})`)}. The graph of ${m("y = g(x)")} meets the ${m("x")}-axis at the point ${m("(b, 0)")}. What is the ${big ? "greatest" : "least"} possible value of ${m("b")}?`,
+      return { passage: cubicFig(C), stem: `The graph shows ${m("y = f(x)")} for a polynomial function ${m("f")}. Let ${m(`g(x) = f(x ${sg(-s)})`)}. If ${m("(b, 0)")} is a point where the graph of ${m("y = g(x)")} touches or crosses the ${m("x")}-axis, what is the ${big ? "greatest" : "least"} value ${m("b")} can have?`,
         accepted: [String(ans)], value: ans,
         expl: `The zeros of ${m("f")} are ${[...new Set(C.roots)].map((z) => m(z)).join(", ")}. ${m(`f(x ${sg(-s)})`)} moves the graph ${Math.abs(s)} unit${Math.abs(s) === 1 ? "" : "s"} ${s > 0 ? "right" : "left"}, so the zeros of ${m("g")} are ${zs.map((z) => m(z)).join(", ")}; the ${big ? "greatest" : "least"} is ${m(ans)}.`,
         steps: ["Read the zeros of f", "f(x - s) shifts every zero by +s", `Pick the ${big ? "greatest" : "least"}`] };
     }
     // neg-up: g(x) = -f(x) + t at a marked point
-    const [cx, cy] = r.pick([[0, C.y0], ...C.roots.map((z) => [z, 0])]);
+    const [cx, cy] = pickPt();
     const ans = -cy + t;
     return { passage: cubicFig(C, [[cx, cy]]), stem: `The graph of the polynomial function ${m("f")}, where ${m("y = f(x)")}, is shown. The function ${m("g")} is defined by ${m(`g(x) = -f(x) ${sg(t)}`)}. What is the value of ${m(`g(${cx})`)}?`,
       accepted: [String(ans)], value: ans,
@@ -327,7 +331,9 @@ export const CIRC2 = [
 {
   id: "S.circ.tangent-length", skill: "S.circ", fmt: "spr", diffs: ["M", "H"], tags: ["tangent", "radius", "pythagorean-theorem"],
   gen(r, d) {
-    const [x, y, z] = r.pick(TRI), sw = r.next() < 0.5, R = sw ? y : x, T = sw ? x : y;
+    const kk = r.pick(d === "H" ? [1, 1, 2, 3] : [1, 1, 2]);   // scaled triples too, so the same few cases don't repeat
+    const [x, y, z] = r.pick(TRI).map((v) => v * kk), sw = r.next() < 0.5, R = sw ? y : x, T = sw ? x : y;
+    if (z > 99) return this.gen(r, d);
     if (d === "M") {
       const ask = r.pick(["TP", "OP", "OT"]);
       const L = { OT: ask === "OT" ? "" : String(R), TP: ask === "TP" ? "" : String(T), OP: ask === "OP" ? "" : String(z) };
@@ -407,7 +413,7 @@ export const CIRC2 = [
       const wrong = distract(right, [[horiz ? `x = ${P[0]}` : `y = ${P[1]}`, "gave the line through P and the center (the radius line), not the tangent"], [horiz ? `y = ${k}` : `x = ${h}`, "gave a line through the center"],
         [opp, "gave the tangent at the opposite point of the circle"], [horiz ? `y = ${rad}` : `x = ${rad}`, "used the radius alone as the coordinate"], [horiz ? `x = ${P[1]}` : `y = ${P[0]}`, "mixed up x and y"],
         [horiz ? `y = ${P[1] + rad}` : `x = ${P[0] + rad}`, "added the radius twice"]], (z) => z);
-      return { stem: `${m(circEq(h, k, rad * rad))}<br>The graph of the given equation in the ${m("xy")}-plane is a circle. Line ${m("\\ell")} is tangent to the circle at the point ${m(`(${P[0]}, ${P[1]})`)}. Which equation represents line ${m("\\ell")}?`,
+      return { stem: `${m(circEq(h, k, rad * rad))}<br>This equation's graph in the ${m("xy")}-plane is a circle. Line ${m("\\ell")} touches the circle only at ${m(`(${P[0]}, ${P[1]})`)}. Which equation describes line ${m("\\ell")}?`,
         ...mcq(m(right), wrong.map(([v, w]) => [m(v), w])), value: m(right),
         expl: `The center is ${m(`(${h}, ${k})`)} and the radius is ${m(rad)}, so ${m(`(${P[0]}, ${P[1]})`)} is the ${side} point of the circle. The radius to it is ${horiz ? "vertical" : "horizontal"}, and the tangent is perpendicular to the radius: ${m(right)}.`,
         steps: ["Read the center and radius", "The radius to the point is vertical or horizontal", "The tangent is perpendicular to it"] };
@@ -419,7 +425,7 @@ export const CIRC2 = [
     const out = fracMcq(-a, b, [[[b, a], "gave the slope of the radius, not the tangent"], [[-b, a], "took the opposite of the radius slope without the reciprocal"], [[a, b], "took the reciprocal without changing the sign"],
       [[Py, Px], "used the slope from the origin to the point"], [[-Px, Py], "made the line perpendicular to the segment from the origin, not from the center"], [[k, h], "used the slope from the origin to the center"],
       [[-h, k], "made the line perpendicular to the segment from the origin to the center"]]);
-    return { stem: `${m(circEq(h, k, z * z))}<br>The graph of the given equation in the ${m("xy")}-plane is a circle. The point ${m(`(${Px}, ${Py})`)} lies on the circle. What is the slope of the line tangent to the circle at this point?`, ...out,
+    return { stem: `${m(circEq(h, k, z * z))}<br>This equation's graph in the ${m("xy")}-plane is a circle that passes through ${m(`(${Px}, ${Py})`)}. What is the slope of the line that touches the circle only at that point?`, ...out,
       expl: `The center is ${m(`(${h}, ${k})`)}. The radius to ${m(`(${Px}, ${Py})`)} has slope ${m(`\\frac{${Py} - ${k < 0 ? `(${k})` : k}}{${Px} - ${h < 0 ? `(${h})` : h}} = ${ftex(fr(b, a))}`)}. The tangent is perpendicular to the radius, so its slope is the negative reciprocal: ${m(ftex(fr(-a, b)))}.`,
       steps: ["Read the center from the equation", "Slope of the radius from the center to the point", "Tangent slope = negative reciprocal"] };
   },
@@ -438,7 +444,7 @@ export const PROB2 = [
         const out = fracMcq(w * h, W * H, [[[w + h, W + H], "compared side lengths (added the sides) instead of areas"], [[w, W], "used only the ratio of the widths"], [[h, H], "used only the ratio of the heights"],
           [[W * H - w * h, W * H], "found the probability of landing outside the shaded region"], [[w * h, W * H - w * h], "divided the shaded area by the unshaded area"], [[2 * (w + h), W * H], "used the perimeter of the shaded region"], [[w * h, 2 * (W + H)], "divided by the perimeter of the large rectangle"]]);
         return { passage: rectAreaFig(W, H, w, h), stem: `The figure shows a shaded rectangle inside a larger rectangle, with side lengths in inches. A point is selected at random from inside the larger rectangle. What is the probability that the point lies inside the shaded rectangle?`, ...out,
-          expl: `For a point chosen at random in a region, probability = favorable area ÷ total area: ${m(`\\frac{${w} \\cdot ${h}}{${W} \\cdot ${H}} = \\frac{${w * h}}{${W * H}} = ${ftex(fr(w * h, W * H))}`)}.`,
+          expl: `For a point chosen at random in a region, probability = favorable area ÷ total area: ${m(`\\frac{${w} \\cdot ${h}}{${W} \\cdot ${H}} = \\frac{${w * h}}{${W * H}}${ftex(fr(w * h, W * H)) === `\\frac{${w * h}}{${W * H}}` ? "" : ` = ${ftex(fr(w * h, W * H))}`}`)}.`,
           steps: ["Area of the shaded region", "Area of the whole region", "Probability = shaded area / total area"] };
       }
       const s = r.pick([6, 8, 10, 12, 14, 20]), rho = r.int(1, Math.floor(s / 2) - 1), A = fr(rho * rho, s * s);
@@ -459,7 +465,7 @@ export const PROB2 = [
     if (q1 === q2 || Math.abs(q1 - q2) < 2) return this.gen(r, d);
     const n1 = p * q1, n2 = (10 - p) * q2, tot = n1 + n2;   // hundredths
     const fig = areaModelFig(p / 10, q1 / 10, q2 / 10, ctx[1][0].toUpperCase() + ctx[1].slice(1), ctx[2][0].toUpperCase() + ctx[2].slice(1));
-    const intro = `The area model represents all the ${ctx[0]}. The width of each column is the proportion who are ${ctx[1]} or ${ctx[2]}, and the shaded part of each column, with its height labeled, is the proportion of that group ${ctx[3]}.`;
+    const intro = `The area model represents all the ${ctx[0]}. The width of each column is the proportion ${ctx[0].startsWith("trees") ? "that" : "who"} are ${ctx[1]} or ${ctx[2]}, and the shaded part of each column, with its height labeled, is the proportion of that group ${ctx[3]}.`;
     if (r.next() < 0.5) {
       const dec = (v) => String(v / 100);
       const right = m(dec(tot));

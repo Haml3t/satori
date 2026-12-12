@@ -15,7 +15,7 @@ import { triFig, rightTriPts, fit, poly, seg, dashed, rightMark, sideLabel, text
 
 const r1 = (v) => Math.round(v * 10) / 10;
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
-const FONT = `font-family="sans-serif" font-size="11" fill="#000"`;
+const FONT = `font-family="sans-serif" font-size="12" fill="#000"`;   // 12 in a 400-wide viewBox stays >= 10px on a 390px phone
 
 // Categorical line graph: black line + filled points, light grid, labeled axes.
 // o = { labels, vals, ymax, ystep, xlabel, ylabel }
@@ -27,7 +27,8 @@ export function lineGraph(o) {
   let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="line graph" style="max-width:100%;height:auto;display:block;margin:0 auto" xmlns="http://www.w3.org/2000/svg">`;
   for (let v = 0; v <= o.ymax + 1e-9; v += o.ystep) {
     s += `<line x1="${L}" y1="${Y(v)}" x2="${L + pw}" y2="${Y(v)}" stroke="#ccc" stroke-width="0.7"/>`;
-    s += `<text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end" ${FONT}>${num(v)}</text>`;
+    const ls = o.labelStep || o.ystep;
+    if (Math.abs(v / ls - Math.round(v / ls)) < 1e-9) s += `<text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end" ${FONT}>${num(v)}</text>`;
   }
   s += `<line x1="${L}" y1="${T + ph}" x2="${L + pw}" y2="${T + ph}" stroke="#000" stroke-width="1.2"/>`;
   s += `<line x1="${L}" y1="${T}" x2="${L}" y2="${T + ph}" stroke="#000" stroke-width="1.2"/>`;
@@ -80,17 +81,19 @@ const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Satur
 const YEAR_Q = [
   { q: "number of 3-D movies released", short: "number of 3-D movies released", ylab: "3-D movies released", step: 4, hi: 32 },
   { q: "number of graduates who enrolled in college within 24 months", short: "number of graduates", ylab: "Graduates enrolled", step: 20, hi: 160 },
-  { q: "estimated number of chipmunks in a state park", short: "number of chipmunks", ylab: "Chipmunks", step: 20, hi: 160 },
+  { q: "estimated number of deer living in a nature preserve", short: "number of deer", ylab: "Deer (estimated)", step: 20, hi: 160 },
   { q: "number of season passes sold by a ski resort", short: "number of season passes", ylab: "Season passes sold", step: 25, hi: 200 },
   { q: "number of tornadoes recorded in a county", short: "number of tornadoes", ylab: "Tornadoes", step: 5, hi: 40 },
   { q: "number of books checked out of a public library", short: "number of books", ylab: "Books checked out", step: 50, hi: 400 },
 ];
 const DAY_Q = [
-  { q: "probability of snow", short: "probability of snow", ylab: "Probability of snow (percent)", step: 10, hi: 80 },
-  { q: "number of hours of direct sunlight the plant received", short: "number of hours of sunlight", ylab: "Hours of sunlight", step: 1, hi: 8 },
+  { q: "probability of snow", short: "probability of snow", ylab: "Probability of snow (percent)", step: 10, hi: 80, pct: true },
+  { q: "number of hours a solar panel produced power", short: "number of hours of power", ylab: "Hours of power", step: 1, hi: 8 },
   { q: "number of customers who visited the coffee shop", short: "number of customers", ylab: "Customers", step: 20, hi: 140 },
   { q: "number of plants sold at the plant store", short: "number of plants sold", ylab: "Plants sold", step: 5, hi: 40 },
 ];
+// a value as the stem prints it: percents carry their sign ("50%", not a bare "50")
+const qv = (C, k) => (C.pct ? `${k}%` : num(k));
 
 function timeSeries(r, C, fam, n) {
   let labels, xlabel, unit, from, to;
@@ -161,7 +164,7 @@ const QD = [
       passage: lineGraph({ labels, vals, ymax: C.hi, ystep: C.step, xlabel, ylabel: C.ylab }),
       stem: `The line graph shows the ${C.q} for each ${unit} from ${from} to ${to}. According to the line graph, for which ${unit} was the ${C.short} the ${dir}?`,
       ...tmcq(right, wrong),
-      expl: `The ${dir === "greatest" ? "highest" : "lowest"} point on the graph is above ${right}, where the value is ${num(key)}; every other point is ${dir === "greatest" ? "lower" : "higher"}.`,
+      expl: `The ${dir === "greatest" ? "highest" : "lowest"} point on the graph is above ${right}, where the value is ${qv(C, key)}; every other point is ${dir === "greatest" ? "lower" : "higher"}.`,
       steps: ["Find the highest (or lowest) point on the line", "Follow it down to the horizontal axis", "Match that label to the choices"],
     };
   },
@@ -187,9 +190,9 @@ const QD = [
     ]);
     return {
       passage: lineGraph({ labels, vals, ymax: C.hi, ystep: C.step, xlabel, ylabel: C.ylab }),
-      stem: `The line graph shows the ${C.q} for each ${unit} from ${from} to ${to}. According to the line graph, for which ${unit} was the ${C.short} ${num(k)}?`,
+      stem: `The line graph shows the ${C.q} for each ${unit} from ${from} to ${to}. According to the line graph, for which ${unit} was the ${C.short} ${qv(C, k)}?`,
       ...tmcq(right, wrong),
-      expl: `The value ${num(k)} on the vertical axis lines up with the point above ${right}.`,
+      expl: `The value ${qv(C, k)} on the vertical axis lines up with the point above ${right}.`,
       steps: ["Locate the given value on the vertical axis", "Move horizontally to the plotted line", "Read the label straight down from that point"],
     };
   },
@@ -235,7 +238,7 @@ const QD = [
       passage: lineGraph({ labels, vals, ymax: C.hi, ystep: C.step, xlabel, ylabel: C.ylab }),
       stem: `The line graph shows the ${C.q} for each ${unit} from ${from} to ${to}. Between which two consecutive ${unit}s was the ${verb} in the ${C.short} the greatest?`,
       ...tmcq(right, wrong),
-      expl: `Compare the vertical distance between neighboring points. The ${verb === "decrease" ? "largest drop" : verb === "increase" ? "largest rise" : "largest jump, up or down,"} is between ${labels[idx]} and ${labels[idx + 1]}, a change of ${num(Math.abs(d[idx]))}.`,
+      expl: `Compare the vertical distance between neighboring points. The ${verb === "decrease" ? "largest drop" : verb === "increase" ? "largest rise" : "largest jump, up or down,"} is between ${labels[idx]} and ${labels[idx + 1]}, a change of ${C.pct ? `${Math.abs(d[idx])} percentage points` : num(Math.abs(d[idx]))}.`,
       steps: ["Compare each pair of neighboring points", "Measure the change for each pair", "Pick the pair with the largest change"],
     };
   },
@@ -246,7 +249,7 @@ const QD = [
   gen(r) {
     const C = r.pick([
       { ctx: "An orchard owner recorded the total weight, in pounds, of the nectarines that grew on a dwarf tree during each growing season after the tree was transplanted.", yname: "weight, in pounds,", xname: "growing season", xpl: "growing seasons", xlab: "Growing season after transplant", ylab: "Weight (pounds)", ystep: 5, ymax: 60 },
-      { ctx: "A meteorologist recorded the high temperature, in degrees Fahrenheit, on each of the first several days of June.", yname: "high temperature, in degrees Fahrenheit,", xname: "day since June 1", xpl: "days since June 1", xlab: "Day since June 1", ylab: "High temperature (F)", ystep: 4, ymax: 32 },
+      { ctx: "A meteorologist recorded the high temperature, in degrees Fahrenheit, in a northern city on each of the first several days of January.", yname: "high temperature, in degrees Fahrenheit,", xname: "day of January", xpl: "days", xlab: "Day of January", ylab: "High temperature (F)", ystep: 4, ymax: 32 },
       { ctx: "A park ranger recorded the number of visitors on each of the first several days of a music festival.", yname: "number of visitors", xname: "day of the festival", xpl: "days of the festival", xlab: "Day of the festival", ylab: "Number of visitors", ystep: 20, ymax: 240 },
     ]);
     const n = r.int(6, 9);
@@ -298,9 +301,17 @@ const QD = [
     const idxLo = xs.map((_, i) => i).filter((i) => xs[i] < t), idxHi = xs.map((_, i) => i).filter((i) => xs[i] >= t);
     if (idxLo.length < 2 || idxHi.length < 2) return this.gen(r);
     const base = r.int(6, 15);
-    const ys = xs.map((_, i) => 5 * (base + Math.round((i * 3) / 2) + r.int(-1, 1)));
-    const avgOf = (idxs) => idxs.reduce((a, i) => a + ys[i], 0) / idxs.length;
-    const aLo = rd(avgOf(idxLo), 1), aHi = rd(avgOf(idxHi), 1);
+    // re-draw the prices until both group averages are exact to the cent: a statement printed as "$106.40"
+    // for 745/7 = 106.428... would be false, and a student who computes correctly would find no matching choice
+    const avgOf = (ys, idxs) => idxs.reduce((a, i) => a + ys[i], 0) / idxs.length;
+    const cents = (v) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-9;
+    let ys = null;
+    for (let tr = 0; tr < 60 && !ys; tr++) {
+      const y = xs.map((_, i) => 5 * (base + Math.round((i * 3) / 2) + r.int(-1, 1)));
+      if (cents(avgOf(y, idxLo)) && cents(avgOf(y, idxHi))) ys = y;
+    }
+    if (!ys) return this.gen(r);
+    const aLo = Math.round(avgOf(ys, idxLo) * 100) / 100, aHi = Math.round(avgOf(ys, idxHi) * 100) / 100;
     if (aLo === aHi) return this.gen(r);
     const pts = xs.map((x, i) => [x, ys[i]]);
     const fig = scatter({ pts, xmax: 78, ymax: Math.max(...ys) + 10, xstep: 6, ystep: 10, xlabel: C.xlab, ylabel: C.ylab });
@@ -309,18 +320,19 @@ const QD = [
     const st = (g, v) => `The ${g} have an ${C.val} of ${money(v)}.`;
     const right = st(gHi, aHi);
     const wrong = [
-      [st(gLo, aHi), `applied the heavier group's ${C.val} to the lighter group`],
-      [st(gLo, aLo), "reported the other group's average"],
+      [st(gLo, aHi), `applied the other group's ${C.val} to this group`],
+      // (no statement about the other group with ITS true average: that statement would also be true)
+      ...(cents(avgOf(ys, xs.map((_, i) => i))) && avgOf(ys, xs.map((_, i) => i)) !== aHi ? [[st(gHi, avgOf(ys, xs.map((_, i) => i))), "averaged all the items, not just this group"]] : []),
       [st(gHi, aLo), "mixed the two group averages"],
-      [st(gHi, rd(Math.max(...ys), 1)), "reported the highest price instead of the average"],
+      [st(gHi, Math.max(...ys)), "reported the highest price instead of the average"],
       [st(gHi, idxHi.length), "reported the number of items instead of the average"],
-      [st(gLo, rd(Math.min(...ys), 1)), "reported the lowest price instead of the average"],
+      [st(gLo, Math.min(...ys)), "reported the lowest price instead of the average"],
     ].filter(([s]) => s !== right);
     return {
       passage: fig,
       stem: `${C.who} selected ${xs.length} ${C.what} to put on sale. The scatterplot shows the ${C.prop}, in ${C.unit}, of each one and its price, in dollars. ${r.next() < 0.5 ? "Which statement about" : "Which of the following statements about"} the ${C.what} with a ${C.prop} of at least ${t} ${C.unit} is true?`,
       ...tmcq(right, wrong),
-      expl: `The ${idxHi.length} ${C.what} at least ${t} ${C.unit} ${C.prop} have prices that add to ${num(idxHi.reduce((a, i) => a + ys[i], 0))}, so their ${C.val} is ${money(aHi)}; the others average ${money(aLo)}.`,
+      expl: `The ${idxHi.length} ${C.what} with a ${C.prop} of at least ${t} ${C.unit} have prices that add to ${num(idxHi.reduce((a, i) => a + ys[i], 0))}, so their ${C.val} is ${money(aHi)}; the others average ${money(aLo)}.`,
       steps: [`Split the points at ${t} ${C.unit}`, "Add the prices in the group being described", "Divide by the number of points in that group"],
     };
   },
@@ -330,24 +342,27 @@ const QD = [
   tags: ["line-graph", "rate", "which-statement", "figure"],
   gen(r) {
     const C = r.pick([
-      { q: "total snowfall", unit: "centimeters", xlab: "Time (hours)", ylab: "Total snowfall (cm)", name: "snowfall" },
-      { q: "total distance", unit: "miles", xlab: "Time (hours)", ylab: "Total distance (miles)", name: "distance" },
-      { q: "total amount of water", unit: "gallons", xlab: "Time (minutes)", ylab: "Water in the tank (gal)", name: "water" },
-      { q: "total number of pages read", unit: "pages", xlab: "Time (days)", ylab: "Pages read", name: "number of pages read" },
+      { q: "total snowfall", unit: "centimeters", xlab: "Time (hours)", ylab: "Total snowfall (cm)", name: "snowfall", tu: "hour" },
+      { q: "total distance", unit: "miles", xlab: "Time (hours)", ylab: "Total distance (miles)", name: "distance", tu: "hour" },
+      { q: "total amount of water", unit: "gallons", xlab: "Time (minutes)", ylab: "Water in the tank (gal)", name: "water", tu: "minute" },
+      { q: "total number of pages read", unit: "pages", xlab: "Time (days)", ylab: "Pages read", name: "number of pages read", tu: "day" },
     ]);
     const askInterval = r.next() < 0.45;
     const a = r.int(2, 4), flatLen = askInterval ? 1 : r.int(2, 3), flatEnd = a + flatLen, end = flatEnd + r.int(2, 3);
-    const rate = r.int(1, 3), A = rate * a, tail = r.pick([1, 2]);
-    const C2 = A + tail;
+    // whole-number rates so every point sits on a gridline; the last part rises every step (exactly one flat segment)
+    // and more slowly than the first part (so "greatest rate at the end" is false)
+    const rate = r.int(2, 3), A = rate * a, ts = r.int(1, rate - 1);
+    const C2 = A + ts * (end - flatEnd);
     const labels = Array.from({ length: end + 1 }, (_, i) => `${i}`);
     const vals = labels.map((x) => {
       const i = +x;
       if (i <= a) return rate * i;
       if (i <= flatEnd) return A;
-      return A + Math.round((tail * (i - flatEnd)) / (end - flatEnd));
+      return A + ts * (i - flatEnd);
     });
-    const ymax = Math.ceil((C2 + 1) / 2) * 2;
-    const intro = `The line graph shows the ${C.q}, ${m("y")}, in ${C.unit}, over a period of ${end} units of time, where ${m("x")} is the number of hours since the start of the period.`;
+    const ymax = Math.ceil((C2 + 1) / 2) * 2, grid = { ystep: 1, labelStep: ymax > 10 ? 2 : 1 };
+    const per = `per ${C.tu}`;
+    const intro = `The line graph shows the ${C.q}, ${m("y")}, in ${C.unit}, over a period of ${end} ${C.tu}s, where ${m("x")} is the number of ${C.tu}s since the start of the period.`;
     if (askInterval) {
       // interval question: where was the rate 0
       const pair = (i) => `${m("x = " + i)} to ${m("x = " + (i + 1))}`;
@@ -358,8 +373,8 @@ const QD = [
         seen.add(p); uniq.push(p);
       }
       return {
-        passage: lineGraph({ labels, vals, ymax, ystep: ymax > 8 ? 2 : 1, xlabel: C.xlab, ylabel: C.ylab }),
-        stem: `${intro} Between which two consecutive values of ${m("x")} was the rate of change 0 ${C.unit} per unit of time?`,
+        passage: lineGraph({ labels, vals, ymax, ...grid, xlabel: C.xlab, ylabel: C.ylab }),
+        stem: `${intro} Between which two consecutive values of ${m("x")} was the rate of change 0 ${C.unit} ${per}?`,
         ...tmcq(right, [
           [uniq[0] || "", "picked the segment with the greatest rise"],
           [uniq[1] || "", "picked the last segment"],
@@ -370,19 +385,19 @@ const QD = [
         steps: ["A rate of 0 means the graph is flat", "Find the horizontal segment", "Read its endpoints on the horizontal axis"],
       };
     }
-    const right = `The rate of change was 0 ${C.unit} per unit of time between ${m("x = " + a)} and ${m("x = " + flatEnd)}.`;
+    const right = `The rate of change was 0 ${C.unit} ${per} between ${m("x = " + a)} and ${m("x = " + flatEnd)}.`;
     const wrong = [
-      [`The rate of change was ${A} ${C.unit} per unit of time between ${m("x = " + a)} and ${m("x = " + flatEnd)}.`, "read the total as the rate"],
+      [`The rate of change was ${A} ${C.unit} ${per} between ${m("x = " + a)} and ${m("x = " + flatEnd)}.`, "read the total as the rate"],
       [`The rate of change was greatest between ${m("x = " + flatEnd)} and ${m("x = " + end)}.`, "picked the flattest rising segment"],
       [`The total ${C.name} increased between ${m("x = " + a)} and ${m("x = " + flatEnd)}.`, "missed the horizontal segment"],
-      [`The rate of change was ${A} ${C.unit} per unit of time between ${m("x = 0")} and ${m("x = " + a)}.`, "read the final total as the rate"],
+      [`The rate of change was ${A} ${C.unit} ${per} between ${m("x = 0")} and ${m("x = " + a)}.`, "read the final total as the rate"],
       [`The total ${C.name} was 0 between ${m("x = " + a)} and ${m("x = " + flatEnd)}.`, "confused a zero rate with a zero total"],
     ];
     return {
-      passage: lineGraph({ labels, vals, ymax, ystep: ymax > 8 ? 2 : 1, xlabel: C.xlab, ylabel: C.ylab }),
+      passage: lineGraph({ labels, vals, ymax, ...grid, xlabel: C.xlab, ylabel: C.ylab }),
       stem: `${intro} Which statement about this period is true?`,
       ...tmcq(right, wrong),
-      expl: `A horizontal segment means the total did not change, so the rate was 0 there. The steepest part of the graph is the first segment (from ${m("x = 0")} to ${m("x = " + a)}), where the rate is ${rate} ${C.unit} per hour.`,
+      expl: `A horizontal segment means the total did not change, so the rate was 0 there. The steepest part of the graph is the first segment (from ${m("x = 0")} to ${m("x = " + a)}), where the rate is ${rate} ${C.unit} ${per}.`,
       steps: ["The slope of a total graph is the rate of change", "A flat segment has slope 0", "Compare segment slopes to find the greatest rate"],
     };
   },
@@ -392,8 +407,8 @@ const QD = [
   tags: ["scatterplot", "line-of-best-fit", "interpret-model", "figure"],
   gen(r, d) {
     const C = r.pick([
-      { x: "elevation, in feet", y: "high temperature, in degrees Fahrenheit", xs: "elevation", ys: "temperature", xlab: "Elevation (feet)", ylab: "High temperature (F)", slope: -0.01, step: 1000, per: "1,000 feet of elevation", perW: "100 feet of elevation", ystep: 4, xstep: 1000, ymax: 100, xmax: 5000, who: "weather stations", unitName: "locations" },
-      { x: "number of seeds planted", y: "number of seeds that germinated", xs: "number of seeds planted", ys: "number of seeds", xlab: "Seeds planted", ylab: "Seeds germinated", slope: 0.6, step: 100, per: "100 seeds planted", perW: "1,000 seeds planted", ystep: 20, xstep: 100, ymax: 500, xmax: 500, who: "gardeners", unitName: "gardeners" },
+      { x: "elevation, in feet", y: "high temperature, in degrees Fahrenheit", xs: "elevation", ys: "temperature", xlab: "Elevation (feet)", ylab: "High temperature (F)", slope: -0.01, step: 1000, per: "1,000 feet of elevation", perW: "100 feet of elevation", ystep: 10, xstep: 1000, ymax: 100, xmax: 5000, who: "weather stations", unitName: "locations" },
+      { x: "number of seeds planted", y: "number of seeds that germinated", xs: "number of seeds planted", ys: "number of seeds that germinated", xlab: "Seeds planted", ylab: "Seeds germinated", slope: 0.6, step: 100, per: "100 seeds planted", perW: "1,000 seeds planted", ystep: 20, xstep: 100, ymax: 500, xmax: 500, who: "gardeners", unitName: "gardeners" },
       { x: "hours of practice", y: "score on a skills test", xs: "hours of practice", ys: "score", xlab: "Hours of practice", ylab: "Test score", slope: 4, step: 1, per: "hour of practice", perW: "10 hours of practice", ystep: 10, xstep: 2, ymax: 100, xmax: 12, who: "students", unitName: "students" },
       { x: "weeks since it was planted", y: "height of a sapling in inches", xs: "time in weeks", ys: "height", xlab: "Weeks since planting", ylab: "Height (inches)", slope: 2, step: 1, per: "week of growth", perW: "10 weeks", ystep: 10, xstep: 2, ymax: 80, xmax: 12, who: "saplings", unitName: "saplings" },
       { x: "number of hours a candle has burned", y: "height of the candle in centimeters", xs: "hours burned", ys: "height", xlab: "Hours burned", ylab: "Height (cm)", slope: -1.5, step: 1, per: "hour of burning", perW: "10 hours burned", ystep: 5, xstep: 2, ymax: 60, xmax: 12, who: "candles", unitName: "candles" },
@@ -412,10 +427,12 @@ const QD = [
       const right = `As the ${C.xs} increases, the ${C.ys} tends to ${up ? "increase" : "decrease"}.`;
       const wrong = [
         [`As the ${C.xs} increases, the ${C.ys} tends to ${up ? "decrease" : "increase"}.`, "read the slope with the wrong sign"],
-        [`As the ${C.xs} decreases, the ${C.ys} tends to ${up ? "decrease" : "increase"}.`, "described the trend backwards"],
+        // each false statement describes a DIFFERENT pattern (the old "x decreases -> y increases" and the swapped-roles
+        // statement both restated the first one, so two choices were the same claim)
         [`There is no association between the ${C.xs} and the ${C.ys}.`, "ignored the clear linear pattern"],
         [`The ${C.ys} is the same no matter what the ${C.xs} is.`, "read the trend line as horizontal"],
-        [`The ${C.xs} tends to ${up ? "increase" : "decrease"} as the ${C.ys} stays the same.`, "confused the two variables"],
+        [`As the ${C.xs} increases, the ${C.ys} tends to ${up ? "increase at first and then decrease" : "decrease at first and then increase"}.`, "saw a curve in a linear pattern"],
+        [`The ${C.ys} tends to ${up ? "increase" : "decrease"} only when the ${C.xs} is greater than ${num(C.xmax / 2)}.`, "looked at only part of the graph"],
       ];
       return {
         passage: fig,
@@ -436,9 +453,9 @@ const QD = [
     ];
     return {
       passage: fig,
-      stem: `${nPts === 7 ? "Seven" : nPts === 8 ? "Eight" : "Nine"} ${C.who} are shown in the scatterplot, with a line of best fit. Which of the following is the best interpretation of the slope of the line of best fit?`,
+      stem: `${nPts === 7 ? "Seven" : nPts === 8 ? "Eight" : "Nine"} ${C.who} are shown in the scatterplot, with a line of best fit. What does the slope of that line mean in this context?`,
       ...tmcq(right, wrong),
-      expl: `The line ${up ? "rises" : "falls"} by about ${per} on the vertical axis for every ${C.step} units on the horizontal axis, so the predicted ${C.ys} ${up ? "increases" : "decreases"} by about ${per} per additional ${C.per}.`,
+      expl: `The line ${up ? "rises" : "falls"} by about ${per} on the vertical axis for every ${C.step} ${C.step === 1 ? "unit" : "units"} on the horizontal axis, so the predicted ${C.ys} ${up ? "increases" : "decreases"} by about ${per} per additional ${C.per}.`,
       steps: ["Slope = change in y per change in x", "Read the rise and run using the tick labels", "The slope describes a predicted change, not a guaranteed one"],
     };
   },
@@ -454,6 +471,7 @@ const QB = [
   gen(r) {
     const split = r.pick([[40, 25, 20, 15], [35, 30, 20, 15], [45, 25, 20, 10], [50, 20, 15, 15], [30, 30, 25, 15], [55, 20, 15, 10], [40, 30, 20, 10], [35, 25, 25, 15], [45, 20, 20, 15], [50, 25, 15, 10]]);
     const names = r.sample(["doctor", "Internet", "television", "newspapers", "radio", "social media"], 4);
+    const ART = { doctor: "a doctor", Internet: "the Internet", television: "television", newspapers: "newspapers", radio: "radio", "social media": "social media" };
     const per = r.shuffle(split);
     const total = r.pick([800, 1000, 1200, 1500, 2000]);
     const two = r.sample([0, 1, 2, 3], 2).sort((a, b) => a - b);
@@ -474,9 +492,9 @@ const QB = [
       : table(["Source of medical information", "Percent of responses"], names.map((s, i) => [cap(s), `${per[i]}%`]));
     return {
       passage,
-      stem: `The ${asBar ? "bar graph" : "table"} shows a summary of ${num(total)} responses to a survey question about where people get most of their medical information. Based on the ${asBar ? "bar graph" : "table"}, how many of those surveyed get most of their information from either ${names[two[0]]} or ${names[two[1]]}?`,
+      stem: `In a survey, ${num(total)} people each named their main source of health advice. The ${asBar ? "bar graph" : "table"} shows what percent chose each source. How many of the people surveyed named either ${ART[names[two[0]]]} or ${ART[names[two[1]]]}?`,
       ...nmcq(right, wrongs),
-      expl: `${per[two[0]]}% + ${per[two[1]]}% = ${sum}%, and ${m(`${sum}\\% \\times ${num(total)} = ${right}`)}.`,
+      expl: `${per[two[0]]}% + ${per[two[1]]}% = ${sum}%, and ${m(`${sum}\\% \\times ${num(total).replace(",", "{,}")} = ${num(right).replace(",", "{,}")}`)}.`,
       steps: ["Add the percents for the two groups", "A percent of a total is (percent / 100) x total", "Check that the answer is a few hundred, not a few thousand"],
     };
   },
@@ -499,13 +517,12 @@ const QB = [
       [b - a, "gave the difference, not the percent"],
       [rd(((b - a) / b) * 100, 1), "divided by the new value instead of the original"],
       [rd((b / a) * 100, 1), "gave the ratio as a percent"],
-      [p + 5, "adjusted the numerator"],
       [rd((a / b) * 100, 1), "inverted the ratio"],
       [rd((b - a) / 100, 2), "divided by 100 instead of the original value"],
     ];
     return {
-      passage: table(["Year", NAME.charAt(0).toUpperCase() + NAME.slice(1)], vals.map((v, i) => [`${y0 + i}`, m(num(v))])),
-      stem: `The table shows the ${NAME} for each of several years. What was the percent increase in the ${NAME.split(",")[0]} from ${y0 + i0} to ${y0 + i0 + 1}?`,
+      passage: table(["Year", NAME.charAt(0).toUpperCase() + NAME.slice(1)], vals.map((v, i) => [`${y0 + i}`, m(num(v).replace(",", "{,}"))])),
+      stem: `The table shows the ${NAME}${NAME.includes(",") ? "," : ""} for each of several years. What was the percent increase in the ${NAME.split(",")[0]} from ${y0 + i0} to ${y0 + i0 + 1}?`,
       ...nmcq(p, wrongs, (v) => `${v}%`),
       expl: `Percent increase ${m(`= \\frac{${b} - ${a}}{${a}} \\times 100 = \\frac{${b - a}}{${a}} \\times 100 = ${p}\\%`)}. The original (earlier) value goes in the denominator.`,
       steps: ["Find the amount of the increase", "Divide by the original, earlier value", "Multiply by 100"],
@@ -516,7 +533,7 @@ const QB = [
   id: "Q.pct.crosstab", skill: "Q.pct", fmt: "mcq", diffs: ["E"],
   tags: ["percent", "two-way-table", "figure"],
   gen(r) {
-    const emp = ["Employee A", "Employee B", "Employee C", "Employee D"].slice(0, r.int(3, 4));
+    const emp = ["Agent 1", "Agent 2", "Agent 3", "Agent 4"].slice(0, r.int(3, 4));
     const cells = emp.map(() => [0, 1, 2, 3].map(() => r.int(10, 46)));
     const rowT = cells.map((row) => row.reduce((a, b) => a + b, 0));
     const colT = [0, 1, 2, 3].map((c) => cells.reduce((a, row) => a + row[c], 0));
@@ -536,7 +553,7 @@ const QB = [
       passage: table(["", "1 star", "2 stars", "3 stars", "4 stars", "Total"],
         [...cells.map((row, i) => [emp[i], ...row.map((c) => m(num(c))), m(num(rowT[i]))]),
         ["Total", ...colT.map((c) => m(num(c))), m(num(grand))]]),
-      stem: `A supervisor at a call center reviewed ${num(grand)} calls taken by ${emp.length} employees and rated each call from 1 star to 4 stars. The ratings are shown in the table. To the nearest whole percent, what percent of the calls taken by ${emp[e]} were rated ${star + 1} star${star ? "s" : ""}?`,
+      stem: `A help desk manager scored ${num(grand)} support calls handled by ${emp.length} employees, giving each call a score of 1, 2, 3, or 4 stars. The table shows the counts. Of the calls handled by ${emp[e]}, what percent received ${star + 1} star${star ? "s" : ""}, rounded to the nearest whole percent?`,
       ...tmcq(`${p}%`, cands),
       expl: `${emp[e]} took ${m(num(rowT[e]))} calls, and ${m(num(cells[e][star]))} of them were rated ${star + 1} star${star ? "s" : ""}: ${m(`\\frac{${cells[e][star]}}{${rowT[e]}} \\approx ${p}\\%`)}. The denominator is the row total.`,
       steps: ["Find the row for that employee", "Read the cell and the row total", "Divide the cell by the row total and round"],
@@ -563,7 +580,7 @@ const QB = [
     const tot = cnt.reduce((a, b) => a + b, 0);
     return {
       passage: table(["Group", `Number of ${noun}`], gl.map((g, i) => [g, m(num(cnt[i]))]).concat([["Total", m(num(tot))]])),
-      stem: `The table summarizes the number of ${noun} in each of four groups. The number of ${noun} in group ${gBig} is ${m("p\\%")} of the number of ${noun} in group ${gBase}. What is the value of ${m("p")}?`,
+      stem: `The table lists how many ${noun} are in each of four groups. Group ${gBig} has ${m("p\\%")} as many ${noun} as group ${gBase}. What is ${m("p")}?`,
       accepted: [String(p)], value: p,
       expl: `${m(big)} is ${m("p\\%")} of ${m(base)}, so ${m(`${big} = \\frac{p}{100}(${base})`)}, which gives ${m(`${big} = ${rd(base / 100, 4)}p`)} and ${m(`p = ${p}`)}.`,
       steps: ["Write the relationship as an equation", "Divide both sides by the base / 100", "Check that p times the base divided by 100 returns the other count"],
@@ -589,7 +606,7 @@ const QB = [
     ].map(([v, w]) => [v, w]);
     return {
       passage: table(["Year", NOUN[0].charAt(0).toUpperCase() + NOUN[0].slice(1)], [[`${y0}`, m(num(v1))], [`${y0 + 1}`, m(num(v2))]]),
-      stem: `The manager received the table shown on the number of ${NOUN[0]}. The manager estimated that the percent increase from ${y0 + 1} to ${y0 + 2} would be double the percent increase from ${y0} to ${y0 + 1}. How many ${NOUN[1]} did the manager expect in ${y0 + 2}?`,
+      stem: `The table gives the number of ${NOUN[0]} in two years. A planner predicts that the percent growth from ${y0 + 1} to ${y0 + 2} will be twice the percent growth from ${y0} to ${y0 + 1}. Based on this prediction, how many ${NOUN[1]} are expected in ${y0 + 2}?`,
       ...nmcq(v3, wrongs, (v) => num(v)),
       expl: `From ${y0} to ${y0 + 1} the increase is ${m(`\\frac{${v2} - ${v1}}{${v1}} \\times 100 = ${p1}\\%`)}. Double that is ${2 * p1}%, so the expected value is ${m(`${v2}\\left(1 + \\frac{${2 * p1}}{100}\\right) = ${v3}`)}.`,
       steps: ["Find the first percent increase", "Double the percent, not the amount", "Apply the doubled percent to the second year's value"],
@@ -600,22 +617,25 @@ const QB = [
   id: "Q.pct.graph-decrease", skill: "Q.pct", fmt: "spr", diffs: ["H"],
   tags: ["percent-decrease", "line-graph", "figure"],
   gen(r) {
-    const pairs = [[10, 75], [20, 60], [25, 50], [20, 75], [40, 50], [15, 40], [30, 40], [12, 25], [45, 40], [60, 25], [8, 75], [16, 50]];
+    // every plotted value is a multiple of 5 and sits on a gridline (grid every 5; labels every 10 on tall axes)
+    const pairs = [[10, 75], [20, 60], [25, 50], [20, 75], [40, 50], [15, 40], [30, 40], [15, 25], [45, 40], [60, 25], [5, 75], [35, 50],
+      [30, 25], [35, 30], [45, 25], [10, 80], [15, 70], [20, 50], [40, 20], [25, 75]];
     const [v2, p] = r.pick(pairs);
     const v1 = (v2 * 100) / (100 - p);
-    if (!Number.isInteger(v1)) return this.gen(r);
+    if (!Number.isInteger(v1) || v1 % 5) return this.gen(r);
     const y0 = r.int(2001, 2012), n = 6;
     const vals = [];
-    for (let i = 0; i < n; i++) vals.push(Math.max(2, Math.round(v1 * (0.45 + 0.11 * i) + r.int(-3, 3))));
+    for (let i = 0; i < n; i++) vals.push(Math.max(5, 5 * Math.round((v1 * (0.45 + 0.11 * i)) / 5 + r.int(-1, 1))));
     const i1 = r.int(0, 1), i2 = i1 + r.int(1, 2);
     vals[i1] = v1; vals[i2] = v2;
-    const ymax = Math.ceil((Math.max(...vals) + 4) / 5) * 5;
+    const ymax = Math.ceil((Math.max(...vals) + 4) / 10) * 10;
+    if (ymax > 50 && (v1 % 10 || v2 % 10)) return this.gen(r);   // the two values to read sit on LABELED lines (labels every 10)
     return {
       passage: lineGraph({
         labels: Array.from({ length: n }, (_, i) => `${y0 + i}`), vals, ymax,
-        ystep: ymax > 60 ? 10 : 5, xlabel: "Year", ylabel: "Snowfall (inches)",
+        ystep: 5, labelStep: ymax > 50 ? 10 : 5, xlabel: "Year", ylabel: "Snowfall (inches)",
       }),
-      stem: `The line graph shows the total amount of snow, in inches, recorded each winter from ${y0} to ${y0 + n - 1}. If ${m("p")} is the percent decrease in the annual snowfall from ${y0 + i1} to ${y0 + i2}, what is the value of ${m("p")}?`,
+      stem: `The line graph gives a town's total winter snowfall, in inches, for the winters of ${y0} through ${y0 + n - 1}. The snowfall in ${y0 + i2} was ${m("p")} percent less than the snowfall in ${y0 + i1}. What is ${m("p")}?`,
       accepted: [String(p)], value: p,
       expl: `The graph shows ${m(v1)} inches in ${y0 + i1} and ${m(v2)} inches in ${y0 + i2}. Percent decrease ${m(`= \\frac{${v1} - ${v2}}{${v1}} \\times 100 = ${p}\\%`)}.`,
       steps: ["Read both values off the graph", "Subtract to get the decrease", "Divide by the original value and multiply by 100"],
@@ -667,14 +687,16 @@ const SC = [
     else if (kind === "adj-hyp") { sides[0] = String(c); sides[1] = "y"; ask = "QR"; }
     else if (kind === "op-adj") { sides[2] = String(c); sides[0] = "y"; ask = "PQ"; }
     else { sides[0] = String(c); sides[2] = "y"; ask = "PR"; }
-    const rule = kind.endsWith("op")
-      ? "the opposite leg over the hypotenuse is $\\sin Q$"
-      : kind === "hyp-adj" || kind === "adj-hyp" ? "the adjacent leg over the hypotenuse is $\\cos Q$" : "$\\tan Q = \\frac{PR}{PQ}$";
+    // kind = <given>-<asked>: the stem names the GIVEN side (first part), the question asks the other one
+    const [gv, ak] = kind.split("-"), NAME = { hyp: "QR", op: "PR", adj: "PQ" }, givenName = NAME[gv];
+    const pair = [gv, ak].sort().join("+");
+    const rule = pair === "hyp+op" ? "$\\sin Q = \\frac{PR}{QR}$ (opposite over hypotenuse)"
+      : pair === "adj+hyp" ? "$\\cos Q = \\frac{PQ}{QR}$ (adjacent over hypotenuse)" : "$\\tan Q = \\frac{PR}{PQ}$ (opposite over adjacent)";
     return {
       passage: triFig(rightTriPts(1, ratio), { sides, verts: ["P", "Q", "R"], angles: ["", `${a}°`, ""], right: 0 }),
-      stem: `In right triangle ${m("PQR")} shown, ${m("\\angle P")} is a right angle, the measure of ${m("\\angle Q")} is ${m(`${a}^\\circ`)}, and ${m(`${kind.includes("hyp") ? "QR" : kind.endsWith("op") ? "PR" : "PQ"} = ${c}`)}. Which expression represents the length of ${m("\\overline{" + ask + "}")}?`,
+      stem: `In right triangle ${m("PQR")} shown, ${m("\\angle P")} is a right angle, the measure of ${m("\\angle Q")} is ${m(`${a}^\\circ`)}, and ${m(`${givenName} = ${c}`)}. Which expression represents the length of ${m("\\overline{" + ask + "}")}?`,
       ...tmcq(`$${right}$`, wrong.map(([t, w]) => [`$${t}$`, w])),
-      expl: `Relative to ${m("\\angle Q")}, ${m("PR")} is the opposite leg and ${m("PQ")} is the adjacent leg, while ${m("QR")} is the hypotenuse. Since ${rule}, the required side is ${m(right)}.`,
+      expl: `Relative to ${m("\\angle Q")}, ${m("PR")} is the opposite leg and ${m("PQ")} is the adjacent leg, while ${m("QR")} is the hypotenuse. Since ${rule}, ${m(`${NAME[ak]} = ${right}`)}.`,
       steps: ["Label the legs opposite and adjacent to angle Q", "Choose sine, cosine or tangent for the two sides involved", "Solve the ratio for the unknown side"],
     };
   },
@@ -683,9 +705,9 @@ const SC = [
   id: "S.trig.multi-altitude", skill: "S.trig", fmt: "mcq", diffs: ["H"],
   tags: ["triangle-area", "altitude", "sine", "figure"],
   gen(r) {
-    const p = r.pick([24, 26, 28, 30, 36, 40, 42, 48]);
-    const q = r.pick([15, 17, 19, 21, 23, 25, 27]);
-    const theta = r.pick([30, 45, 60]);
+    const p = r.pick([22, 28, 32, 34, 38, 44, 46]);
+    const q = r.pick([13, 15, 17, 21, 23, 29, 31]);
+    const theta = r.pick([24, 32, 38, 41, 52, 57, 63, 67]);   // not 30/45/60: a special-angle sine would be left unevaluated
     const half = (p * q) / 2;
     if (!Number.isInteger(half)) return this.gen(r);
     const right = `${half}\\sin ${theta}^\\circ`;
@@ -710,7 +732,7 @@ const SC = [
     f += text([Q[2][0], Q[2][1] - 16], "Z", "middle", `font-style="italic"`);
     return {
       passage: fig(f),
-      stem: `In triangle ${m("XYZ")} shown, a line segment is drawn from vertex ${m("Z")} perpendicular to ${m("\\overline{XY}")}. The measure of ${m("\\angle X")} is ${m(`${theta}^\\circ`)}, ${m("XY = " + p)}, and ${m("XZ = " + q)}. What is the area, in square units, of triangle ${m("XYZ")}?`,
+      stem: `Triangle ${m("XYZ")} is shown with a dashed altitude from ${m("Z")} to side ${m("\\overline{XY}")}. Side ${m("XY")} has length ${m(p)}, side ${m("XZ")} has length ${m(q)}, and angle ${m("X")} measures ${m(`${theta}^\\circ`)}. Which expression gives the area of triangle ${m("XYZ")}, in square units?`,
       ...tmcq(`$${right}$`, wrong.map(([t, w]) => [`$${t}$`, w])),
       expl: `The area using the two sides that meet at ${m("\\angle X")} is ${m(`\\frac{1}{2}(${p})(${q})\\sin ${theta}^\\circ = ${half}\\sin ${theta}^\\circ`)}.`,
       steps: ["Use area = (1/2)ab sin C with the included angle", "Multiply the two given sides and halve", "Keep the sine factor exact"],
@@ -721,8 +743,8 @@ const SC = [
   id: "S.trig.rect-diag", skill: "S.trig", fmt: "spr", diffs: ["H"],
   tags: ["rectangle", "diagonal", "pythagorean-theorem", "figure"],
   gen(r) {
-    const TRI = [[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25], [20, 21, 29], [9, 40, 41]];
-    const [a, b, c] = r.pick(TRI), k = r.int(1, 3);
+    const TRI = [[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25], [20, 21, 29], [9, 40, 41], [12, 35, 37], [11, 60, 61], [28, 45, 53], [33, 56, 65]];
+    const [a, b, c] = r.pick(TRI), k = a === 3 ? r.int(2, 9) : r.int(1, 3);   // a bare 3-4-5 is too easy for H
     const A = a * k, B = b * k, D = c * k;
     const askB = r.next() < 0.5;
     const given = askB ? A : B, ans = askB ? B : A;
@@ -736,7 +758,7 @@ const SC = [
       passage: fig(f),
       stem: `The figure shows a rectangle with a diagonal of length ${m(D)} centimeters. One side of the rectangle has length ${m(given)} centimeters, and the adjacent side is labeled ${m("y")}. What is the value of ${m("y")}?`,
       accepted: [String(ans)], value: ans,
-      expl: `The diagonal splits the rectangle into right triangles, so ${m(`${D}^2 = ${A}^2 + ${B}^2`)}. With ${m(`${given}^2 + y^2 = ${D}^2`)}, ${m(`y = \\sqrt{${D * D} - ${given * given}} = ${ans}`)}.`,
+      expl: `The diagonal splits the rectangle into two right triangles with legs ${m(given)} and ${m("y")} and hypotenuse ${m(D)}. So ${m(`${given}^2 + y^2 = ${D}^2`)} and ${m(`y = \\sqrt{${D * D} - ${given * given}} = \\sqrt{${D * D - given * given}} = ${ans}`)}.`,
       steps: ["Recognize a right triangle formed by two sides and the diagonal", "Apply the Pythagorean theorem", "Subtract the known square and take the square root"],
     };
   },
@@ -744,8 +766,9 @@ const SC = [
 {
   id: "S.trig.special-spr", skill: "S.trig", fmt: "spr", diffs: ["M", "H"],
   tags: ["special-right-triangles", "radicals", "figure"],
-  gen(r) {
-    const kind = r.pick(["30-hyp", "45-hyp", "30-long", "perimeter"]);
+  gen(r, d) {
+    // M: one ratio step from a labeled figure; H: the long-leg division or the perimeter (coefficient matching) forms
+    const kind = d === "H" ? r.pick(["30-long", "perimeter", "perimeter", "45-perimeter"]) : r.pick(["30-hyp", "45-hyp"]);
     if (kind === "30-hyp") {
       const x = r.int(2, 40);
       return {
@@ -759,7 +782,8 @@ const SC = [
     if (kind === "45-hyp") {
       const L = r.int(2, 40);
       return {
-        passage: triFig(rightTriPts(1, 1), { sides: ["y", `${L}\\sqrt{2}`, String(L)], angles: ["", "45°", "45°"], right: 0 }),
+        // the other leg is NOT labeled: it equals y, so labeling it would print the answer in the figure
+        passage: triFig(rightTriPts(1, 1), { sides: ["y", `${L}\u221a2`, ""], angles: ["", "45°", "45°"], right: 0 }),
         stem: `In the right triangle shown, the hypotenuse has a length of ${m(`${L}\\sqrt{2}`)}. What is the value of ${m("y")}?`,
         accepted: [String(L)], value: L,
         expl: `An isosceles right triangle has legs ${m("x")} and hypotenuse ${m("x\\sqrt{2}")}. Here ${m(`x\\sqrt{2} = ${L}\\sqrt{2}`)}, so ${m(`y = ${L}`)}.`,
@@ -769,18 +793,27 @@ const SC = [
     if (kind === "30-long") {
       const x = r.int(2, 40);
       return {
-        passage: triFig(rightTriPts(Math.sqrt(3), 1), { sides: [`${x}\\sqrt{3}`, "", "y"], angles: ["", "30°", "60°"], right: 0 }),
+        passage: triFig(rightTriPts(Math.sqrt(3), 1), { sides: [`${x}\u221a3`, "", "y"], angles: ["", "30°", "60°"], right: 0 }),
         stem: `In the right triangle shown, the leg opposite the ${m("60^\\circ")} angle has a length of ${m(`${x}\\sqrt{3}`)}. What is the value of ${m("y")}?`,
         accepted: [String(x)], value: x,
         expl: `The long leg is the short leg times ${m("\\sqrt{3}")}, so ${m(`y = \\frac{${x}\\sqrt{3}}{\\sqrt{3}} = ${x}`)}.`,
         steps: ["Long leg = short leg x √3", "Divide the long leg by √3"],
       };
     }
-    const x = r.int(2, 30);
+    if (kind === "45-perimeter") {
+      const x = r.int(2, 30);
+      return {
+        stem: `An isosceles right triangle has a perimeter of ${m(`${2 * x} + ${x}\\sqrt{2}`)} inches. What is the length, in inches, of one leg of the triangle?`,
+        accepted: [String(x)], value: x,
+        expl: `The sides are ${m("x, x, x\\sqrt{2}")}, so the perimeter is ${m("2x + x\\sqrt{2}")}. Matching ${m(`2x + x\\sqrt{2} = ${2 * x} + ${x}\\sqrt{2}`)} gives ${m(`x = ${x}`)}.`,
+        steps: ["Write the sides as x, x, x√2", "Add them to form the perimeter", "Match the coefficients of 1 and √2"],
+      };
+    }
+    const x = r.int(2, 30), longest = r.next() < 0.4;
     return {
-      stem: `A triangle has angle measures of ${m("30^\\circ")}, ${m("60^\\circ")}, and ${m("90^\\circ")} and a perimeter of ${m(`${3 * x} + ${x}\\sqrt{3}`)} units. What is the length, in units, of the shortest side of the triangle?`,
-      accepted: [String(x)], value: x,
-      expl: `The sides are ${m("x, x\\sqrt{3}, 2x")}, so the perimeter is ${m("3x + x\\sqrt{3}")}. Matching ${m(`3x + x\\sqrt{3} = ${3 * x} + ${x}\\sqrt{3}`)} gives ${m(`x = ${x}`)}, and the shortest side is ${m(x)}.`,
+      stem: `A triangle has angle measures of ${m("30^\\circ")}, ${m("60^\\circ")}, and ${m("90^\\circ")} and a perimeter of ${m(`${3 * x} + ${x}\\sqrt{3}`)} units. What is the length, in units, of the ${longest ? "longest" : "shortest"} side of the triangle?`,
+      accepted: [String(longest ? 2 * x : x)], value: longest ? 2 * x : x,
+      expl: `The sides are ${m("x, x\\sqrt{3}, 2x")}, so the perimeter is ${m("3x + x\\sqrt{3}")}. Matching ${m(`3x + x\\sqrt{3} = ${3 * x} + ${x}\\sqrt{3}`)} gives ${m(`x = ${x}`)}, so the ${longest ? `longest side is ${m(`2x = ${2 * x}`)}` : `shortest side is ${m(x)}`}.`,
       steps: ["Write the sides as x, x√3, 2x", "Add them to form the perimeter", "Match the coefficients of 1 and √3"],
     };
   },
@@ -803,7 +836,7 @@ const SAV = [
     const wrongs = [
       [W * H, "forgot to subtract the missing corner"],
       [W * H + w * h, "added the corner instead of subtracting"],
-      [(W - w) * (H - h), "used only the inner rectangle"],
+      [(W - w) * (H - h), "found the area of only one rectangular piece of the region"],
       [2 * (W + H), "found a perimeter instead of an area"],
       [w * h, "gave only the area of the missing corner"],
       [A + w, "arithmetic slip"],
@@ -828,9 +861,11 @@ const SAV = [
     const ask = floor
       ? `How many square ${C.u} of flooring are needed to cover the ${C.noun}?`
       : `What is the area, in square ${C.u}, of the ${C.noun}?`;
+    // the part (closet, shed, ...) is the cut-out corner and NOT part of the region: say so, or "includes" reads both ways
+    const an = (s) => (/^[aeiou]/.test(s) ? "an " : "a ") + s, uS = C.u === "feet" ? "foot" : "meter";
     const stem = withFigure
-      ? `The figure shows the side lengths, in ${C.u}, of a ${C.noun} that includes a ${C.part}. ${perp} ${ask}`
-      : `A ${C.noun} is shaped like a ${W} ${C.u} by ${H} ${C.u} rectangle with a rectangular ${C.part} that is ${w} ${C.u} by ${h} ${C.u} cut out of one corner. ${perp} ${ask}`;
+      ? `The figure shows the side lengths, in ${C.u}, of an L-shaped ${C.noun}. The missing corner is ${an(C.part)}, which is not part of the ${C.noun}. ${perp} ${ask}`
+      : `${an(C.noun)[0].toUpperCase() + an(C.noun).slice(1)} is shaped like ${/^(8|11|18|8\d)$/.test(String(W)) ? "an" : "a"} ${W}-${uS} by ${H}-${uS} rectangle with ${/^(8|11|18|8\d)$/.test(String(w)) ? "an" : "a"} ${w}-${uS} by ${h}-${uS} corner taken out for ${an(C.part)}. The ${C.part} is not part of the ${C.noun}. ${perp} ${ask}`;
     return {
       passage: withFigure ? fig(body) : "",
       stem,

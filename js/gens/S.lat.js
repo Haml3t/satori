@@ -5,6 +5,7 @@
 //  H: transversal with algebraic angle measures and sums, polygon interior angles, similar triangles inside a triangle
 import { fr, ftex, fstr, m, distract, mcq } from "./lib.js";
 import { fit, seg, text, fig, triFig, lab, dot, angleLabel } from "./geo.js";
+import { S4_LAT } from "./gaps4-s.js";
 import LAT2 from "./S.lat2.js";   // coverage-gap templates: sufficiency I/II/III, dilation angles, bow-tie
 
 const D = (v) => m(`${v}^\\circ`);
@@ -49,8 +50,10 @@ export default [
     if (kind === "right") {
       const a = r.int(8, 81), b = 90 - a;
       const wrong = distract(b, [[180 - a, "forgot the right angle"], [90 + a, "added instead of subtracting"], [270 - a, "used 360 for the angle sum"], [a, "assumed the acute angles are equal"], [b + 10, "arithmetic slip"], [a / 2, "halved the given angle"], [Math.abs(a - 45) || null, "subtracted from 45"], [180 - 90 - b === a ? 180 - 2 * a : null, "subtracted the given angle twice from 180"], [360 - 90 - a, "used 360 for the angle sum"], [a + 45, "added 45"]].filter(([v]) => v > 0 && v < 360 && Number.isInteger(v)));
-      const pts = [[0, 0], [1, 0], [0, Math.tan((a * Math.PI) / 180)]];
-      return { passage: triFig(pts.map((p) => [p[0], Math.min(p[1], 2.2)]), { angles: ["", `${a}°`, "x°"], right: 0 }),
+      // draw with the angle clamped to 25-65 degrees (figure not to scale): at 8 degrees the triangle was a sliver and
+      // the x label sat on the right-angle vertex
+      const da = Math.min(Math.max(a, 25), 65), pts = [[0, 0], [1, 0], [0, Math.tan((da * Math.PI) / 180)]];
+      return { passage: triFig(pts, { angles: ["", `${a}°`, "x°"], right: 0 }),
         stem: `In the right triangle shown, what is the value of ${m("x")}?`,
         ...mcq(m(b), wrong.map(([v, w]) => [m(v), w])),
         expl: `The two acute angles of a right triangle sum to ${D(90)}: ${m(`x = 90 - ${a} = ${b}`)}.`,
@@ -104,29 +107,33 @@ export default [
         [360 - gv, "subtracted from 360"], [gv / 2, "halved the given angle"], [xv + 10, "arithmetic slip"], [xv === gv ? 360 - 2 * gv : 2 * gv, xv === gv ? "subtracted twice the angle from 360" : "doubled the given angle"], [90 + (gv % 90), "added 90 to the angle"], [180 - gv / 2, "halved before subtracting from 180"], [Math.abs(90 - gv), "subtracted the angle from 90"], [gv + 90 === xv ? null : gv + 90, "added 90 (assumed a right angle)"], [360 - xv, "found the reflex angle"], [xv === gv ? 180 + gv : gv, xv === gv ? "added 180" : "assumed the angles are congruent"]].filter(([v]) => v != null && v > 0 && v < 360 && Number.isInteger(v)));
       const names = r.pick([["ℓ", "m"], ["j", "k"], ["p", "q"]]);
       return { passage: parallelFig(a, { [given]: `${gv}°`, [ask]: "x°" }, names),
-        stem: `In the figure, line ${m(names[0] === "ℓ" ? "\\ell" : names[0])} is parallel to line ${m(names[1])}. What is the value of ${m("x")}?`,
+        stem: `In the figure, line ${m(names[0] === "ℓ" ? "\\ell" : names[0])} and line ${m(names[1])} are parallel. Find the value of ${m("x")}.`,
         ...mcq(m(xv), wrong.map(([v, w]) => [m(v), w])),
         expl: xv === gv ? `The angles are congruent (vertical / corresponding / alternate angles), so ${m(`x = ${gv}`)}.`
           : `The angles are supplementary (they form a linear pair, or match one that does), so ${m(`x = 180 - ${gv} = ${xv}`)}.`,
         steps: ["Decide whether the angles are both acute/both obtuse (congruent) or one of each (supplementary)", xv === gv ? "Set them equal" : "Subtract from 180"], value: xv };
     }
-    // H: one angle (px - q)°, sum of four obtuse (or acute) angles is k
-    const acute = r.int(35, 80), obt = 180 - acute, isObt = r.next() < 0.5, ang = isObt ? obt : acute;
-    const p = r.pick([3, 4, 5, 6, 7]), x = r.int(30, 70), q = p * x - ang;
-    if (q <= 0) {
-      const k = 4 * ang; // fallback: simple statement
-      const wrong = distract(k, [[4 * (180 - ang), "used the supplementary angles"], [720, "summed all eight angles"], [2 * ang, "counted only two angles"], [360, "assumed the four angles sum to 360"], [ang, "found one angle, not the sum"], [8 * ang, "multiplied by all eight angles"]]);
-      return { stem: `A line intersects two parallel lines, forming four acute angles and four obtuse angles. One of the ${isObt ? "obtuse" : "acute"} angles measures ${D(ang)}. What is the sum of the measures of the four ${isObt ? "obtuse" : "acute"} angles?`,
-        ...mcq(D(k), wrong.map(([v, w]) => [D(v), w])), expl: `All four ${isObt ? "obtuse" : "acute"} angles are congruent: ${m(`4(${ang}) = ${k}`)}.`,
-        steps: ["All acute angles are congruent; all obtuse angles are congruent", "Multiply by 4"], value: k };
-    }
-    const askObt = r.next() < 0.5, k = 4 * (askObt ? obt : acute);
-    const wrong = distract(k, [[4 * (askObt ? acute : obt), `summed the ${askObt ? "acute" : "obtuse"} angles instead`], [askObt === isObt ? 4 * (180 - ang) : 4 * ang, "mixed up which angles are congruent"],
-      [720, "summed all eight angles"], [4 * x, "used x instead of the angle measure"], [askObt ? obt : acute, "found one angle, not the sum"], [360, "assumed the four angles sum to 360"]]);
-    return { stem: `A line intersects two parallel lines, forming four acute angles and four obtuse angles. The measure of one of the ${isObt ? "obtuse" : "acute"} angles is ${m(`(${p}x - ${q})^\\circ`)}, where ${m(`x = ${x}`)}. What is the sum of the measures of the four ${askObt ? "obtuse" : "acute"} angles?`,
-      ...mcq(D(k), wrong.map(([v, w]) => [D(v), w])),
-      expl: `The given angle is ${m(`${p}(${x}) - ${q} = ${ang}`)} degrees. ${askObt === isObt ? "" : `The ${askObt ? "obtuse" : "acute"} angles measure ${m(`180 - ${ang} = ${askObt ? obt : acute}`)} degrees. `}All four are congruent: ${m(`4(${askObt ? obt : acute}) = ${k}`)}.`,
-      steps: ["Evaluate the given angle", "Acute and obtuse angles are supplementary", "All four angles of one type are congruent, so multiply by 4"], value: k };
+    // H: one angle is (px + q)° with x UNKNOWN; the sum of four angles of one kind is an expression in x
+    const isObt = r.next() < 0.5, askObt = r.next() < 0.5, p = r.pick([2, 3, 4, 5, 6, 7]), q = r.nonzero(-40, 40);
+    const ex = (a, b) => `${a === 1 ? "" : a === -1 ? "-" : a}x ${b < 0 ? "-" : "+"} ${Math.abs(b)}`;   // ax + b
+    const same = askObt === isObt;
+    // same kind: 4(px + q) = 4px + 4q ; other kind: 4(180 - px - q) = -4px + 720 - 4q
+    const right = same ? ex(4 * p, 4 * q) : ex(-4 * p, 720 - 4 * q);
+    const wrong = distract(right, [
+      [same ? ex(-4 * p, 720 - 4 * q) : ex(4 * p, 4 * q), "mixed up which angles are congruent to the given one"],
+      [same ? ex(p, q) : ex(-p, 180 - q), "found one angle, not the sum of four"],
+      [same ? ex(8 * p, 8 * q) : ex(-8 * p, 1440 - 8 * q), "counted all eight angles"],
+      [same ? ex(4 * p, q) : ex(-4 * p, 720 - q), "multiplied only the x-term by 4"],
+      [same ? ex(4 * p, -4 * q) : ex(-4 * p, 720 + 4 * q), "sign error on the constant"],
+      [same ? ex(-4 * p, 360 - 4 * q) : ex(-4 * p, 360 - 4 * q), "used 90° instead of 180° for the supplement"],
+      [same ? ex(2 * p, 2 * q) : ex(-2 * p, 360 - 2 * q), "counted only two of the four angles"],
+    ], (z) => z);
+    const kindW = (o) => (o ? "obtuse" : "acute");
+    return { stem: `Two parallel lines are cut by a transversal that is not perpendicular to them, so four of the eight angles formed are acute and four are obtuse. One of the ${kindW(isObt)} angles measures ${m(`(${ex(p, q)})^\\circ`)}. Which expression represents the sum, in degrees, of the measures of the four ${kindW(askObt)} angles?`,
+      ...mcq(m(right), wrong.map(([v, w]) => [m(v), w])),
+      expl: same ? `All four ${kindW(askObt)} angles are congruent to the given one, so the sum is ${m(`4(${ex(p, q)}) = ${right}`)}.`
+        : `Each ${kindW(askObt)} angle is supplementary to the given ${kindW(isObt)} angle: ${m(`180 - (${ex(p, q)}) = ${ex(-p, 180 - q)}`)}. All four are congruent, so the sum is ${m(`4(${ex(-p, 180 - q)}) = ${right}`)}.`,
+      steps: ["Acute and obtuse angles here are supplementary", "All four angles of one kind are congruent", "Multiply the expression for one angle by 4"], value: m(right) };
   },
 },
 {
@@ -190,9 +197,10 @@ export default [
     if (d === "M") {
       // two triangles sharing a vertex Q with vertical angles at Q (bowtie)
       const a = r.int(30, 80), b = r.int(30, 130 - a), qv = 180 - a - b, c = r.int(30, 140 - qv), x = 180 - qv - c;
-      const pts = [[0, 1], [0, -0.1], [1, 0.45], [2, 1.1], [2, -0.1]];
-      const Q = fit([[0, 1], [0, 0], [1, 0.5], [2, 1], [2, 0]]);
-      void pts;
+      // drawn from the actual angles (law of sines) so AB and CD look parallel only when they are: a fixed symmetric
+      // drawing made AB || CD look true, and a student who trusted it used alternate angles and got x = a
+      const rad = Math.PI / 180, dir = (deg, L) => [L * Math.cos(deg * rad), L * Math.sin(deg * rad)], sc = 0.75 + 0.5 * r.next();
+      const Q = fit([dir(180 - qv / 2, Math.sin(b * rad)), dir(180 + qv / 2, Math.sin(a * rad)), [0, 0], dir(qv / 2, sc * Math.sin(x * rad)), dir(-qv / 2, sc * Math.sin(c * rad))]);
       const body = seg(Q[0], Q[1]) + seg(Q[0], Q[4]) + seg(Q[1], Q[3]) + seg(Q[3], Q[4]) +
         angleLabel(Q[0], Q[1], Q[2], `${a}°`, 30) + angleLabel(Q[1], Q[0], Q[2], `${b}°`, 30) +
         angleLabel(Q[3], Q[4], Q[2], `${c}°`, 30) + angleLabel(Q[4], Q[3], Q[2], lab("x°"), 30) +
@@ -216,7 +224,7 @@ export default [
       const bt = b > 0 ? `+ ${b}` : `- ${-b}`;
       return { stem: `Two parallel lines are intersected by a transversal. ${supp ? "Two same-side interior angles" : "Two alternate interior angles"} formed by these lines have measures ${m("x^\\circ")} and ${m("y^\\circ")}, where ${m(`y = ${a}x ${bt}`)}. What is the value of ${m("x")}?`,
         accepted: [String(x)], value: x,
-        expl: supp ? `Same-side interior angles are supplementary: ${m(`x + ${a}x ${bt} = 180`)}, so ${m(`${a + 1}x = ${180 - b}`)} and ${m(`x = ${x}`)}.` : `Alternate interior angles are equal: ${m(`x = ${a}x ${bt}`)}, so ${m(`${a - 1}x = ${-b}`)} and ${m(`x = ${x}`)}.`,
+        expl: supp ? `Same-side interior angles are supplementary: ${m(`x + ${a}x ${bt} = 180`)}, so ${m(`${a + 1}x = ${180 - b}`)} and ${m(`x = ${x}`)}.` : `Alternate interior angles are equal: ${m(`x = ${a}x ${bt}`)}, so ${a - 1 === 1 ? m(`x = ${-b}`) + "." : `${m(`${a - 1}x = ${-b}`)} and ${m(`x = ${x}`)}.`}`,
         steps: [supp ? "Same-side interior angles add to 180°" : "Alternate interior angles are congruent", "Substitute y = " + `${a}x ${bt}`, "Solve for x"] };
     }
     if (kind === "iso-ext") {
@@ -230,7 +238,7 @@ export default [
     if (kind === "tri-alg") {
       // angles x, (a x + b), (c x - e); answer the largest angle
       const x = r.int(15, 40), a = r.int(2, 3), c = r.int(1, 2), b = r.int(-15, 25), A2 = a * x + b, A3 = 180 - x - A2, e = c * x - A3;
-      if (A2 <= 0 || A3 <= 0 || e <= 0 || b === 0 || A2 === A3 || A2 === x || A3 === x) return this.gen(r, d);
+      if (A2 < 15 || A3 < 15 || e <= 0 || b === 0 || A2 === A3 || A2 === x || A3 === x) return this.gen(r, d);   // no 4-degree slivers
       const big = Math.max(x, A2, A3), bt = b > 0 ? `+ ${b}` : `- ${-b}`, cx = c === 1 ? "x" : `${c}x`;
       return { stem: `The measures of the interior angles of a triangle are ${m("x^\\circ")}, ${m(`(${a}x ${bt})^\\circ`)}, and ${m(`(${cx} - ${e})^\\circ`)}. What is the measure, in degrees, of the largest angle of the triangle?`,
         accepted: [String(big)], value: big,
@@ -247,5 +255,6 @@ export default [
   },
 },
 ...LAT2,
+...S4_LAT,
 ];
 void fstr; void dot;

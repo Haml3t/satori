@@ -7,7 +7,9 @@
 // Scenarios are assembled from independent parts so many combinations are distinct.
 import { m, num } from "./lib.js";
 import { tmcq } from "./Q.svg.js";
+import { romanMcq, romanList } from "./roman.js";
 
+import { Q4_STAT } from "./gaps4-q.js";
 // population frames: [narrow population (sampled), broader wrong populations..., sample unit]
 const FRAMES = [
   { pop: "all ninth-grade students at Lincoln High School", sub: "ninth-grade students", tr: [0, 3], wider: ["all students at Lincoln High School", "all ninth-grade students in the state", "all high school students in the country"], unit: "students" },
@@ -20,7 +22,7 @@ const FRAMES = [
 const TREAT = [
   { t: "a new study app", alt: "their usual study method", y: "quiz scores", fx: "using the new study app increases quiz scores" },
   { t: "a 10-minute stretching routine before work", alt: "no stretching routine", y: "reported back pain", fx: "the stretching routine reduces back pain" },
-  { t: "a new fertilizer", alt: "the standard fertilizer", y: "growth over one year", fx: "the new fertilizer increases growth" },
+  { t: "a new fertilizer", alt: "the standard fertilizer", y: "growth in height", fx: "the new fertilizer increases growth" },
   { t: "a daily breathing exercise", alt: "no breathing exercise", y: "a measured stress level", fx: "the breathing exercise lowers stress levels" },
   { t: "a new watering schedule", alt: "the usual watering schedule", y: "growth in trunk diameter", fx: "the new watering schedule increases growth" },
   { t: "a slow-practice method", alt: "their usual practice method", y: "accuracy in a recital", fx: "the slow-practice method improves accuracy" },
@@ -51,20 +53,34 @@ export default [
         steps: ["Who was sampled vs. who the conclusion is about", "Is that group likely to answer differently?"] };
     }
     if (d === "M") {
-      return { stem: `A researcher selected ${n} ${F.unit} at random from ${F.pop} and asked them how many hours they spend outdoors each week. What is the largest population to which the results of the survey can be generalized?`.replace(/ and asked them how many hours they spend outdoors each week/, F.unit === "trees" ? " and measured each tree's height" : " and asked them how many hours they spend outdoors each week"),
-        ...tmcq(F.pop[0].toUpperCase() + F.pop.slice(1), [[w[0][0].toUpperCase() + w[0].slice(1), "generalized beyond the population sampled"], [w[1][0].toUpperCase() + w[1].slice(1), "generalized beyond the population sampled"], [`Only the ${n} ${F.unit} in the sample`, "did not realize random sampling allows generalizing to the population it was drawn from"], [w[2][0].toUpperCase() + w[2].slice(1), "generalized beyond the population sampled"], [`No population, because the sample is not large enough`, "thought a sample this size cannot be generalized"]]),
-        expl: `The sample was drawn at random from ${F.pop}, so the results generalize to that population, and no further.`, steps: ["Find the population the random sample came from", "Results generalize to that population only"] };
+      // what was measured varies with the frame; about 1 in 3 items use a NON-random sample (volunteers or an
+      // easy-to-reach group), whose results describe only those measured, so the key is not always F.pop
+      const Cap = (t) => t[0].toUpperCase() + t.slice(1), trees = F.unit === "trees";
+      const meas = trees ? r.pick(["measured the height of each tree", "measured the width of each tree's trunk", "counted the acorns on each tree"])
+        : r.pick(["asked each one how many hours they spend outdoors each week", "asked each one how many books they read last year", "asked each one how many minutes they commute each day", "asked each one how many days a week they exercise"]);
+      const random = r.next() < 0.65;
+      const lead = r.pick(["A researcher", "A team of researchers", "A student researcher"]);
+      const pick = random ? `selected ${n} ${F.unit} at random from ${F.pop}`
+        : trees ? `chose the ${n} three-year-old oak trees closest to a hiking trail in Pine Ridge Forest` : `invited ${F.pop} to volunteer, took the first ${n} ${F.unit} who replied,`;
+      const q = r.pick(["To which group do the results apply most broadly?", "Which of the following is the broadest group the results can be generalized to?"]);
+      const right = random ? Cap(F.pop) : `Only the ${n} ${F.unit} in the sample`;
+      const wrongs = [[Cap(w[0]), "generalized beyond the population sampled"], [Cap(w[1]), "generalized beyond the population sampled"], [Cap(w[2]), "generalized beyond the population sampled"],
+        random ? [`Only the ${n} ${F.unit} in the sample`, "did not realize random sampling allows generalizing to the population it was drawn from"] : [Cap(F.pop), "generalized from a sample that was not chosen at random"],
+        [`No population, because the sample is not large enough`, "thought a sample this size cannot be generalized"]];
+      return { stem: `${lead} ${pick} and ${meas}. ${q}`, ...tmcq(right, wrongs),
+        expl: random ? `The sample was drawn at random from ${F.pop}, so the results generalize to that population, and no further.`
+          : `The ${F.unit} were not chosen at random (${trees ? "they were the easiest to reach" : "they chose to take part"}), so the results describe only the ${n} ${F.unit} in the sample.`,
+        steps: ["Was the sample chosen at random? From which population?", "Random sample: generalize to that population only; otherwise only to the sample"] };
     }
-    // H: results tabulated for a subset of the random sample; or random assignment w/ random selection
     if (r.next() < 0.5) {
       const k = n - r.int(1, 3) * 5;
-      return { stem: `A researcher selected ${n} ${F.unit} at random from ${F.pop} to study the relationship between two variables. The researcher's table shows the data only for the ${k} ${F.unit} in the sample who met a minimum participation requirement. What is the largest population to which the results of the study can be generalized?`.replace(" who met", F.unit === "trees" ? " that met" : " who met"),
+      return { stem: `A researcher selected ${n} ${F.unit} at random from ${F.pop} to study the relationship between two variables. The researcher's table shows the data only for the ${k} ${F.unit} in the sample who met a minimum participation requirement. To which group can the results of the study be generalized most broadly?`.replace(" who met", F.unit === "trees" ? " that met" : " who met"),
         ...tmcq(F.pop[0].toUpperCase() + F.pop.slice(1), [[`The ${k} ${F.unit} shown in the table`, "thought the table limits the population"], [`The ${n} ${F.unit} in the sample`, "did not generalize from a random sample"], [w[0][0].toUpperCase() + w[0].slice(1), "generalized beyond the population sampled"], [w[1][0].toUpperCase() + w[1].slice(1), "generalized beyond the population sampled"], [`${F.pop[0].toUpperCase() + F.pop.slice(1)} that met the participation requirement`, "limited the population by the table's filter"]]),
         expl: `The random sample came from ${F.pop}. Showing only part of the sample in a table does not change the population the sample represents.`,
         steps: ["Identify where the random sample came from", "Ignore how the data are displayed: generalize to the sampled population"] };
     }
     const T = treatFor(r, F);
-    return { stem: `A scientist selected ${n} ${F.unit} at random from ${F.pop} and randomly assigned half to receive ${T.t} and half to receive ${T.alt}. The scientist then compared ${T.y} for the two groups. Based on the design of the study, what is the largest group to which the results can be applied?`,
+    return { stem: `A scientist selected ${n} ${F.unit} at random from ${F.pop} and randomly assigned half to receive ${T.t} and half to receive ${T.alt}. The scientist then compared ${T.y} for the two groups. Given how the study was designed, what is the broadest group that its results describe?`,
       ...tmcq(F.pop[0].toUpperCase() + F.pop.slice(1), [[`Only the ${n} ${F.unit} in the study`, "thought random assignment limits generalization to the sample"], [w[0][0].toUpperCase() + w[0].slice(1), "generalized beyond the population sampled"], [w[1][0].toUpperCase() + w[1].slice(1), "generalized beyond the population sampled"], [w[2][0].toUpperCase() + w[2].slice(1), "generalized beyond the population sampled"], [`Only the ${n / 2} ${F.unit} that received ${T.t}`, "thought only the treated group counts"]]),
       expl: `Random selection from ${F.pop} lets results apply to that population; random assignment supports a cause-and-effect conclusion within it.`, steps: ["Random selection: which population?", "Random assignment: causal claims"] };
   },
@@ -104,7 +120,7 @@ export default [
       `There was no random sampling and no random assignment (groups were not formed by chance), so neither a causal claim nor generalization beyond the participants is supported.`][cls];
     const stemQ = `Which of the following conclusions is best supported by the study?`;
     const rightTxt = opts[cls];
-    return { stem: `A researcher ${selTxt}. ${asgTxt} After 8 weeks, the researcher compared ${T.y} for the two groups and found that the group that received ${T.t.replace(/^an? /, "the ")} had better results on average. ${stemQ}`,
+    return { stem: `A researcher ${selTxt}. ${asgTxt} After 8 weeks, the researcher compared ${T.y} for the two groups and found that the group ${asg || F.unit === "trees" ? "that received" : "that used"} ${T.t.replace(/^an? /, "the ")} had better results on average. ${stemQ}`,
       ...tmcq(rightTxt, [...[0, 1, 2, 3].filter((k) => k !== cls).map((k) => [opts[k], why[k]]), ...extra]),
       expl: reason, steps: ["Was the sample randomly selected? (generalize)", "Were treatments randomly assigned? (cause and effect)"] };
   },
@@ -122,23 +138,45 @@ export default [
         { pre: "people who said they liked a certain novel", act: "were shown a movie based on the novel", res: "said they disliked the movie", right: "Most people who like this novel will dislike the movie based on it.", w: ["Most people who see movies based on novels dislike them.", "Most people who dislike the novel will like the movie.", "Most people will dislike every movie based on a novel.", "Most people who have not read the novel will dislike the movie.", "Every person who likes this novel will dislike the movie based on it."] },
         { pre: "customers who had bought a certain brand of running shoe", act: "were given the brand's new running shoe to try", res: "said they preferred the new shoe", right: "Most customers who bought this brand's earlier shoe will prefer the new shoe.", w: ["Most runners prefer new shoes to old ones.", "Most people who have never bought this brand will prefer the new shoe.", "Most customers of every shoe brand prefer new models.", "Most people who buy any running shoe will prefer this brand's new shoe.", "Every customer who bought this brand's earlier shoe will prefer the new shoe."] },
       ]);
-      return { stem: `A researcher selected ${n / 2} people at random from a group of ${S.pre}. They ${S.act}, and ${p}% ${S.res}. Which of the following inferences can appropriately be drawn from this result?`,
+      return { stem: `From a list of ${S.pre}, ${n / 2} were chosen at random. They ${S.act}, and ${p}% ${S.res}. Which conclusion is supported by this result?`,
         ...tmcq(S.right, [[S.w[0], "generalized to a population that was not sampled"], [S.w[1], "generalized to the opposite group"], [S.w[2], "over-generalized to everything"], ...S.w.slice(3).map((t) => [t, "generalized to a population that was not sampled"])]),
         expl: `The sample was drawn at random from ${S.pre}, so the result applies to that group only.`, steps: ["Identify the group sampled", "Restrict the conclusion to that group"] };
     }
     if (d === "M") {
-      return { stem: `A polling agency surveyed ${num(n)} ${Q[0]} selected at random and asked whether they ${Q[1].replace(/^are /, "were ")}. All responded, and ${p}% said yes. Based on this information, which of the following statements must be true?<br>I. Of all ${Q[2]}, exactly ${p}% ${Q[1]}.<br>II. If another random sample of ${num(n)} ${Q[2]} were surveyed, exactly ${p}% would say yes.<br>III. Of the ${num(n)} ${Q[2]} surveyed, ${p}% said yes.`,
-        ...tmcq("III only", [["None of them", "did not notice III just restates the sample result"], ["I only", "treated a sample percent as the exact population percent"], ["II only", "expected every sample to give the same result"],
-          ["I and III", "treated the sample percent as the exact population percent"], ["II and III", "expected another random sample to match exactly"], ["I, II, and III", "ignored sampling variability"], ["I and II", "ignored sampling variability and missed the sample fact"]]),
-        expl: `III only restates what happened in the sample, so it must be true. The sample gives an ESTIMATE: the true population percent may differ (I), and another random sample would likely give a somewhat different percent (II).`,
-        steps: ["Sample results estimate, not guarantee", "Different random samples vary"] };
+      // three statements drawn from a pool of certain facts about the SAMPLE (true) and claims about the
+      // population / other samples that a sample can't guarantee (false), so the key varies from item to item
+      const yes = (p * n) / 100;
+      const T = [
+        [`Of the ${num(n)} ${Q[2]} surveyed, ${p}% said yes.`, "left out a statement that only restates the sample result"],
+        [`Of the ${num(n)} ${Q[2]} surveyed, ${100 - p}% did not say yes.`, "left out the complement of the sample result (everyone responded)"],
+        [`More than half of the ${Q[2]} surveyed said yes.`, "left out a fact about the sample itself"],
+        [`Exactly ${num(yes)} of the ${Q[2]} surveyed said yes.`, "did not convert the sample percent to a count"],
+      ];
+      const F = [
+        [`Of all ${Q[2]}, exactly ${p}% ${Q[1]}.`, "treated a sample percent as the exact population percent"],
+        [`If another random sample of ${num(n)} ${Q[2]} were surveyed, exactly ${p}% would say yes.`, "expected every random sample to give the same result"],
+        [`More than ${p}% of all ${Q[2]} ${Q[1]}.`, "treated an estimate as a guaranteed bound"],
+        [`Fewer than ${p}% of all ${Q[2]} ${Q[1]}.`, "treated an estimate as a guaranteed bound"],
+        [`Exactly ${p} of the ${Q[2]} surveyed said yes.`, "read the percent as a count"],
+        [`Every ${Q[2].replace(/s of /, " of ").replace(/^residents/, "resident").replace(/^adults/, "adult").replace(/^students/, "student").replace(/^employees/, "employee")} ${Q[1].replace(/^are /, "is ")}.`, "generalized a majority to everyone"],
+      ];
+      const nT = r.pick([0, 1, 1, 2, 2, 3]);
+      const picks = r.shuffle([...r.sample(T, nT).map((s) => [s, true]), ...r.sample(F, 3 - nT).map((s) => [s, false])]);
+      const truth = picks.map(([, t]) => t);
+      const why = picks.map(([[, w], t]) => (t ? ["", w] : [w, ""]));
+      return { stem: `A polling agency chose ${num(n)} ${Q[0]} at random and asked each whether they ${Q[1].replace(/^are /, "were ")}. Everyone answered, and ${p}% said yes. Which of the following statements must be true?${romanList(picks.map(([[s]]) => s))}`,
+        ...romanMcq(truth, why),
+        expl: `Facts about the ${num(n)} people surveyed are certain (${p}% of ${num(n)} is ${num(yes)}). The sample only ESTIMATES the percent for all ${Q[2]}: the true percent may be higher or lower, and another random sample would likely give a somewhat different percent.`,
+        steps: ["Separate statements about the sample from statements about the population", "Sample results estimate, not guarantee", "Different random samples vary"] };
     }
     // H: voluntary response poll or convenience sample of families
     if (r.next() < 0.5) {
       const [host, aud] = r.pick([["a radio talk show", "listeners"], ["a TV news program", "viewers"], ["a popular podcast", "listeners"], ["a late-night TV show", "viewers"]]);
-      return { stem: `Near the end of ${host}, the host invited ${aud} to answer an online poll asking, "Do you support the proposed state law discussed today?" Of those who answered, ${p}% said "No." Which of the following best explains why the results are unlikely to represent the opinions of all residents of the state?`,
+      const [topic, where] = r.pick([["the proposed state law discussed today", "the state's residents"], ["the city's plan to build a new stadium", "the city's residents"], ["a later start time for the county's high schools", "the county's residents"], ["the state's proposed tax on sugary drinks", "the state's residents"]]);
+      const side = r.pick(["No", "Yes"]);
+      return { stem: `${r.next() < 0.5 ? `Near the end of ${host}` : `During ${host}`}, the host invited ${aud} to answer an online poll asking, "Do you support ${topic}?" Of those who answered, ${p}% said "${side}." Why should these poll results NOT be taken as the view of ${where} in general?`,
         ...tmcq(`The people who responded chose to participate and were not selected at random.`, [[`The percents of "Yes" and "No" answers do not add up to 100%.`, "focused on a detail unrelated to sampling"], [`The poll did not get exactly 50% "Yes" answers.`, "thought a fair poll should be evenly split"], [`The poll was given near the end of the show.`, "focused on timing instead of how people were selected"], [`Too few people answered the poll.`, "blamed size instead of self-selection"], [`The question was asked online instead of by phone.`, "blamed the survey medium instead of self-selection"], [`More than half of the people who answered said "No."`, "thought a lopsided result proves bias"]]),
-        expl: "This is a voluntary response sample: people with strong opinions are more likely to respond, and only the show's audience could take part. It is not a random sample of the state.",
+        expl: "This is a voluntary response sample: people with strong opinions are more likely to respond, and only the show's audience could take part. It is not a random sample of the population the poll asks about.",
         steps: ["How were respondents chosen?", "Self-selected samples are biased"] };
     }
     const place = r.pick(["a playground", "a soccer game", "a toy store", "an elementary school open house"]), mean = rd2(r.int(20, 32) / 10);
@@ -147,5 +185,6 @@ export default [
       expl: `Families at ${place} are more likely to have children, so this convenience sample likely overestimates the town's mean.`, steps: ["Was the sample random?", "Would the place surveyed favor certain households?"] };
   },
 },
+...Q4_STAT,
 ];
 function rd2(x) { return Math.round(x * 10) / 10; }

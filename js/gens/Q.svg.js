@@ -10,18 +10,20 @@ const r1 = (v) => Math.round(v * 10) / 10;
 // Scatterplot with optional line (or curve fn) of best fit.
 // o = { pts: [[x,y]], xmax, ymax, xstep, ystep, xlabel, ylabel, line: [slope, intercept] | fn: x=>y, xmin=0, ymin=0 }
 export function scatter(o) {
-  const W = 360, H = 250, L = 50, R = 14, T = 12, B = 44;
+  const W = 360, H = 250, L = 50, R = 24, T = 12, B = 44;
   const xmin = o.xmin ?? 0, ymin = o.ymin ?? 0;
   const pw = W - L - R, ph = H - T - B;
   const X = (x) => r1(L + ((x - xmin) / (o.xmax - xmin)) * pw), Y = (y) => r1(T + ph - ((y - ymin) / (o.ymax - ymin)) * ph);
-  let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="scatterplot" xmlns="http://www.w3.org/2000/svg">`;
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="scatterplot" style="max-width:100%;height:auto;display:block" xmlns="http://www.w3.org/2000/svg">`;
   for (let x = xmin; x <= o.xmax + 1e-9; x += o.xstep) {
     s += `<line x1="${X(x)}" y1="${T}" x2="${X(x)}" y2="${T + ph}" stroke="#ccc" stroke-width="0.7"/>`;
-    s += `<text x="${X(x)}" y="${T + ph + 14}" text-anchor="middle" ${F}>${num(x)}</text>`;
+    if (!(x === 0 && ymin === 0 && xmin === 0)) s += `<text x="${X(x)}" y="${T + ph + 14}" text-anchor="middle" ${F}>${num(x)}</text>`;
   }
-  for (let y = ymin; y <= o.ymax + 1e-9; y += o.ystep) {
+  // label every k-th horizontal gridline so labels stay >= 14 units apart (k from 1, 2, 5)
+  const ky = [1, 2, 5, 10].find((k) => (ph * o.ystep * k) / (o.ymax - ymin) >= 14) || 10;
+  for (let y = ymin, i = 0; y <= o.ymax + 1e-9; y += o.ystep, i++) {
     s += `<line x1="${L}" y1="${Y(y)}" x2="${L + pw}" y2="${Y(y)}" stroke="#ccc" stroke-width="0.7"/>`;
-    s += `<text x="${L - 5}" y="${Y(y) + 4}" text-anchor="end" ${F}>${num(y)}</text>`;
+    if (i % ky === 0) s += `<text x="${L - 5}" y="${Y(y) + 4}" text-anchor="end" ${F}>${num(y)}</text>`;
   }
   s += `<line x1="${L}" y1="${T + ph}" x2="${L + pw}" y2="${T + ph}" stroke="#000" stroke-width="1.2"/>`;
   s += `<line x1="${L}" y1="${T}" x2="${L}" y2="${T + ph}" stroke="#000" stroke-width="1.2"/>`;
@@ -45,7 +47,7 @@ export function dotplot(counts, lo, hi, label) {
   const n = hi - lo, maxc = Math.max(...Object.values(counts), 1);
   const W = 360, L = 24, R = 24, step = (W - L - R) / n, H = 56 + maxc * 13;
   const axisY = H - 36;
-  let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="dot plot" xmlns="http://www.w3.org/2000/svg">`;
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="dot plot" style="max-width:100%;height:auto;display:block" xmlns="http://www.w3.org/2000/svg">`;
   s += `<line x1="${L - 10}" y1="${axisY}" x2="${W - R + 10}" y2="${axisY}" stroke="#000" stroke-width="1.2"/>`;
   for (let v = lo; v <= hi; v++) {
     const x = r1(L + (v - lo) * step);
@@ -60,7 +62,7 @@ export function dotplot(counts, lo, hi, label) {
 export function bars(labels, vals, ymax, ystep, xlabel, ylabel) {
   const W = 360, H = 240, L = 50, R = 14, T = 12, B = 44, pw = W - L - R, ph = H - T - B;
   const Y = (y) => r1(T + ph - (y / ymax) * ph), bw = pw / labels.length;
-  let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="bar graph" xmlns="http://www.w3.org/2000/svg">`;
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="bar graph" style="max-width:100%;height:auto;display:block" xmlns="http://www.w3.org/2000/svg">`;
   for (let y = 0; y <= ymax + 1e-9; y += ystep) s += `<line x1="${L}" y1="${Y(y)}" x2="${L + pw}" y2="${Y(y)}" stroke="#ccc" stroke-width="0.7"/><text x="${L - 5}" y="${Y(y) + 4}" text-anchor="end" ${F}>${y}</text>`;
   labels.forEach((lb, i) => {
     const x = r1(L + i * bw + bw * 0.2);

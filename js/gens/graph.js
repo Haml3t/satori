@@ -33,7 +33,9 @@ export function plane(o) {
   s += `<line x1="${ay}" y1="${Y(o.ymin)}" x2="${ay}" y2="${Y(o.ymax)}" stroke="#000" stroke-width="1.3"/>`;
   s += `<text x="${X(o.xmax) - 2}" y="${ax - 5}" text-anchor="end" font-style="italic" ${F} font-size="13">x</text>`;
   s += `<text x="${ay + 6}" y="${Y(o.ymax) + 11}" font-style="italic" ${F} font-size="13">y</text>`;
-  s += `<text x="${ay - 4}" y="${ax + 12}" text-anchor="end" ${F}>O</text>`;
+  // "O" goes below-left of the origin unless the first negative x tick label would sit on it (then the axes speak for themselves)
+  const xl0 = o.xlab || 2 * xs, oCrowd = o.xmin <= -xl0 && ay - X(-xl0) < 24;
+  if (!oCrowd) s += `<text x="${ay - 4}" y="${ax + 12}" text-anchor="end" ${F}>O</text>`;
   const xl = o.xlab || 2 * xs, yl = o.ylab || 2 * ys;
   for (let x = Math.ceil(o.xmin / xl) * xl; x <= o.xmax + 1e-9; x += xl) {
     if (Math.abs(x) < 1e-9 || x >= o.xmax - 1e-9) continue;
@@ -41,6 +43,7 @@ export function plane(o) {
   }
   for (let y = Math.ceil(o.ymin / yl) * yl; y <= o.ymax + 1e-9; y += yl) {
     if (Math.abs(y) < 1e-9 || y >= o.ymax - 1e-9) continue;
+    if (y < 0 && Y(y) - ax < 18 && o.xmin < 0 && o.xmax >= 0 && o.ymax >= 0) continue;   // would collide with "O" / the first negative x label
     s += `<line x1="${ay - 3}" y1="${Y(y)}" x2="${ay + 3}" y2="${Y(y)}" stroke="#000"/><text x="${ay - 5}" y="${Y(y) + 4}" text-anchor="end" ${F}>${fmtN(y)}</text>`;
   }
   for (const c of o.curves || []) {

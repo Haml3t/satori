@@ -32,15 +32,19 @@ export default [
     if (d === "M") {
       // y = (a x + b)/c  -> x = (c y - b)/a  ; or  T = p + q n  -> n = (T - p)/q with letters
       const a = r.int(2, 9), c = r.int(2, 9);
+      // ct/a in lowest terms: an unsimplified "9t/9" choice gives itself away as fake
+      const gg = gcd(c, a), cn = c / gg, ad = a / gg;
+      const ctOverA = ad === 1 ? `${cn === 1 ? "" : cn}t` : `\\frac{${cn === 1 ? "" : cn}t}{${ad}}`;
       const right = `w = \\frac{${c}t - s}{${a}}`;
       const wrong = distract(right, [[`w = \\frac{${c}t + s}{${a}}`, "sign error moving s"], [`w = \\frac{t - s}{${a * c}}`, "divided by c instead of multiplying"], [`w = ${c}t - \\frac{s}{${a}}`, "divided only s by the coefficient"],
-        [`w = \\frac{${a}t - s}{${c}}`, "swapped the two coefficients"], [`w = \\frac{t - ${c}s}{${a}}`, "multiplied the wrong term by c"], [`w = \\frac{${c}t}{${a}} - s`, "subtracted s after dividing"]], key);
+        [`w = \\frac{${a}t - s}{${c}}`, "swapped the two coefficients"], [`w = \\frac{t - ${c}s}{${a}}`, "multiplied the wrong term by c"], [`w = ${ctOverA} - s`, "subtracted s after dividing"]], key);
       return { stem: `${m(`t = \\frac{${a}w + s}{${c}}`)}<br>The given equation relates the variables ${m("t")}, ${m("w")}, and ${m("s")}. Which equation correctly expresses ${m("w")} in terms of ${m("t")} and ${m("s")}?`,
         ...mcq(m(right), wrong.map(([v, w]) => [m(v), w])), expl: `Multiply by ${c}: ${m(`${c}t = ${a}w + s`)}. Subtract ${m("s")}: ${m(`${c}t - s = ${a}w`)}. Divide by ${a}: ${m(right)}.`,
         steps: ["Clear the denominator", "Move the other term", "Divide by the coefficient"], value: m(right) };
     }
     // H: radical: (p x)/(q y) = k sqrt(w + c) -> w = (p x / (k q y))^2 - c  (written with fraction)
     const p = r.pick([6, 8, 9, 10, 12, 14, 15]), q = r.pick([2, 3, 5, 7]), k = r.pick([2, 3]), c = r.int(3, 25);
+    if (gcd(p, q) > 1) return this.gen(r, d);   // the given equation must not carry a reducible fraction like 15x/(5y)
     const g = gcd(p, q * k), P = p / g, Q = (q * k) / g;
     const frac = `\\frac{${P === 1 ? "" : P}x}{${Q === 1 ? "" : Q}y}`.replace("\\frac{x}{y}", "\\frac{x}{y}");
     const inner = Q === 1 && P !== 1 ? `\\frac{${P}x}{y}` : frac;
@@ -91,7 +95,7 @@ export default [
     const a = r.nonzero(-6, 6), b = r.nonzero(-6, 6), c = r.int(2, 5), e = r.nonzero(-7, 7), h2 = r.nonzero(-9, 9), h1 = r.nonzero(-9, 9);
     const FG = pmul(pmul([1, a], [1, b]), [c, e]), R = padd(FG, [0, -h2, -h1, 0]), ask = r.pick([1, 2]);
     const v = R[ask];
-    return { stem: `The functions ${m("f")}, ${m("g")}, and ${m("h")} are defined by ${m(`f(x) = ${fac(1, a)}${fac(1, b)}`)}, ${m(`g(x) = ${poly([c, e])}`)}, and ${m(`h(x) = ${poly([h2, h1, 0]).replace(/ \+ 0$/, "")}`)}. The function ${m("p")} is defined by ${m("p(x) = f(x)g(x) - h(x)")}. When ${m("p(x)")} is written as ${m("Ax^{3} + Bx^{2} + Cx + D")}, what is the value of ${m(ask === 1 ? "B" : "C")}?`,
+    return { stem: `The functions ${m("f")}, ${m("g")}, and ${m("h")} are defined by ${m(`f(x) = ${a === b ? `${fac(1, a)}^{2}` : fac(1, a) + fac(1, b)}`)}, ${m(`g(x) = ${poly([c, e])}`)}, and ${m(`h(x) = ${poly([h2, h1, 0]).replace(/ \+ 0$/, "")}`)}. The function ${m("p")} is defined by ${m("p(x) = f(x)g(x) - h(x)")}. When ${m("p(x)")} is written as ${m("Ax^{3} + Bx^{2} + Cx + D")}, what is the value of ${m(ask === 1 ? "B" : "C")}?`,
       accepted: [String(v)], value: v, expl: `${m(`f(x)g(x) = ${poly(FG)}`)}. Subtract ${m("h(x)")}: ${m(`p(x) = ${poly(R)}`)}, so ${m(`${ask === 1 ? "B" : "C"} = ${v}`)}.`,
       steps: ["Expand f(x)", "Multiply by g(x)", "Subtract h(x) term by term", "Read the coefficient"] };
   },
@@ -103,9 +107,20 @@ export default [
       // which expression has a factor of x + 2b, where b is a positive constant?  right: x^2 + (2b + c)x + 2bc = (x + 2b)(x + c)
       const c = r.int(2, 9), k = r.int(2, 5);
       const right = `x^{2} + (2b + ${c})x + ${2 * c}b`;
-      const wrong = distract(right, [[`x^{2} + (2b + ${c})x + ${c}b`, "constant should be 2b times c"], [`x^{2} + (2b - ${c})x + ${2 * c}b`, "middle sign doesn't match the product"], [`x^{2} + (b + ${c})x + ${2 * c}b`, "middle term built from b, not 2b"],
-        [`x^{2} + ${2 * c}bx + (2b + ${c})`, "swapped the middle and constant terms"], [`x^{2} + (2b + ${c})x - ${2 * c}b`, "constant sign: that has factor (x - 2b) or none"], [`x^{2} + ${k}bx + ${2 * k}b^{2}`, "a product with b² isn't the right pairing"], [`x^{2} + (b + ${2 * c})x + ${2 * c}b`, "doubled c instead of b in the middle term"], [`x^{2} - (2b + ${c})x + ${2 * c}b`, "middle sign gives (x - 2b)(x - c)"]], key);
-      return { stem: `Which of the following expressions has a factor of ${m("x + 2b")}, where ${m("b")} is a positive integer constant?`,
+      // each trap carries its value as a function of (x, b): a trap that has the factor x + 2b for SOME positive integer b
+      // (x = -2b makes it 0) is dropped, or a student who tries b = 1 or b = c would find two answers
+      const traps = [[`x^{2} + (2b + ${c})x + ${c}b`, "constant should be 2b times c", (x, b) => x * x + (2 * b + c) * x + c * b],
+        [`x^{2} + (2b - ${c})x + ${2 * c}b`, "middle sign doesn't match the product", (x, b) => x * x + (2 * b - c) * x + 2 * c * b],
+        [`x^{2} + (b + ${c})x + ${2 * c}b`, "middle term built from b, not 2b", (x, b) => x * x + (b + c) * x + 2 * c * b],
+        [`x^{2} + ${2 * c}bx + (2b + ${c})`, "swapped the middle and constant terms", (x, b) => x * x + 2 * c * b * x + 2 * b + c],
+        [`x^{2} + (2b + ${c})x - ${2 * c}b`, "constant sign: that has factor (x - 2b) or none", (x, b) => x * x + (2 * b + c) * x - 2 * c * b],
+        [`x^{2} + ${k}bx + ${2 * k}b^{2}`, "a product with b² isn't the right pairing", (x, b) => x * x + k * b * x + 2 * k * b * b],
+        [`x^{2} + (b + ${2 * c})x + ${2 * c}b`, "doubled c instead of b in the middle term", (x, b) => x * x + (b + 2 * c) * x + 2 * c * b],
+        [`x^{2} - (2b + ${c})x + ${2 * c}b`, "middle sign gives (x - 2b)(x - c)", (x, b) => x * x - (2 * b + c) * x + 2 * c * b]];
+      const never = (fn) => { for (let b = 1; b <= 200; b++) if (fn(-2 * b, b) === 0) return false; return true; };
+      const wrong = distract(right, traps.filter(([, , fn]) => never(fn)).map(([t, w]) => [t, w]), key);
+      if (wrong.length < 3) return this.gen(r);
+      return { stem: `Here ${m("b")} stands for a positive integer. Which expression can be divided evenly by ${m("x + 2b")}, whatever the value of ${m("b")}?`,
         ...mcq(m(right), wrong.map(([v, w]) => [m(v), w])), expl: `${m(`(x + 2b)(x + ${c}) = x^{2} + ${c}x + 2bx + ${2 * c}b = ${right}`)}.`,
         steps: ["Assume the other factor is (x + c)", "Expand (x + 2b)(x + c)", "Match the middle and constant terms"], value: m(right) };
     }
