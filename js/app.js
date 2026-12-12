@@ -5,6 +5,7 @@ import * as S from "./store.js";
 import { initBank, buildModule, buildFocus, buildCustom, coveredSkills, fixedCount } from "./bank.js";
 import { createScratch } from "./scratch.js";
 import { logEvent } from "./log.js";
+import { openReport, openFeedback } from "./report.js";
 import { make, templates } from "./gens/index.js";
 import * as A from "./account.js";
 import * as P from "./parent.js";
@@ -148,7 +149,20 @@ const VIEWS = { paperMark, home, dashboard, startTest, results, settings, browse
     if (sid == null) { sid = P.storedSid() || ""; if (cur?.v === "parent") cur.args = [sid]; }
     return P.parentView(go, sid); }, bluebook: () => BU.entryView(go) };
 
+// General Feedback (every page): a small fixed button; the question runner has it in its footer instead (CSS hides the
+// fixed one there so it never covers answer choices or Next).
+const screenName = () => test ? `${test.brk ? "break" : "question"}:${test.kind}${test.adaptive ? `:m${test.module}` : ""}${test.asg ? ":tutor" : ""}`
+  : view === "parent" ? `supporter:${A.signedIn() ? (P.storedSid() ? "student" : "list") : "signin"}` : view || "loading";
+function feedback0() { openFeedback({ screen: screenName(), student: S.current(), signedIn: A.signedIn(), email: A.user?.email }); }
+function mountFeedback() {
+  if (document.querySelector("#fbbtn")) return;
+  const b = document.createElement("button");
+  b.id = "fbbtn"; b.type = "button"; b.textContent = "Feedback"; b.title = "Feedback or report a problem";
+  b.onclick = feedback0; document.body.appendChild(b);
+}
+
 async function boot() {
+  mountFeedback();
   app.innerHTML = `<div class="loading">Loading question bank…</div>`;
   if (S.DEMO) { // demo of the paper-homework entry screen: fresh profile each load, no account, no logging
     bankInfo = await initBank();
@@ -363,7 +377,7 @@ function startTest(kind, skill, asg = null) {
   test.sid = Date.now().toString(36);
   if (asg) test.asg = asg;
   test.entry = cur?.n; // the history entry of this run (Back away from it = Exit)
-  logEvent(st, "session_start", test.sid, { kind, skill: kind === "hw" ? null : skill || null, ...(asg ? { aid: asg.aid, line: asg.line } : {}), items: items.map(brief) });
+  logEvent(st, "session_start", test.sid, { kind, skill: kind === "hw" ? null : skill || null, ...(asg ? { aid: asg.aid, line: asg.line } : {}), set: seed, module: 1, items: items.map(brief) });
   saveDraft(); // an assigned activity is resumable from the first question on
   render();
 }
@@ -407,6 +421,7 @@ function render() {
         <div class="qhead"><span class="qnum">${test.i + 1}</span>
           <button class="flag ${a.flag ? "on" : ""}" id="flag">${a.flag ? "⚑" : "⚐"} Mark for Review</button>
           ${it.fmt === "mcq" ? `<button class="abc ${test.elimMode ? "on" : ""}" id="elimmode" title="Answer eliminator">A̶B̶C̶</button>` : ""}
+          <button class="rpbtn" id="report" title="Report a problem with this question">${a.reported ? "Reported ✓" : "⚠ Report"}</button>
         </div>
         <div class="stem">${it.stem}</div>
         ${it.fmt === "mcq" ? `<div class="choices">${it.choices.map((c, k) => `
@@ -421,7 +436,7 @@ function render() {
       </section>
     </main>
     <footer class="bb-bot">
-      <span class="who">${esc(S.current().name)}</span>
+      <span class="who">${esc(S.current().name)} · <button class="link fblink" id="fblink">Feedback</button></span>
       <button class="navbtn" id="nav">Question ${test.i + 1} of ${test.items.length} ▴</button>
       <span><button class="btn" id="back" ${test.i ? "" : "disabled"}>Back</button><button class="btn primary" id="next">${instant() && answered(a) && !a.checked ? "Check answer" : "Next"}</button></span>
     </footer>
@@ -442,6 +457,8 @@ function render() {
   const spr = $("#spr"); if (spr) spr.oninput = () => { spr.value = spr.value.replace(/[^0-9./-]/g, ""); a.spr = spr.value; $("#sprprev").textContent = spr.value; const nb = $("#next"); if (nb && instant() && !a.checked) nb.textContent = answered(a) ? "Check answer" : "Next"; };
   app.querySelectorAll("[data-conf]").forEach((b) => b.onclick = () => { if (a.checked) return; a.conf = b.dataset.conf; app.querySelectorAll("[data-conf]").forEach((x) => x.classList.toggle("on", x === b)); });
   $("#flag").onclick = () => { a.flag = !a.flag; render(); };
+  $("#report").onclick = () => openReport(it, { student: S.current(), session: test.sid, given: it.fmt === "mcq" ? a.choice ?? null : a.spr || null, place: "test", screen: screenName() },
+    () => { a.reported = true; const b = $("#report"); if (b) b.textContent = "Reported ✓"; });
   const em = $("#elimmode"); if (em) em.onclick = () => { test.elimMode = !test.elimMode; render(); };
   $("#back").onclick = () => move(test.i - 1);
   $("#next").onclick = () => {
@@ -449,6 +466,7 @@ function render() {
     return test.i === test.items.length - 1 ? reviewPage() : move(test.i + 1);
   };
   $("#nav").onclick = navPop;
+  $("#fblink").onclick = feedback0;
   $("#calc").onclick = toggleCalc;
   $("#ref").onclick = refSheet;
   $("#sp").onclick = () => { test.showScratch = test.showScratch === false; render(); };
@@ -466,7 +484,8 @@ function render() {
   tick(); timerId = setInterval(tick, 1000);
   if (test.calcOpen) toggleCalc(true);
 }
-const brief = (it) => ({ id: it.id, tpl: it.tpl || null, skill: it.skill, diff: it.diff, fmt: it.fmt });
+// Every logged item carries template + seed + diff: make(template, diff, seed) rebuilds it exactly (tools/regen_item.mjs).
+const brief = (it) => ({ id: it.id, tpl: it.tpl || null, seed: it.seed == null ? null : String(it.seed), skill: it.skill, diff: it.diff, fmt: it.fmt });
 function logAnswer(k) {
   const it = test.items[k], a = test.ans[k]; if (!answered(a)) return;
   const key = JSON.stringify([a.choice, a.spr, a.conf, a.scratch?.lines, a.scratch?.text]);
@@ -551,6 +570,7 @@ function submitModule() {
     test.items = buildModule(test.seed + ":m2:" + test.route, { mix: MIX[test.route] });
     test.ans = test.items.map(() => ({ conf: "sure", flag: false, elim: [] }));
     test.i = 0; test.deadline = Date.now() + 35 * 60000; test.qStart = Date.now();
+    logEvent(S.current(), "module_start", test.sid, { kind: test.kind, set: test.seed, module: 2, route: test.route, items: test.items.map(brief) });
     return moduleBreak();
   }
   finish();
@@ -581,7 +601,7 @@ function finish() {
     const raw = right, route = test.route;
     const top = route === "hard" ? 800 : 650; scale = Math.round((200 + (raw / rows.length) * (top - 200)) / 10) * 10;
   }
-  const ses = { id: sid, kind: test.kind, start: test.start, end: Date.now(), total: rows.length, right, route: test.route ?? null, scale, snapshot: rows };
+  const ses = { id: sid, log: test.sid, kind: test.kind, start: test.start, end: Date.now(), total: rows.length, right, route: test.route ?? null, scale, snapshot: rows };
   if (test.kind === "paper" && st.assigned) { st.assigned.doneAt = Date.now(); delete st.assigned.draft; }
   if (test.asg) { // assigned activity: aid + line let the tutor page match results; the line counts one more run
     ses.aid = test.asg.aid; ses.line = test.asg.line;
@@ -618,7 +638,8 @@ function paperMark() {
         : `<div class="prow"><input id="pspr" inputmode="decimal" autocomplete="off" value="${esc(e.spr)}" placeholder="answer on paper"> <button class="btn" id="psprok">OK</button></div>`}
       <p class="small muted">How sure?</p>
       <div class="prow">${Object.keys(CONF).map((c) => `<button class="btn pcf ${e.conf === c ? "on" : ""}" data-cf="${c}">${CONF[c]}</button>`).join("")}</div>
-      <div class="prow"><button class="btn" id="pblank">Left blank</button> <button class="btn" id="preset">Reset to right + Sure</button> <button class="btn primary" id="pdone">Done</button></div></div>`; };
+      <div class="prow"><button class="btn" id="pblank">Left blank</button> <button class="btn" id="preset">Reset to right + Sure</button> <button class="btn primary" id="pdone">Done</button></div>
+      <p class="rprow"><button class="btn tiny rpbtn" id="prep">${e.reported ? "Reported ✓" : "⚠ Report a problem with this question"}</button></p></div>`; };
   const draw = () => {
     const nWrong = items.filter((_, i) => !okOf(i)).length, nGuess = ent.filter((e) => e.set && e.conf !== "sure").length;
     app.innerHTML = `<div class="page narrow"><h1 class="brand">${esc(hw.title)}</h1>
@@ -636,6 +657,8 @@ function paperMark() {
       $("#pspr") && $("#pspr").addEventListener("keydown", (ev) => { if (ev.key === "Enter") sprSet(); });
       $("#pblank").onclick = () => { e.choice = null; e.spr = ""; e.conf = "weak"; e.set = true; save(); open = null; draw(); };
       $("#preset").onclick = () => { ent[open] = { choice: null, spr: "", conf: "sure", set: false }; save(); open = null; draw(); };
+      $("#prep").onclick = () => openReport(it, { student: st, session: null, given: e.set ? (it.fmt === "mcq" ? e.choice ?? null : e.spr || null) : null, place: "paper", screen: "paperMark" },
+        () => { e.reported = true; save(); const b = $("#prep"); if (b) b.textContent = "Reported ✓"; });
       $("#pdone").onclick = () => { if (it.fmt !== "mcq" && $("#pspr").value.trim() !== e.spr) { e.spr = $("#pspr").value.trim(); e.set = !!e.spr || e.set; } save(); open = null; draw(); };
     }
     $("#pback").onclick = () => { save(); go("dashboard"); };
@@ -686,10 +709,16 @@ function results(ses) {
             ${r.a.paper || !r.req ? "" : `<span class="small">Counted ${r.shown}/${r.req} from your ${r.a.mode === "type" ? "typed lines" : "handwriting"}. Tutor fix: <input type="number" min="0" max="${r.req}" value="${r.shown}" data-fix="${k}" class="fix"></span>`}</div>` : ""}
           ${r.a.text ? `<pre class="typed">${esc(r.a.text)}</pre>` : ""}
           <canvas class="ink" data-ink="${ses.id}:${k}" width="600" height="200" hidden></canvas>
+          <p class="rprow"><button class="btn tiny rpbtn" data-rep="${k}">${r.reported ? "Reported ✓" : "⚠ Report a problem with this question"}</button></p>
         </div></details>`;
     }).join("")}</div></div>`;
   tex(app);
   $("#home").onclick = () => go("dashboard");
+  app.querySelectorAll("[data-rep]").forEach((b) => b.onclick = () => {
+    const r = ses.snapshot[+b.dataset.rep], it = r.item;
+    openReport(it, { student: st, session: ses.log || null, given: r.a.paper ? null : it.fmt === "mcq" ? r.a.choice ?? null : r.a.spr || null, place: "review", screen: "results" },
+      () => { r.reported = true; b.textContent = "Reported ✓"; S.persist(); });
+  });
   app.querySelectorAll("canvas.ink").forEach((cv) => {
     const strokes = S.loadInk(cv.dataset.ink); if (!strokes?.length) return;
     cv.hidden = false; const ctx = cv.getContext("2d");

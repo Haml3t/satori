@@ -71,6 +71,11 @@ table.data { border-collapse: collapse; margin: .5rem 0; max-width: 100%; }
 .flag { border: 0; background: none; font-size: .9rem; } .flag.on { color: #c0392b; font-weight: 700; }
 .abc { margin-left: auto; border: 1px solid var(--ink); background: #fff; border-radius: 4px; font-size: .75rem; padding: 0 .4rem; }
 .abc.on { background: var(--blue); color: #fff; border-color: var(--blue); }
+.qhead .rpbtn { margin-left: auto; border: 0; background: none; font-size: .8rem; color: var(--mut); white-space: nowrap; } .qhead .abc + .rpbtn { margin-left: .3rem; }
+.qhead .rpbtn:hover { color: var(--bad); text-decoration: underline; }
+.rprow { margin: .6rem 0 0; } .rprow .rpbtn { color: var(--mut); }
+.modal-in.report fieldset { border: 0; padding: 0; margin: 0 0 .6rem; } .modal-in.report fieldset label { display: block; padding: .25rem 0; }
+.modal-in.report .rpnote { display: block; } .modal-in.report textarea { display: block; width: 100%; box-sizing: border-box; margin-top: .3rem; font: inherit; }
 .stem { font-size: 1.05rem; margin-bottom: 1rem; }
 .choices { display: flex; flex-direction: column; gap: .6rem; }
 .choice-row { display: flex; gap: .5rem; align-items: center; }
@@ -283,3 +288,13 @@ ul.asg-lines, ol.asg-lines { margin: .3rem 0; padding-left: 1.2rem; } .asg-lines
 .asg-fields select { font: inherit; border: 1px solid var(--line); border-radius: 8px; padding: .45rem .5rem; }
 .pv-hwset { margin: .4rem 0; }
 [data-theme=dark] .asg-fields select { background: var(--card); color: var(--ink); }
+
+/* General Feedback button (every page; js/report.js openFeedback). The question runner shows it in its footer instead. */
+#fbbtn { position: fixed; right: max(10px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); z-index: 20;
+  border: 1px solid var(--line); background: var(--card, #fff); color: var(--mut); border-radius: 999px; padding: .3rem .75rem; font-size: .8rem;
+  box-shadow: 0 1px 4px rgba(0,0,0,.12); cursor: pointer; }
+#fbbtn:hover { color: var(--ink); }
+body:has(.bb-bot) #fbbtn, body:has(.modal) #fbbtn { display: none; }
+body:not(:has(.bb-bot)) #app { padding-bottom: 3rem; } /* room to scroll the last line out from under the button */
+.bb-bot .fblink { font-size: .85rem; color: var(--mut); padding: 0; }
+.modal-in.report .fbmail { display: flex; gap: .4rem; align-items: center; margin: .2rem 0 .4rem; }

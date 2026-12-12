@@ -1,6 +1,7 @@
 // SATori worker: static assets, small API, and the david@ mailbox email handler.
 import PostalMime from "postal-mime";
 //  POST /api/log            tutor event log (no read endpoint by design; tutor queries D1 with wrangler)
+//  POST /api/report         "Report a problem" on a question or general Feedback -> D1 reports (no auth; 20/hour per IP; no read endpoint)
 //  POST /api/auth/start     {email}        -> emails a 6-digit code (10 min, 5 attempts)
 //  POST /api/auth/verify    {email, code}  -> sets the session cookie (1 year, sliding)
 //  POST /api/auth/logout
@@ -391,6 +392,57 @@ async function logEvents(req, env) {
   return new Response("ok");
 }
 
+// ---------- report a problem (one question) + general feedback ----------
+// No auth (anonymous students can report). Rate limit 20/hour per IP in auth_rate ('rp:<ip>'), shared by both kinds.
+// The IP itself is not stored. kind 'question' = a question's snapshot + what's wrong (category); kind 'general' =
+// the Feedback dialog (category + text + screen/version/viewport; user agent from the request header). The signed-in
+// account id comes from the session cookie; the email is stored only when the user ticks "include my email" and is
+// taken from the session, never from the body. Optional email copy to David via Resend (send-only key).
+const REPORT_CATS = { question: ["answer_key", "cant_solve", "figure", "typo", "other"], general: ["bug", "question", "idea", "other"] };
+const REPORTS_PER_HOUR_IP = 20;
+const strOr = (v, n) => (typeof v === "string" && v.length ? v.slice(0, n) : typeof v === "number" ? String(v).slice(0, n) : null);
+const jsonOr = (v, n) => (v === undefined || v === null ? null : JSON.stringify(v).slice(0, n));
+async function reportProblem(req, env) {
+  const b = await readJSON(req, 160 * 1024);
+  if (!b || typeof b !== "object" || Array.isArray(b)) return err(400, "Bad report.");
+  const type = b.type === "general" ? "general" : "question";
+  const cat = REPORT_CATS[type].includes(b.kind) ? b.kind : null;
+  if (!cat) return err(400, type === "general" ? "Pick a category." : "Pick what's wrong.");
+  const itemId = strOr(b.item_id, 160), note = typeof b.note === "string" ? b.note.trim().slice(0, type === "general" ? 2000 : 1000) : "";
+  if (type === "question" && (!itemId || typeof b.stem !== "string")) return err(400, "Missing question details.");
+  if (type === "general" && !note) return err(400, "Write a few words about it.");
+  const ip = req.headers.get("cf-connecting-ip") || "local", now = Date.now();
+  await env.DB.prepare("DELETE FROM auth_rate WHERE ts < ?").bind(now - 3600 * 1000).run();
+  if (!(await rateOK(env, "rp:" + ip, REPORTS_PER_HOUR_IP))) return err(429, "Too many reports from this network. Try again in an hour.");
+  const s = await session(req, env).catch(() => null);
+  const email = type === "general" && b.include_email === true && s ? s.email : null;
+  const res = await env.DB.batch([
+    env.DB.prepare("INSERT INTO auth_rate (k, ts) VALUES (?, ?)").bind("rp:" + ip, now),
+    env.DB.prepare(`INSERT INTO reports (ts, type, student_id, student, uid, email, session, item_id, template, seed, difficulty, skill, fmt, stem, passage, choices, answer_key, given, kind, note, place, screen, version, ua, viewport)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(now, type, strOr(b.student_id, 40), strOr(b.student, 60), s?.uid || null, email, strOr(b.session, 60),
+      itemId, strOr(b.template, 120), strOr(b.seed, 200), strOr(b.difficulty, 4), strOr(b.skill, 20), strOr(b.fmt, 8),
+      type === "question" ? b.stem.slice(0, 20000) : null, strOr(b.passage, 120000), Array.isArray(b.choices) ? jsonOr(b.choices.slice(0, 8), 20000) : null,
+      jsonOr(b.answer_key, 2000), jsonOr(b.given, 200), cat, note || null, ["test", "review", "paper"].includes(b.place) ? b.place : null,
+      strOr(b.screen, 60), strOr(b.version, 40), (req.headers.get("user-agent") || "").slice(0, 300) || null, strOr(b.viewport, 20)),
+  ]);
+  const id = res[1]?.meta?.last_row_id ?? null;
+  // Email copy (best effort; never blocks the report). Skipped without a key (local dev) and for "[e2e]" test notes.
+  if (env.RESEND_API_KEY && !note.startsWith("[e2e]")) {
+    const to = env.REPORT_TO || "david@davidsugarman.nyc";
+    const what = type === "general" ? `Feedback (${cat})` : `Question report (${cat}): ${itemId}`;
+    const text = `${what}\nScreen: ${strOr(b.screen, 60) || "-"} · version ${strOr(b.version, 40) || "-"} · ${strOr(b.viewport, 20) || ""}\n` +
+      `Student: ${strOr(b.student, 60) || "-"} · account ${s?.uid || "signed out"}${email ? ` · reply to ${email}` : ""}\n` +
+      (type === "question" ? `Template ${strOr(b.template, 120) || "-"} ${strOr(b.difficulty, 4) || ""} seed ${strOr(b.seed, 200) || "-"}\n` : "") +
+      `\n${note || "(no note)"}\n\nreports.id = ${id}`;
+    try {
+      await fetch("https://api.resend.com/emails", { method: "POST",
+        headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json", "user-agent": "satori-worker/1" },
+        body: JSON.stringify({ from: FROM, to: [to], ...(email ? { reply_to: email } : {}), subject: `[SATori] ${what}`.slice(0, 150), text }) });
+    } catch { /* stored anyway */ }
+  }
+  return json({ ok: true, id });
+}
+
 async function api(req, env, url) {
   const p = url.pathname, m = req.method;
   // CSRF: state-changing calls must come from this origin (SameSite=Lax already blocks most of it).
@@ -398,6 +450,7 @@ async function api(req, env, url) {
     const origin = req.headers.get("origin");
     if (origin && origin !== "null" && new URL(origin).host !== url.host) return err(403, "Bad origin.");
   }
+  if (p === "/api/report" && m === "POST") return reportProblem(req, env);
   if (p === "/api/log" && m === "POST") {
     try { return await logEvents(req, env); } catch { return new Response("bad", { status: 400 }); }
   }

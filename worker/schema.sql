@@ -73,6 +73,34 @@ CREATE TABLE IF NOT EXISTS assignments (
 );
 CREATE INDEX IF NOT EXISTS asg_student ON assignments(student_id, created);
 
+-- "Report a problem" on a question + general Feedback (POST /api/report, no auth, rate-limited per IP via auth_rate
+-- 'rp:<ip>'). docs/report-problem.md. type = question | general. For questions, template + seed + difficulty rebuild a
+-- generated item exactly (tools/regen_item.mjs); fixed bank items have template/seed NULL and are found by item_id.
+-- The table first shipped with these columns (no earlier version is deployed), so no ALTER is needed; if a column is
+-- ever added, append it with a separate one-off `ALTER TABLE reports ADD COLUMN ...` (SQLite has no IF NOT EXISTS for it).
+CREATE TABLE IF NOT EXISTS reports (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ts INTEGER NOT NULL,          -- server time (ms)
+  type TEXT NOT NULL DEFAULT 'question', -- question | general (Feedback dialog)
+  student_id TEXT, student TEXT, -- local student profile id + name (as typed by the student)
+  uid TEXT,                     -- account id when signed in (from the session cookie)
+  email TEXT,                   -- general only, only when the user ticked "include my email" (from the session)
+  session TEXT,                 -- event-log session id (events.session) when reported during/after a set
+  item_id TEXT,                 -- question reports
+  template TEXT, seed TEXT, difficulty TEXT, skill TEXT, fmt TEXT,
+  stem TEXT, passage TEXT,      -- snapshot as shown (passage may hold the figure SVG)
+  choices TEXT,                 -- JSON array (MCQ) or null
+  answer_key TEXT,              -- JSON: correct choice index (MCQ) or accepted list (SPR)
+  given TEXT,                   -- JSON: the student's answer at report time, if any
+  kind TEXT NOT NULL,           -- category. question: answer_key | cant_solve | figure | typo | other; general: bug | question | idea | other
+  note TEXT,
+  place TEXT,                   -- question: test | review | paper
+  screen TEXT, version TEXT, ua TEXT, viewport TEXT, -- where it was sent from (app screen, app version, user agent, WxH)
+  status TEXT NOT NULL DEFAULT 'open'  -- open | fixed | wontfix (set by hand)
+);
+CREATE INDEX IF NOT EXISTS rep_ts ON reports(ts DESC);
+CREATE INDEX IF NOT EXISTS rep_tpl ON reports(template, ts);
+
 -- Inbound mail for the professional address (Cloudflare Email Routing -> email handler below).
 CREATE TABLE IF NOT EXISTS mail (
   id TEXT PRIMARY KEY,          -- resend-free: our own uuid
