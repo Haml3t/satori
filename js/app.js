@@ -283,12 +283,12 @@ function dashboard() {
   const sinceFull = st.sessions.length - 1 - st.sessions.map((x) => x.kind).lastIndexOf("full");
   const suggestFull = hasDiag && sinceFull >= 6;
   const rows = Object.entries(DOMAINS).map(([d, D]) => `
-    <tr class="dom"><th colspan="7">${D.name}</th></tr>
+    <tr class="dom"><th colspan="8">${D.name}</th></tr>
     ${skillsIn(d).map((k) => {
-      const s = M.skillState(st, k), ms = M.mastery(st, k), ss = M.stepStats(st, k), gs = M.guessStats(st, k), cek = M.confidentErrors(st, { skill: k });
+      const s = M.skillState(st, k), ms = M.mastery(st, k), ss = M.stepStats(st, k), gs = M.guessStats(st, k), cek = M.confidentErrors(st, { skill: k }), ra = M.recentAccuracy(st, k);
       return `<tr><td>${esc(SKILLS[k].name)}${coveredSkills().includes(k) ? "" : ' <span class="tag">bank only</span>'}</td>
         <td><div class="bar"><i style="width:${s.n ? ms : 0}%"></i></div><span class="small">${s.n ? ms : "–"}</span></td>
-        <td>${s.n}</td><td class="${cek.errors ? "bad" : ""}">${cek.n ? `${cek.errors}/${cek.n}` : "–"}</td>
+        <td>${s.n}</td><td>${ra.n ? `${ra.right}/${ra.n} <span class="small muted">${pct(ra.right / ra.n)}</span>` : "–"}</td><td class="${cek.errors ? "bad" : ""}">${cek.n ? `${cek.errors}/${cek.n}` : "–"}</td>
         <td>${ss.n ? pct(ss.shownRate) : "–"}${ss.unlocked ? ' <span class="tag ok">skip OK</span>' : ""}</td>
         <td>${gs.n ? `${gs.right}/${gs.n}` : "–"}</td>
         <td><button class="btn tiny" data-focus="${k}">Practice</button></td></tr>`;
@@ -325,10 +325,11 @@ function dashboard() {
       <div class="calrow">${["sure", "educated", "weak"].map((c) => `<div><b>${pct(cal[c].acc)}</b><span>${CONF_LABEL[c]} · ${cal[c].n} answers</span></div>`).join("")}<div><b>25%</b><span>random guess (4 choices)</span></div></div>
       <p class="small muted">Scoring: Sure right +3, <b>Sure wrong −6</b>. Educated guess +2 / −1. Weak guess +1 / 0. Marking a guess honestly never breaks your streak.</p>
     </section>
-    <table class="skills"><thead><tr><th>Skill</th><th>Mastery</th><th>Answers</th><th>Confident errors</th><th>Steps shown</th><th>Guesses right</th><th></th></tr></thead><tbody>${rows}</tbody></table>
+    <table class="skills"><thead><tr><th>Skill</th><th>Mastery</th><th>Answers</th><th>Right <span class="small muted">(last ${M.RECENT})</span></th><th>Confident errors</th><th>Steps shown</th><th>Guesses right</th><th></th></tr></thead><tbody>${rows}</tbody></table>
     <details class="small muted skillhelp"><summary>What these columns mean</summary><ul>
       <li><b>Mastery</b> (0-100): your predicted chance of getting a medium question in that skill right, updated after every answer (harder questions count for more; a lucky guess counts for less).</li>
       <li><b>Answers</b>: how many questions you've answered in that skill.</li>
+      <li><b>Right</b>: plain right / answered over your last ${M.RECENT} questions in that skill, guesses included, however sure you were.</li>
       <li><b>Confident errors</b>: wrong answers you marked Sure, out of the answers you marked Sure (your last ${M.RECENT} in that skill).</li>
       <li><b>Steps shown</b>: how many of each question's steps you wrote on the scratch pad, averaged over your last 20 questions there. <i>skip OK</i> = you're accurate enough there (90%+ over 10+ questions) to skip steps.</li>
       <li><b>Guesses right</b>: right answers out of the ones you marked Educated or Weak guess.</li></ul></details>

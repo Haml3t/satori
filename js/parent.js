@@ -404,16 +404,16 @@ function assignForm(box, meta, st, done) {
 function skillsBlock(st) {
   const rows = Object.entries(DOMAINS).map(([d, D]) => `<tr class="dom"><th colspan="5">${esc(D.name)}</th></tr>${skillsIn(d).map((k) => {
     const s = M.skillState(st, k), ms = M.mastery(st, k), cek = M.confidentErrors(st, { skill: k });
-    const at = st.attempts.filter((a) => a.skill === k), right = at.filter((a) => a.ok).length;
+    const at = st.attempts.filter((a) => a.skill === k).slice(-M.RECENT), right = at.filter((a) => a.ok).length;
     return `<tr><td>${esc(SKILLS[k].name)}</td><td><div class="bar"><i style="width:${s.n ? ms : 0}%"></i></div><span class="small">${s.n ? ms : "–"}</span></td>
       <td>${at.length ? `${pct(right / at.length)} <span class="small muted">${right}/${at.length}</span>` : "–"}</td>
       <td class="${cek.errors ? "bad" : ""}">${cek.n ? `${cek.errors}/${cek.n}` : "–"}</td><td>${s.n}</td></tr>`;
   }).join("")}`).join("");
   return `<section><h3>Skills</h3><p class="small muted">Mastery (0-100) = predicted chance of getting a medium-difficulty question right, the same number the student sees. Confident errors = wrong "Sure" answers out of "Sure" answers (last ${M.RECENT} in that skill).</p>
-    <div class="pv-scroll"><table class="skills"><thead><tr><th>Skill</th><th>Mastery</th><th>Accuracy</th><th>Confident errors</th><th>Answers</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="pv-scroll"><table class="skills"><thead><tr><th>Skill</th><th>Mastery</th><th>Right <span class="small muted">(last ${M.RECENT})</span></th><th>Confident errors</th><th>Answers</th></tr></thead><tbody>${rows}</tbody></table></div>
     <details class="small muted skillhelp"><summary>What these columns mean</summary><ul>
       <li><b>Mastery</b> (0-100): the student's predicted chance of getting a medium question in that skill right, updated after every answer (harder questions count for more; a lucky guess counts for less). It's the same number the student sees.</li>
-      <li><b>Accuracy</b>: right answers out of all answers in that skill, ever (guesses included).</li>
+      <li><b>Right</b>: plain right / answered over the student's last ${M.RECENT} questions in that skill, guesses included, however sure they were.</li>
       <li><b>Confident errors</b>: wrong answers marked Sure, out of the answers marked Sure (the student's last ${M.RECENT} in that skill). Red when above 0.</li>
       <li><b>Answers</b>: how many questions the student has answered in that skill.</li></ul></details></section>`;
 }

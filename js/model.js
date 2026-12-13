@@ -92,6 +92,12 @@ export function confidentErrors(st, { skill = null, n = RECENT } = {}) {
            points: rows.reduce((x, r) => x + (r.pts ?? 0), 0) };
 }
 
+// Plain right/wrong over the last `n` answers in one skill (guesses and confidence ignored).
+export function recentAccuracy(st, k, n = RECENT) {
+  const rows = st.attempts.filter((a) => a.skill === k).slice(-n);
+  return { n: rows.length, right: rows.filter((a) => a.ok).length };
+}
+
 // Calibration: are "educated" guesses actually better than "weak" ones, and both better than chance?
 export function calibration(st, k = null) {
   const tot = { sure: [0, 0], educated: [0, 0], weak: [0, 0] };
