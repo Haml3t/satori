@@ -27,7 +27,7 @@ const LETTERS = "ABCD";
 const CONF_LABEL = { sure: "Sure", educated: "Educated guess", weak: "Weak guess" };
 // Practice sets check each answer right away (David, 2026-12-10); diagnostics/full sections and the in-app paper homework
 // keep test-style grading at the end.
-const instant = () => !!test && !test.adaptive && test.kind !== "paper";
+const instant = () => !!test && !test.adaptive && test.kind !== "paper" && !test.scored; // Build your own: "Scored" = test-style
 
 let bankInfo = null;
 let test = null;           // active test state
@@ -393,6 +393,7 @@ function startTest(kind, skill, asg = null) {
   test.deadline = minutes ? Date.now() + minutes * 60000 : 0;
   test.sid = Date.now().toString(36);
   if (asg) test.asg = asg;
+  if (kind === "custom" && skill?.scored) test.scored = true;
   test.entry = cur?.n; // the history entry of this run (Back away from it = Exit)
   logEvent(st, "session_start", test.sid, { kind, skill: kind === "hw" ? null : skill || null, ...(asg ? { aid: asg.aid, line: asg.line } : {}), set: seed, module: 1, items: items.map(brief) });
   saveDraft(); // an assigned activity is resumable from the first question on
@@ -644,7 +645,7 @@ function finish() {
     const raw = right, route = test.route;
     const top = route === "hard" ? 800 : 650; scale = Math.round((200 + (raw / rows.length) * (top - 200)) / 10) * 10;
   }
-  const ses = { id: sid, log: test.sid, kind: test.kind, start: test.start, end: Date.now(), total: rows.length, right, route: test.route ?? null, scale, snapshot: rows };
+  const ses = { ...(test.scored ? { scored: true } : {}), id: sid, log: test.sid, kind: test.kind, start: test.start, end: Date.now(), total: rows.length, right, route: test.route ?? null, scale, snapshot: rows };
   if (test.kind === "paper" && st.assigned) { st.assigned.doneAt = Date.now(); delete st.assigned.draft; }
   if (test.asg) { // assigned activity: aid + line let the tutor page match results; the line counts one more run
     ses.aid = test.asg.aid; ses.line = test.asg.line;
@@ -733,7 +734,7 @@ function paperMark() {
 function results(ses) {
   app.innerHTML = `<div class="page">
     <header class="top"><h1 class="brand">Results</h1><button class="btn" id="home">Back to dashboard</button></header>
-    <p class="muted">${esc(KIND_NAME[ses.kind] || ses.kind)} · ${new Date(ses.start).toLocaleDateString()}</p>
+    <p class="muted">${esc(KIND_NAME[ses.kind] || ses.kind)}${ses.scored ? " (scored)" : ""} · ${new Date(ses.start).toLocaleDateString()}</p>
     ${R.statsHTML(ses)}
     ${R.overviewHTML(ses, { marks: myMarks(ses) })}</div>`;
   $("#home").onclick = () => go("dashboard");
@@ -796,6 +797,9 @@ function custom(preset) {
         ${["E", "M", "H"].map((d) => `<label class="chip"><input type="checkbox" name="df" value="${d}" ${last.diffs.includes(d) ? "checked" : ""}> ${DIFF_NAME[d]}</label>`).join(" ")}</p>
       <h3>How many questions</h3>
       <p><input type="number" name="n" min="1" max="44" value="${last.n}" style="width:5rem"></p>
+      <h3>Mode</h3>
+      <p class="seg modeseg"><label class="chip"><input type="radio" name="mode" value="practice" ${last.scored ? "" : "checked"}> Practice</label><label class="chip"><input type="radio" name="mode" value="scored" ${last.scored ? "checked" : ""}> Scored</label></p>
+      <p class="small muted" id="modehelp"></p>
       <p id="cerr" class="bad"></p>
       <button class="btn primary">Start</button> <button type="button" class="btn" id="back">Back</button>
     </form></div>`;
@@ -806,11 +810,15 @@ function custom(preset) {
   });
   const syncAuto = () => app.querySelectorAll("input[name=df]").forEach((x) => { x.disabled = $("#auto").checked; x.parentElement.style.opacity = $("#auto").checked ? .4 : 1; });
   $("#auto").onchange = syncAuto; syncAuto();
+  const syncMode = () => { $("#modehelp").textContent = app.querySelector("input[name=mode]:checked")?.value === "scored"
+    ? "Scored: like a test. No answers shown until you finish; then you get your score and can review every question."
+    : "Practice: check each answer as you go and see the right answer and explanation right away."; };
+  app.querySelectorAll("input[name=mode]").forEach((x) => x.onchange = syncMode); syncMode();
   $("#back").onclick = () => go("dashboard");
   $("#cf").onsubmit = (e) => {
     e.preventDefault();
     const f = new FormData(e.target);
-    const opts = { skills: f.getAll("sk"), diffs: f.getAll("df"), auto: !!f.get("auto"), n: Math.max(1, Math.min(44, +f.get("n") || 10)) };
+    const opts = { skills: f.getAll("sk"), diffs: f.getAll("df"), auto: !!f.get("auto"), n: Math.max(1, Math.min(44, +f.get("n") || 10)), scored: f.get("mode") === "scored" };
     if (!opts.skills.length) return ($("#cerr").textContent = "Pick at least one topic.");
     if (!opts.auto && !opts.diffs.length) return ($("#cerr").textContent = "Pick at least one difficulty.");
     st.lastCustom = opts; S.persist();
