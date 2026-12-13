@@ -16,6 +16,7 @@ import PostalMime from "postal-mime";
 //  GET  /api/parent/students         parent: linked students
 //  GET  /api/parent/student?id=ID    parent: one linked student's progress blob + event summary (403 if not linked)
 //  POST /api/parent/consent {student_id, value}  parent: leaderboard first-name consent (logged)
+//  GET  /api/tutor/reviews?student=&ses=   tutor: own "reviewed" checkmarks on a session; POST /api/tutor/review {student_id, ses, q, on}
 //  PUT  /api/ink?ses=&q=      student: upload one question's scratch-pad ink (gzip, <= 400 KB) to R2
 //  GET  /api/ink?ses=&q=[&student=ID]  student's own ink, or a linked tutor's view of it (parents: 403)
 //  POST /api/tutor/assign   {student_id, data:{title, note?, due?, lines:[{type, ...params, count}]}}  tutor (TUTOR_EMAILS + tutor link) assigns activities
@@ -360,6 +361,22 @@ async function tutorApi(req, env, url, s) {
     const id = randHex(12);
     await env.DB.prepare("INSERT INTO assignments (id, student_id, tutor_id, created, data) VALUES (?, ?, ?, ?, ?)").bind(id, sid, s.uid, now, text).run();
     return json({ ok: true, id, created: now });
+  }
+  // Tutor's "reviewed" checkmarks on one session (review pages): GET list, POST {student_id, ses, q, on}
+  if (p === "/api/tutor/reviews" && m === "GET") {
+    const sid = url.searchParams.get("student") || "", ses = url.searchParams.get("ses") || "";
+    if (!(await tutorLink(sid))) return notLinked();
+    const { results } = await env.DB.prepare("SELECT q FROM tutor_reviews WHERE tutor_id = ? AND student_id = ? AND ses = ?").bind(s.uid, sid, ses).all();
+    return json({ ok: true, marks: (results || []).map((r) => Number(r.q)) });
+  }
+  if (p === "/api/tutor/review" && m === "POST") {
+    const b = await readJSON(req, 1024), sid = typeof b?.student_id === "string" ? b.student_id : "";
+    const ses = typeof b?.ses === "string" ? b.ses : "", q = Number(b?.q);
+    if (!/^[a-z0-9]{1,16}$/.test(ses) || !Number.isInteger(q) || q < 0 || q > 999) return err(400, "Bad question.");
+    if (!(await tutorLink(sid))) return notLinked();
+    if (b.on) await env.DB.prepare("INSERT OR REPLACE INTO tutor_reviews (tutor_id, student_id, ses, q, at) VALUES (?, ?, ?, ?, ?)").bind(s.uid, sid, ses, q, now).run();
+    else await env.DB.prepare("DELETE FROM tutor_reviews WHERE tutor_id = ? AND student_id = ? AND ses = ? AND q = ?").bind(s.uid, sid, ses, q).run();
+    return json({ ok: true });
   }
   if (p === "/api/tutor/assignments" && m === "GET") {
     const sid = url.searchParams.get("student") || "";

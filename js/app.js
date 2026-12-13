@@ -154,7 +154,7 @@ const dueText = (due) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(due || "")
   return "due " + new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }); };
 const VIEWS = { paperMark, home, dashboard, startTest, results, reviewItem, settings, browse, custom, signin, linkDevice, parent: (sid) => { // pin "last viewed" to an explicit sid/"" in the history entry, so Back re-renders the same screen
     if (sid == null) { sid = P.storedSid() || ""; if (cur?.v === "parent") cur.args = [sid]; }
-    return P.parentView(go, sid); }, parentReview: (sid, sesId, k) => P.reviewView(go, sid, sesId, k), bluebook: () => BU.entryView(go) };
+    return P.parentView(go, sid); }, parentReview: (sid, sesId, k, filt) => P.reviewView(go, sid, sesId, k, filt), bluebook: () => BU.entryView(go) };
 
 // General Feedback (every page): a small fixed button; the question runner has it in its footer instead (CSS hides the
 // fixed one there so it never covers answer choices or Next).
@@ -707,10 +707,13 @@ function results(ses) {
     <header class="top"><h1 class="brand">Results</h1><button class="btn" id="home">Back to dashboard</button></header>
     <p class="muted">${esc(KIND_NAME[ses.kind] || ses.kind)} · ${new Date(ses.start).toLocaleDateString()}</p>
     ${R.statsHTML(ses)}
-    ${R.overviewHTML(ses)}</div>`;
+    ${R.overviewHTML(ses, { marks: myMarks(ses) })}</div>`;
   $("#home").onclick = () => go("dashboard");
-  R.wire(app, { onOpen: (k) => go("reviewItem", ses, k) });
+  R.wire(app, { onOpen: (k) => go("reviewItem", ses, k), onWG: () => { const wg = R.wgList(ses); if (wg.length) go("reviewItem", ses, wg[0], "wg"); } });
 }
+// The student's own "reviewed" checks live on the session's snapshot rows (synced with progress).
+const liveSes = (ses) => S.current()?.sessions?.find((x) => x.id === ses.id) || ses;
+const myMarks = (ses) => new Set((liveSes(ses).snapshot || []).map((r, k) => (r.reviewed ? k : -1)).filter((k) => k >= 0));
 
 // Return to a screen that is the history entry right before this one (history.back keeps Back/Forward in step), else replace.
 function backTo(v, ...args) {
@@ -718,17 +721,21 @@ function backTo(v, ...args) {
   if (prev && prev.v === v && sameArgs(prev.args, args)) return history.back();
   goReplace(v, ...args);
 }
-function reviewItem(ses, k) {
+function reviewItem(ses, k, filt = null) {
   const st = S.current();
+  ses = liveSes(ses);
   k = Math.max(0, Math.min((ses.snapshot?.length || 1) - 1, k | 0));
+  const only = filt === "wg" ? R.wgList(ses) : null;
   const extra = (r, k) => `${r.req && !r.a.paper ? `<p class="small">Step count above is read from your ${r.a.mode === "type" ? "typed lines" : "handwriting"}. Tutor fix: <input type="number" min="0" max="${r.req}" value="${r.shown}" data-fix="${k}" class="fix"></p>` : ""}
     <p class="rprow"><button class="btn tiny rpbtn" data-rep="${k}">${r.reported ? "Reported ✓" : "⚠ Report a problem with this question"}</button></p>`;
   app.innerHTML = `<div class="page">
     <header class="top"><h1 class="brand">Review</h1><button class="btn" id="home">Back to dashboard</button></header>
-    ${R.detailHTML(ses, k, { extra })}</div>`;
+    ${R.detailHTML(ses, k, { extra, marks: myMarks(ses), only })}</div>`;
   tex(app);
   $("#home").onclick = () => go("dashboard");
-  R.wire(app, { onOpen: (j) => goReplace("reviewItem", ses, j), onNav: (j) => goReplace("reviewItem", ses, j), onAll: () => backTo("results", ses) });
+  R.wire(app, { onOpen: (j) => goReplace("reviewItem", ses, j, filt), onNav: (j) => goReplace("reviewItem", ses, j, filt), onAll: () => backTo("results", ses),
+    onWG: (on) => { const wg = R.wgList(ses); goReplace("reviewItem", ses, on && !wg.includes(k) ? wg[0] : k, on ? "wg" : null); },
+    onMark: (on) => { ses.snapshot[k].reviewed = on || undefined; S.persist(); app.querySelector(`.rjump [data-q="${k}"]`)?.classList.toggle("rv", on); } });
   app.querySelectorAll("[data-rep]").forEach((b) => b.onclick = () => {
     const r = ses.snapshot[+b.dataset.rep], it = r.item;
     openReport(it, { student: st, session: ses.log || null, given: r.a.paper ? null : it.fmt === "mcq" ? r.a.choice ?? null : r.a.spr || null, place: "review", screen: "results" },

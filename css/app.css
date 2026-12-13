@@ -370,3 +370,12 @@ html[data-text=xlarge] { font-size: 20px; } html[data-text=xlarge] body { font-s
 .rscratch { border: 1px solid var(--line); border-radius: 8px; padding: .6rem .8rem; margin: .8rem 0; }
 .inkwrap { overflow-x: auto; margin-top: .4rem; } .inkwrap canvas.ink { border: 1px solid var(--line); border-radius: 6px; background: #fff; display: block; max-width: none; }
 .sp-tools kbd { font: 600 .7rem/1 system-ui, sans-serif; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 .25rem; margin-left: .2rem; color: #5b6678; background: #f6f7f9; }
+/* Reviewed checkmarks + wrong/guessed-only stepping (js/review.js) */
+.rgrid .pcell.rv, .rlegend i.pcell.rv { position: relative; }
+.rgrid .pcell.rv::after { content: "✔"; position: absolute; top: -7px; right: -7px; width: 18px; height: 18px; border-radius: 50%; background: var(--blue); color: #fff; font-size: 11px; line-height: 18px; text-align: center; font-weight: 700; }
+.rlegend i.pcell.rv { background: var(--blue); border-color: var(--blue); border-radius: 50%; }
+.rgrid .pcell.dim { opacity: .35; }
+.rvrow { display: flex; gap: .8rem; align-items: center; flex-wrap: wrap; margin: .2rem 0 .5rem; }
+.rvbox { display: inline-flex; gap: .45rem; align-items: center; border: 2px solid var(--line); border-radius: 10px; padding: .35rem .8rem; font-weight: 700; cursor: pointer; user-select: none; }
+.rvbox input { width: 1.2rem; height: 1.2rem; accent-color: var(--blue); } .rvbox.on { border-color: var(--blue); background: var(--blue2); }
+.wgbar { display: flex; gap: .8rem; align-items: center; flex-wrap: wrap; } .rvtick { color: var(--blue); }

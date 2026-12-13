@@ -115,3 +115,10 @@ CREATE TABLE IF NOT EXISTS mail (
   forwarded INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS mail_ts ON mail(ts DESC);
+
+-- Tutor's "reviewed" checkmarks on a student's session questions (review pages). The student's own marks live in
+-- their progress copy (snapshot row .reviewed); these are the tutor's, one row per checked question.
+CREATE TABLE IF NOT EXISTS tutor_reviews (
+  tutor_id TEXT NOT NULL, student_id TEXT NOT NULL, ses TEXT NOT NULL, q INTEGER NOT NULL, at INTEGER NOT NULL,
+  PRIMARY KEY (tutor_id, student_id, ses, q)
+);

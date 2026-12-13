@@ -181,7 +181,7 @@ async function student(sid) {
 // k = -1: overview (score, confident errors, score if those were right, grid of every question); k >= 0: one question.
 // Tutor links only: parents see summaries until David decides what parents get (docs/parent-mode.md).
 let cache = null; // last student loaded by student(): {sid, meta, st}
-export async function reviewView(goFn, sid, sesId, k = -1) {
+export async function reviewView(goFn, sid, sesId, k = -1, filt = null) {
   go = goFn; state.sid = sid;
   if (!A.signedIn()) return signin();
   if (cache?.sid !== sid) {
@@ -194,19 +194,32 @@ export async function reviewView(goFn, sid, sesId, k = -1) {
   const { meta, st } = cache, ses = (st?.sessions || []).find((x) => x.id === sesId);
   const head = `<p><a href="#" id="pvstu">← ${esc(st?.name || meta.email)}</a></p>`;
   if (meta.role !== "tutor" || !ses?.snapshot) { frame(`${head}<p class="muted">${meta.role !== "tutor" ? "Question-by-question review is available to the student's tutor." : "This session has no question details saved."}</p>`); return wireStu(sid); }
+  // the tutor's own "reviewed" checks (worker /api/tutor/reviews), cached per session
+  const mk = `${sid}:${sesId}`;
+  if (!marksCache.has(mk)) { const r = await api(`/api/tutor/reviews?student=${encodeURIComponent(sid)}&ses=${encodeURIComponent(sesId)}`); marksCache.set(mk, new Set(r.ok ? r.body.marks || [] : [])); }
+  const marks = marksCache.get(mk);
   const title = `<h2 class="pv-name">${esc(st.name)}: ${esc(KIND_DETAIL[ses.kind] || "Practice")} <span class="small muted">${dayTime(ses.start)}</span></h2>`;
   if (k < 0) {
-    frame(`${head}${title}${R.statsHTML(ses, { they: true })}${R.overviewHTML(ses)}`);
-    R.wire(app(), { onOpen: (j) => go("parentReview", sid, sesId, j) });
+    frame(`${head}${title}${R.statsHTML(ses, { they: true })}${R.overviewHTML(ses, { marks })}`);
+    R.wire(app(), { onOpen: (j) => go("parentReview", sid, sesId, j), onWG: () => { const wg = R.wgList(ses); if (wg.length) go("parentReview", sid, sesId, wg[0], "wg"); } });
   } else {
     k = Math.min(k, ses.snapshot.length - 1);
-    frame(`${head}${title}${R.detailHTML(ses, k)}`);
+    const only = filt === "wg" ? R.wgList(ses) : null;
+    frame(`${head}${title}${R.detailHTML(ses, k, { marks, only, otherMark: ses.snapshot[k].reviewed ? `${st.name} marked this reviewed` : "" })}`);
     window.renderMathInElement?.(app(), { delimiters: [{ left: "$", right: "$", display: false }], ignoredClasses: ["nomath"], throwOnError: false });
     R.showInk(app(), I, ses, k, { student: sid, local: false });
-    R.wire(app(), { onOpen: (j) => go.replace("parentReview", sid, sesId, j), onNav: (j) => go.replace("parentReview", sid, sesId, j), onAll: () => (go.back || go)("parentReview", sid, sesId, -1) });
+    R.wire(app(), { onOpen: (j) => go.replace("parentReview", sid, sesId, j, filt), onNav: (j) => go.replace("parentReview", sid, sesId, j, filt), onAll: () => (go.back || go)("parentReview", sid, sesId, -1),
+      onWG: (on) => { const wg = R.wgList(ses); go.replace("parentReview", sid, sesId, on && !wg.includes(k) ? wg[0] : k, on ? "wg" : null); },
+      onMark: async (on) => {
+        on ? marks.add(k) : marks.delete(k);
+        app().querySelector(`.rjump [data-q="${k}"]`)?.classList.toggle("rv", on);
+        const r = await post("/api/tutor/review", { student_id: sid, ses: sesId, q: k, on });
+        if (!r.ok) { on ? marks.delete(k) : marks.add(k); const c = $("#rvchk"); if (c) { c.checked = !on; c.closest(".rvbox")?.classList.toggle("on", !on); } app().querySelector(`.rjump [data-q="${k}"]`)?.classList.toggle("rv", !on); alert(r.body.error || "Couldn't save the checkmark. Try again."); }
+      } });
   }
   wireStu(sid);
 }
+const marksCache = new Map(); // "<student>:<session>" -> Set of question indexes the tutor checked
 function wireStu(sid) { $("#pvstu")?.addEventListener("click", (e) => { e.preventDefault(); go("parent", sid); }); }
 
 // ---------- tutor: assign homework (worker /api/tutor/*) ----------

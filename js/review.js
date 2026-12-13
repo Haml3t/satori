@@ -35,6 +35,10 @@ export function sessionStats(ses) {
     scale: adaptive ? ses.scale ?? scaleOf(right, total, ses.route) : null, scaleIf: adaptive ? scaleOf(right + ce, total, ses.route) : null };
 }
 
+// "Needs review" = wrong (incl. blank) or guessed. Review marks: opts.marks = Set of checked question indexes.
+export const needsReview = (r) => !r.ok || r.a?.conf !== "sure";
+export const wgList = (ses) => (ses.snapshot || []).map((r, k) => (needsReview(r) ? k : -1)).filter((k) => k >= 0);
+
 export const answerText = (r) => {
   const it = r.item;
   if (r.a?.paper && it.fmt === "mcq" && r.a.choice != null) return LETTERS[r.a.choice];
@@ -61,39 +65,49 @@ export function statsHTML(ses, { they = false } = {}) {
 }
 
 // Grid of every question (grouped by module for adaptive tests) + a clickable list. Cells/rows carry data-q = index.
-export function overviewHTML(ses) {
+export function overviewHTML(ses, { marks = new Set() } = {}) {
+  const wg = wgList(ses), left = wg.filter((k) => !marks.has(k)).length;
   return `<section class="rover">
+    ${wg.length ? `<p class="wgbar"><button class="btn primary" id="rwg">Review wrong and guessed answers (${wg.length})</button>
+      <span class="small muted">${marks.size} of ${(ses.snapshot || []).length} questions marked reviewed${left < wg.length ? ` · ${left} wrong/guessed still to review` : ""}</span></p>` : `<p class="small muted">Nothing wrong or guessed in this set.</p>`}
     <h3>All questions <span class="small muted">tap one to see it</span></h3>
-    ${gridHTML(ses)}
-    <div class="rlist">${listHTML(ses)}</div>
+    ${gridHTML(ses, -1, { marks })}
+    <div class="rlist">${listHTML(ses, marks)}</div>
   </section>`;
 }
 // Legend + grid of every question (by module). cur = index of the question on screen (highlighted), or -1.
-export function gridHTML(ses, cur = -1) {
+export function gridHTML(ses, cur = -1, { marks = new Set(), only = null } = {}) {
   const rows = ses.snapshot || [];
   const mods = [...new Set(rows.map((r) => r.module || 1))];
-  const grid = (filter) => `<div class="pgrid rgrid">${rows.map((r, k) => filter(r) ? `<button class="pcell ${cellClass(r)}${k === cur ? " sel" : ""}" data-q="${k}" title="${esc(SKILLS[r.item.skill]?.name || "")}"><b>${num(ses, k)}</b><span>${!answeredRow(r) ? "—" : r.ok ? "✓" : "✗"}${isConfErr(r) ? " ⚠" : r.a.conf !== "sure" ? ` ${r.a.conf === "weak" ? "W" : "E"}` : ""}</span></button>` : "").join("")}</div>`;
-  return `<div class="legend rlegend"><span><i class="pcell right"></i>right</span><span><i class="pcell guess"></i>right, guessed</span><span><i class="pcell gwrong"></i>wrong, guessed</span><span><i class="pcell wrong"></i>wrong, said Sure ⚠</span><span><i class="pcell blank"></i>left blank</span><span class="small muted">solid border = Sure · dashed = guess</span></div>
+  const grid = (filter) => `<div class="pgrid rgrid">${rows.map((r, k) => filter(r) ? `<button class="pcell ${cellClass(r)}${k === cur ? " sel" : ""}${marks.has(k) ? " rv" : ""}${only && !only.includes(k) ? " dim" : ""}" data-q="${k}" title="${esc(SKILLS[r.item.skill]?.name || "")}"><b>${num(ses, k)}</b><span>${!answeredRow(r) ? "—" : r.ok ? "✓" : "✗"}${isConfErr(r) ? " ⚠" : r.a.conf !== "sure" ? ` ${r.a.conf === "weak" ? "W" : "E"}` : ""}</span></button>` : "").join("")}</div>`;
+  return `<div class="legend rlegend"><span><i class="pcell right"></i>right</span><span><i class="pcell guess"></i>right, guessed</span><span><i class="pcell gwrong"></i>wrong, guessed</span><span><i class="pcell wrong"></i>wrong, said Sure ⚠</span><span><i class="pcell blank"></i>left blank</span><span><i class="pcell rv"></i>reviewed</span><span class="small muted">solid border = Sure · dashed = guess</span></div>
     ${mods.length > 1 ? mods.map((m) => `<h4>Module ${m}</h4>${grid((r) => (r.module || 1) === m)}`).join("") : grid(() => true)}`;
 }
-function listHTML(ses) {
+function listHTML(ses, marks = new Set()) {
   const rows = ses.snapshot || [];
   return `${rows.map((r, k) => `<button class="rrow ${r.ok ? "ok" : "no"} ${isConfErr(r) ? "confERR" : !r.ok && answeredRow(r) ? "gw" : ""}" data-q="${k}">
       <span class="n">${num(ses, k)}</span><span class="mark">${r.ok ? "✓" : "✗"}</span><span class="sk">${esc(SKILLS[r.item.skill]?.name || r.item.skill)} · ${DIFF_NAME[r.item.diff] || ""}</span>
-      <span class="cf">${answeredRow(r) ? CONF_LABEL[r.a.conf] || "" : "blank"}${isConfErr(r) ? " ⚠" : ""}</span><span class="tm">${r.a?.ms ? Math.round(r.a.ms / 1000) + "s" : ""}</span><span class="go">›</span></button>`).join("")}`;
+      <span class="cf">${answeredRow(r) ? CONF_LABEL[r.a.conf] || "" : "blank"}${isConfErr(r) ? " ⚠" : ""}</span><span class="tm">${r.a?.ms ? Math.round(r.a.ms / 1000) + "s" : ""}</span><span class="go">${marks.has(k) ? '<b class="rvtick" title="reviewed">✔</b>' : "›"}</span></button>`).join("")}`;
 }
 
 // One question. extra(r, k) -> extra HTML for the caller (ink canvas, step fix, report button).
-export function detailHTML(ses, k, { extra = () => "" } = {}) {
+// opts: marks (Set, this viewer's reviewed checks), only (array of indexes when stepping through wrong/guessed only),
+// otherMark (text shown when the other side marked it, e.g. "AJ marked this reviewed").
+export function detailHTML(ses, k, { extra = () => "", marks = new Set(), only = null, otherMark = "" } = {}) {
   const rows = ses.snapshot || [], r = rows[k], it = r.item, n = rows.length;
+  const seq = only || rows.map((_, i) => i), pos = seq.indexOf(k);
+  const prev = pos > 0 ? seq[pos - 1] : only ? -1 : k - 1, next = pos >= 0 && pos < seq.length - 1 ? seq[pos + 1] : only ? -1 : (k < n - 1 ? k + 1 : -1);
   const sk = SKILLS[it.skill], dom = DOMAINS[sk?.domain || it.domain];
   const status = !answeredRow(r) ? "✗ Left blank" : r.ok ? "✓ Correct" : "✗ Wrong";
   return `<section class="rdetail">
-    <div class="rnav"><button class="btn" data-qnav="${k - 1}" ${k ? "" : "disabled"}>‹ Previous</button>
+    <div class="rnav"><button class="btn" data-qnav="${prev}" ${prev >= 0 ? "" : "disabled"}>‹ Previous</button>
       <button class="btn" id="rall">All questions</button>
-      <span class="rpos">Question <b>${num(ses, k)}</b> of ${(ses.offset || 0) + n}${r.module && rows.some((x) => (x.module || 1) > 1) ? ` · module ${r.module}` : ""}</span>
-      <button class="btn primary" data-qnav="${k + 1}" ${k < n - 1 ? "" : "disabled"}>Next ›</button></div>
-    <details class="rjump" open><summary>All questions <span class="small muted">tap one to jump</span></summary>${gridHTML(ses, k)}</details>
+      <span class="rpos">Question <b>${num(ses, k)}</b> of ${(ses.offset || 0) + n}${r.module && rows.some((x) => (x.module || 1) > 1) ? ` · module ${r.module}` : ""}${only ? `<br><span class="small">wrong/guessed ${pos >= 0 ? pos + 1 : "–"} of ${only.length}</span>` : ""}</span>
+      <button class="btn primary" data-qnav="${next}" ${next >= 0 ? "" : "disabled"}>Next ›</button></div>
+    <p class="rvrow"><label class="rvbox ${marks.has(k) ? "on" : ""}"><input type="checkbox" id="rvchk" ${marks.has(k) ? "checked" : ""}> Reviewed</label>
+      ${otherMark ? `<span class="small muted">${esc(otherMark)}</span>` : ""}
+      ${only ? `<button class="btn tiny" id="rwgoff">Show all questions</button>` : wgList(ses).length ? `<button class="btn tiny" id="rwgon">Only wrong and guessed</button>` : ""}</p>
+    <details class="rjump" open><summary>All questions <span class="small muted">tap one to jump</span></summary>${gridHTML(ses, k, { marks, only })}</details>
     <div class="fb ${r.ok ? "ok" : "no"}"><b>${status}</b> · Your answer: <b>${esc(answerText(r))}</b> · Correct: <b>${esc(keyText(it))}</b>
       · ${answeredRow(r) ? esc(CONF_LABEL[r.a.conf] || "") : "no confidence mark"}${isConfErr(r) ? ` <span class="cetag">⚠ confident error</span>` : ""}${r.a?.ms ? ` · ${Math.round(r.a.ms / 1000)} s` : ""}
       ${r.mistake ? `<br>Likely mistake: <b>${esc(r.mistake)}</b>` : ""}</div>
@@ -110,7 +124,7 @@ export function detailHTML(ses, k, { extra = () => "" } = {}) {
       <div class="inkwrap"><canvas class="ink" id="rink" hidden></canvas></div><p class="small muted" id="rinkmsg">${r.a?.mode === "type" && r.a?.text ? "" : "Loading…"}</p></div>`}
     ${it.expl ? `<div class="expl"><b>Explanation.</b> ${it.expl}</div>` : ""}
     ${extra(r, k)}
-    <div class="rnav bottom"><button class="btn" data-qnav="${k - 1}" ${k ? "" : "disabled"}>‹ Previous</button><button class="btn primary" data-qnav="${k + 1}" ${k < n - 1 ? "" : "disabled"}>Next ›</button></div>
+    <div class="rnav bottom"><button class="btn" data-qnav="${prev}" ${prev >= 0 ? "" : "disabled"}>‹ Previous</button><button class="btn primary" data-qnav="${next}" ${next >= 0 ? "" : "disabled"}>Next ›</button></div>
   </section>`;
 }
 
@@ -124,8 +138,14 @@ export async function showInk(root, I, ses, k, opts = {}) {
 }
 
 // Wire clicks inside `root`: onOpen(k) for grid cells/list rows, onNav(k) for Previous/Next, onAll() for All questions.
-export function wire(root, { onOpen, onNav, onAll }) {
+// onWG(on) = start/stop "wrong and guessed only"; onMark(checked) = Reviewed checkbox.
+export function wire(root, { onOpen, onNav, onAll, onWG, onMark }) {
   root.querySelectorAll("[data-q]").forEach((b) => b.onclick = (e) => { e.preventDefault(); onOpen?.(+b.dataset.q); });
-  root.querySelectorAll("[data-qnav]").forEach((b) => b.onclick = () => onNav?.(+b.dataset.qnav));
+  root.querySelectorAll("[data-qnav]").forEach((b) => b.onclick = () => { if (+b.dataset.qnav >= 0) onNav?.(+b.dataset.qnav); });
   root.querySelector("#rall")?.addEventListener("click", () => onAll?.());
+  root.querySelector("#rwg")?.addEventListener("click", () => onWG?.(true));
+  root.querySelector("#rwgon")?.addEventListener("click", () => onWG?.(true));
+  root.querySelector("#rwgoff")?.addEventListener("click", () => onWG?.(false));
+  const c = root.querySelector("#rvchk");
+  if (c) c.onchange = () => { c.closest(".rvbox")?.classList.toggle("on", c.checked); onMark?.(c.checked); };
 }
