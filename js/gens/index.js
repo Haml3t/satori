@@ -49,6 +49,8 @@ export function make(t, diff, seed) {
     skill: t.skill, domain: SKILLS[t.skill].domain, diff, fmt: t.fmt,
     tags: t.tags || [], passage: texComma(q.passage || ""), stem: texComma(q.stem),
     choices: choices && choices.map(texComma), answer, mistakes, accepted: q.accepted, expl: texComma(q.expl), steps: q.steps || [], value: texComma(q.value),
+    // optional worked solution: [[step name, worked line with numbers], ...] (shown step by step on review pages)
+    ...(Array.isArray(q.work) ? { work: q.work.map((w) => (Array.isArray(w) ? [w[0], texComma(w[1])] : [null, texComma(w)])) } : {}),
   };
 }
 

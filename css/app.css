@@ -383,3 +383,5 @@ html[data-text=xlarge] { font-size: 20px; } html[data-text=xlarge] body { font-s
 .rtry, .rexpl { margin: .8rem 0; } .rtry summary, .rexpl summary { cursor: pointer; }
 .rtry-pad { height: 420px; margin-top: .4rem; } @media (max-width: 520px) { .rtry-pad { height: 340px; } }
 .inkwrap canvas.ink[hidden] { display: none; }
+.wsteps { padding-left: 1.4rem; margin: .4rem 0; } .wsteps li { margin: .45rem 0; } .wsteps li.hid { display: none; }
+.wstep { font-size: .85rem; color: var(--mut); text-transform: none; } .rexpl[open] { background: var(--bg); border-radius: 8px; padding: .5rem .8rem; }

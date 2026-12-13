@@ -5,6 +5,7 @@
 //   detailHTML(ses, k) one question: right/wrong, answers, skill/difficulty/topic tags, steps, explanation
 // Callers add their own extras (ink, step fix, report button) through the `extra` hook and wire the clicks.
 import { SKILLS, DOMAINS, DIFF_NAME } from "./taxonomy.js";
+import { templates, make } from "./gens/index.js";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const pct = (x) => (x == null ? "–" : Math.round(x * 100) + "%");
@@ -90,6 +91,48 @@ function listHTML(ses, marks = new Set()) {
       <span class="cf">${answeredRow(r) ? CONF_LABEL[r.a.conf] || "" : "blank"}${isConfErr(r) ? " ⚠" : ""}</span><span class="tm">${r.a?.ms ? Math.round(r.a.ms / 1000) + "s" : ""}</span><span class="go">${marks.has(k) ? '<b class="rvtick" title="reviewed">✔</b>' : "›"}</span></button>`).join("")}`;
 }
 
+// ---------- step-by-step solution ----------
+// Source, best first: item.work = [[step, worked line], ...] from the generator; else the same item rebuilt from its
+// template + seed with today's generator (only if the rebuilt stem matches what the student saw, so a changed template
+// never shows a mismatched solution); else the explanation split into sentences, paired with the step names when the
+// counts match. Steps are revealed one at a time (Show next step / Show all) so a retry isn't spoiled.
+function splitSentences(s) {
+  const out = []; let cur = "", math = false;
+  for (let i = 0; i < (s || "").length; i++) {
+    const ch = s[i]; cur += ch;
+    if (ch === "$" && s[i - 1] !== "\\") math = !math;
+    // sentence end: "." or ";" outside math, then a space and a capital letter or math (decimals have no space after)
+    if (!math && (ch === "." || ch === ";") && /\s/.test(s[i + 1] || "") && /^\s+[A-Z$\\]/.test(s.slice(i + 1))) { if (cur.trim()) out.push(cur.trim()); cur = ""; }
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
+}
+export function workOf(it) {
+  if (Array.isArray(it.work) && it.work.length) return { lines: it.work.map((w) => (Array.isArray(w) ? { step: w[0], line: w[1] } : { step: null, line: w })), src: "work" };
+  if (it.tpl && it.seed != null) {
+    try {
+      const t = templates().find((x) => x.id === it.tpl);
+      if (t) { const re = make(t, it.diff, it.seed); if (re.stem === it.stem && Array.isArray(re.work) && re.work.length) return workOf({ work: re.work }); }
+    } catch { /* template changed or missing: fall back */ }
+  }
+  const sents = splitSentences(it.expl || ""), steps = it.steps || [];
+  if (steps.length && steps.length === sents.length) return { lines: sents.map((line, i) => ({ step: steps[i], line })), src: "paired" };
+  return { lines: sents.map((line) => ({ step: null, line })), plan: steps.length ? steps : null, src: "expl" };
+}
+function solutionHTML(it) {
+  const w = workOf(it); if (!w.lines.length) return "";
+  return `<details class="rexpl"><summary><b>Step-by-step solution</b> <span class="small muted">(tap to show)</span></summary>
+    ${w.plan ? `<p class="small"><b>Plan:</b> ${w.plan.map((s, i) => `${i + 1}. ${s}`).join(" · ")}</p>` : ""}
+    <ol class="wsteps">${w.lines.map((l, i) => `<li class="${i ? "hid" : ""}">${l.step ? `<b class="wstep">${l.step}</b><br>` : ""}<span class="wline">${l.line}</span></li>`).join("")}</ol>
+    ${w.lines.length > 1 ? `<p class="wbtns"><button class="btn tiny" data-wnext>Show next step</button> <button class="btn tiny" data-wall>Show all steps</button></p>` : ""}</details>`;
+}
+function wireSolution(root) {
+  const lis = () => [...root.querySelectorAll(".wsteps li.hid")];
+  const sync = () => { if (!lis().length) root.querySelector(".wbtns")?.remove(); };
+  root.querySelector("[data-wnext]")?.addEventListener("click", () => { lis()[0]?.classList.remove("hid"); sync(); });
+  root.querySelector("[data-wall]")?.addEventListener("click", () => { lis().forEach((l) => l.classList.remove("hid")); sync(); });
+}
+
 // One question. extra(r, k) -> extra HTML for the caller (ink canvas, step fix, report button).
 // opts: marks (Set, this viewer's reviewed checks), only (array of indexes when stepping through wrong/guessed only),
 // otherMark (text shown when the other side marked it, e.g. "AJ marked this reviewed").
@@ -125,7 +168,7 @@ export function detailHTML(ses, k, { extra = () => "", marks = new Set(), only =
       <div class="inkwrap"><canvas class="ink" id="rink" hidden></canvas></div><p class="small muted" id="rinkmsg">${r.a?.mode === "type" && r.a?.text ? "" : "Loading…"}</p></div>`}
     <details class="rtry" open><summary><b>Work it again</b> <span class="small muted">a scratch pad for trying again or working through it with your tutor</span></summary>
       <div class="sp-host rtry-pad" id="rtrypad"></div><p class="small muted" id="rtrynote"></p></details>
-    ${it.expl ? `<details class="rexpl"><summary><b>Explanation</b> <span class="small muted">(tap to show)</span></summary><div class="expl">${it.expl}</div></details>` : ""}
+    ${solutionHTML(it)}
     ${extra(r, k)}
     <div class="rnav bottom"><button class="btn" data-qnav="${prev}" ${prev >= 0 ? "" : "disabled"}>‹ Previous</button><button class="btn primary" data-qnav="${next}" ${next >= 0 ? "" : "disabled"}>Next ›</button></div>
   </section>`;
@@ -184,6 +227,7 @@ export function wire(root, { onOpen, onNav, onAll, onWG, onMark }) {
   root.querySelectorAll("[data-qnav]").forEach((b) => b.onclick = () => { if (+b.dataset.qnav >= 0) onNav?.(+b.dataset.qnav); });
   root.querySelector("#rall")?.addEventListener("click", () => onAll?.());
   root.querySelector("#rcalc")?.addEventListener("click", () => toggleDesmos());
+  wireSolution(root);
   root.querySelector("#rwg")?.addEventListener("click", () => onWG?.(true));
   root.querySelector("#rwgon")?.addEventListener("click", () => onWG?.(true));
   root.querySelector("#rwgoff")?.addEventListener("click", () => onWG?.(false));
