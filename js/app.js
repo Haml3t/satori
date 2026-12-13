@@ -771,6 +771,7 @@ function reviewItem(ses, k, filt = null) {
       () => { r.reported = true; b.textContent = "Reported ✓"; S.persist(); });
   });
   R.showInk(app, I, ses, k);
+  R.mountTry(app, createScratch, ses, k);
   app.querySelectorAll(".fix").forEach((inp) => inp.onchange = () => {
     const k = +inp.dataset.fix, r = ses.snapshot[k], v = Math.max(0, Math.min(r.req, +inp.value));
     r.shown = v;

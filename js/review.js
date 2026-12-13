@@ -122,10 +122,21 @@ export function detailHTML(ses, k, { extra = () => "", marks = new Set(), only =
       ${it.fmt === "mcq" ? `<ol class="rch" type="A">${it.choices.map((c, j) => `<li class="${j === it.answer ? "right" : j === r.a?.choice ? "wrong" : ""}">${c}${j === r.a?.choice ? ` <span class="small"><b>← ${r.a?.paper ? "answer on paper" : "your answer"}</b></span>` : ""}${it.mistakes?.[j] && j !== it.answer ? ` <span class="why">(trap: ${esc(it.mistakes[j])})</span>` : ""}</li>`).join("")}</ol>` : ""}</div>
     ${r.a?.paper ? "" : `<div class="rscratch"><b>Scratch work</b>${r.a?.text ? `<pre class="typed">${esc(r.a.text)}</pre>` : ""}
       <div class="inkwrap"><canvas class="ink" id="rink" hidden></canvas></div><p class="small muted" id="rinkmsg">${r.a?.mode === "type" && r.a?.text ? "" : "Loading…"}</p></div>`}
-    ${it.expl ? `<div class="expl"><b>Explanation.</b> ${it.expl}</div>` : ""}
+    <details class="rtry" open><summary><b>Work it again</b> <span class="small muted">a fresh scratch pad for trying again or working through it with your tutor (kept while this page is open, not saved)</span></summary>
+      <div class="sp-host rtry-pad" id="rtrypad"></div></details>
+    ${it.expl ? `<details class="rexpl"><summary><b>Explanation</b> <span class="small muted">(tap to show)</span></summary><div class="expl">${it.expl}</div></details>` : ""}
     ${extra(r, k)}
     <div class="rnav bottom"><button class="btn" data-qnav="${prev}" ${prev >= 0 ? "" : "disabled"}>‹ Previous</button><button class="btn primary" data-qnav="${next}" ${next >= 0 ? "" : "disabled"}>Next ›</button></div>
   </section>`;
+}
+
+// "Work it again" pad on a detail page: createScratch from js/scratch.js; work is kept per question in memory while
+// the app is open (jumping between questions keeps it), never saved or uploaded.
+const tryPads = new Map();
+export function mountTry(root, createScratch, ses, k) {
+  const host = root.querySelector("#rtrypad"); if (!host) return;
+  const key = `${ses.id}:${k}`, pad = createScratch(host, { onChange: (s) => tryPads.set(key, s) });
+  pad.load(tryPads.get(key) || { mode: "ink" }, 0);
 }
 
 // Fill the Scratch work box of a detail page: ink from this device or the server (I = js/ink.js).
