@@ -73,7 +73,14 @@ const ctxFits = (skill, diff, fmt) => templates(skill).some((t) => t.diffs.inclu
 export function buildModule(seed, { n = 22, mix = { E: 0.33, M: 0.34, H: 0.33 }, skills = null, publicOnly = false } = {}) {
   const r = rng(`mod:${seed}`);
   const bp = { H: 8, P: 8, Q: 3, S: 3 };
-  if (n !== 22) for (const d in bp) bp[d] = Math.round((bp[d] * n) / 22);
+  // Scale the 8/8/3/3 blueprint to n with largest remainders so the counts add up to exactly n
+  // (plain rounding gave 5+5+2+2 = 14 for Mixed review's 15).
+  if (n !== 22) {
+    const raw = Object.fromEntries(Object.entries(bp).map(([d, c]) => [d, (c * n) / 22]));
+    for (const d in bp) bp[d] = Math.floor(raw[d]);
+    let left = n - Object.values(bp).reduce((a, b) => a + b, 0);
+    for (const d of Object.keys(bp).sort((a, b) => (raw[b] - bp[b]) - (raw[a] - bp[a]) || bp[b] - bp[a])) { if (left-- <= 0) break; bp[d]++; }
+  }
   const items = [], seen = new Set();
   const diffs = [];
   for (const d of DIFFS) for (let i = 0; i < Math.round(mix[d] * n); i++) diffs.push(d);
