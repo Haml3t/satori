@@ -313,7 +313,7 @@ function dashboard() {
     <section class="actions">
       ${paper && !paper.enterOnly ? `<button class="btn primary xl" data-go="paper">${paper.draft ? "Continue your homework" : "Do your homework here"}<small>${paper.draft ? `${paper.draft.ans.filter(answered).length} of ${paper.items.length} answered · ` : ""}${esc(paper.title)} · the same ${paper.items.length} questions as the paper packet, graded for you · no timer</small></button>` : ""}
       ${paper ? `<button class="btn ${paper.enterOnly ? "primary " : ""}xl" id="paperbtn">Already did it on paper? Enter it<small>${paper.enterOnly ? `${esc(paper.title)} · ` : ""}tap each number that was wrong or guessed: the answer put + how sure</small></button>` : ""}
-      ${hasDiag ? "" : `<button class="btn ${sets.length || paper ? "" : "primary"} xl" data-go="diagnostic">Take the diagnostic<small>2 adaptive modules · 22 questions · 35 min each</small></button>`}
+      ${hasDiag ? "" : `<button class="btn ${sets.length || paper ? "" : "primary"} xl" data-go="diagnostic">Take the diagnostic<small>2 adaptive modules · 22 questions · ${X.moduleMs() ? `${X.moduleMs() / 60000} min each` : "untimed"}</small></button>`}
       <button class="btn ${hasDiag ? "primary" : ""} xl" data-go="focus">Recommended set<small>10 questions picked for you: ${pri.slice(0, 3).map((p) => esc(shortSkill(p.skill))).join(", ")} + review · difficulty matched to your level</small></button>
       <button class="btn xl" id="custombtn">Build your own set<small>pick topics, difficulty and length</small></button>
       <button class="btn xl" data-go="wide">Mixed review<small>15 questions from every area</small></button>
@@ -390,7 +390,7 @@ function startTest(kind, skill, asg = null) {
   if (!items.length) { alert("No questions available for that yet."); return go("dashboard"); }
   test = { kind, seed, adaptive, title, minutes, module: 1, modules: [], items, i: 0, ans: items.map(() => ({ conf: "sure", flag: false, elim: [] })), start: Date.now(), qStart: Date.now() };
   if (kind === "paper" && st.assigned.draft?.ans?.length === items.length) { test.ans = st.assigned.draft.ans; test.i = st.assigned.draft.i || 0; restoreInkDraft(); }
-  test.deadline = minutes ? Date.now() + minutes * 60000 : 0;
+  test.deadline = minutes ? (adaptive ? (X.moduleMs() ? Date.now() + X.moduleMs() : 0) : Date.now() + minutes * 60000) : 0;
   test.sid = Date.now().toString(36);
   if (asg) test.asg = asg;
   if (kind === "custom" && skill?.scored) test.scored = true;
@@ -404,7 +404,7 @@ function resumeDraft(d, ref) {
   test = { kind: d.kind, seed: d.seed, adaptive: d.adaptive, title: d.title, minutes: d.minutes || 0, module: d.module || 1, modules: d.modules || [],
     items: d.items, ans: d.ans.map((a) => ({ conf: "sure", flag: false, elim: [], ...a })), i: Math.min(d.i || 0, d.items.length - 1),
     start: d.start, qStart: Date.now(), sid: d.sid, asg: ref, entry: cur?.n, ...(d.route ? { route: d.route } : {}) };
-  test.deadline = test.minutes ? Date.now() + Math.max(1000, d.left || 0) : 0;
+  test.deadline = test.minutes && !d.untimed ? Date.now() + Math.max(1000, d.left || 0) : 0; // untimed (Accessibility) stays untimed
   restoreInkDraft(); // handwriting from before the reload (kept outside the draft, see saveInkDraft)
   if (d.brk) return moduleBreak();
   render();
@@ -557,7 +557,7 @@ function saveDraft() {
   const strip = (ans) => ans.map(lite); // _logged stays: resumed answers aren't logged twice
   L.draft = { kind: test.kind, title: test.title, seed: test.seed, adaptive: test.adaptive, minutes: test.minutes, module: test.module, route: test.route || null,
     modules: test.modules.map((m) => ({ module: m.module, items: m.items, ans: strip(m.ans) })), items: test.items, ans: strip(test.ans), i: test.i,
-    start: test.start, sid: test.sid, left: test.deadline ? Math.max(0, test.deadline - Date.now()) : 0, brk: !!test.brk };
+    start: test.start, sid: test.sid, left: test.deadline ? Math.max(0, test.deadline - Date.now()) : 0, untimed: !test.deadline, brk: !!test.brk };
   S.persist(); saveInkDraft();
 }
 addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { try { if (test) stamp(); saveDraft(); } catch { /* ignore */ } } });
@@ -613,7 +613,7 @@ function submitModule() {
     test.module = 2; test.title = "Section 2, Module 2: Math";
     test.items = buildModule(test.seed + ":m2:" + test.route, { mix: MIX[test.route] });
     test.ans = test.items.map(() => ({ conf: "sure", flag: false, elim: [] }));
-    test.i = 0; test.deadline = Date.now() + 35 * 60000; test.qStart = Date.now();
+    test.i = 0; test.deadline = X.moduleMs() ? Date.now() + X.moduleMs() : 0; test.qStart = Date.now();
     logEvent(S.current(), "module_start", test.sid, { kind: test.kind, set: test.seed, module: 2, route: test.route, items: test.items.map(brief) });
     return moduleBreak();
   }
@@ -621,8 +621,8 @@ function submitModule() {
 }
 function moduleBreak() {
   clearInterval(timerId); test.brk = true; saveDraft();
-  app.innerHTML = `<div class="page narrow center"><h2>Module 1 complete</h2><p>Take a short breath. Module 2 starts when you're ready (35 minutes).</p><button class="btn primary" id="go">Start Module 2</button></div>`;
-  $("#go").onclick = () => { test.brk = false; test.deadline = Date.now() + 35 * 60000; test.qStart = Date.now(); saveDraft(); render(); };
+  app.innerHTML = `<div class="page narrow center"><h2>Module 1 complete</h2><p>Take a short breath. Module 2 starts when you're ready (${X.moduleMs() ? `${X.moduleMs() / 60000} minutes` : "untimed"}).</p><button class="btn primary" id="go">Start Module 2</button></div>`;
+  $("#go").onclick = () => { test.brk = false; test.deadline = X.moduleMs() ? Date.now() + X.moduleMs() : 0; test.qStart = Date.now(); saveDraft(); render(); };
 }
 
 function finish() {
