@@ -138,7 +138,12 @@ export async function syncAssignments({ minGap = 0 } = {}) {
   lastAsg = Date.now();
   let r; try { r = await api("/api/assignments"); } catch { return false; }
   if (!r.ok || S.current() !== st) return false;
-  if (!applyAssignments(st, r.body.assignments)) return false;
+  let changed = applyAssignments(st, r.body.assignments);
+  // tutor-set step-skip/guessing rules (supporter view): newer than what this profile has -> apply
+  if (r.body.settings && Number(r.body.settingsUpdated) > (st.settingsFrom || 0)) {
+    st.settings = { ...st.settings, ...r.body.settings }; st.settingsFrom = Number(r.body.settingsUpdated); changed = true;
+  }
+  if (!changed) return false;
   S.persist();
   return true;
 }

@@ -16,6 +16,7 @@ import PostalMime from "postal-mime";
 //  GET  /api/parent/students         parent: linked students
 //  GET  /api/parent/student?id=ID    parent: one linked student's progress blob + event summary (403 if not linked)
 //  POST /api/parent/consent {student_id, value}  parent: leaderboard first-name consent (logged)
+//  GET/POST /api/tutor/settings  tutor: a student's step-skip/guessing rules (applied by the student's app on sync)
 //  GET  /api/tutor/reviews?student=&ses=   tutor: own "reviewed" checkmarks on a session; POST /api/tutor/review {student_id, ses, q, on}
 //  PUT  /api/ink?ses=&q=      student: upload one question's scratch-pad ink (gzip, <= 400 KB) to R2
 //  GET  /api/ink?ses=&q=[&student=ID]  student's own ink, or a linked tutor's view of it (parents: 403)
@@ -345,7 +346,8 @@ async function tutorApi(req, env, url, s) {
   const p = url.pathname, m = req.method, now = Date.now();
   if (p === "/api/assignments" && m === "GET") { // student: own assignments
     const { results } = await env.DB.prepare("SELECT id, created, withdrawn, data FROM assignments WHERE student_id = ? ORDER BY created DESC LIMIT 50").bind(s.uid).all();
-    return json({ ok: true, assignments: (results || []).map(asgRow) });
+    const set = await env.DB.prepare("SELECT data, updated FROM tutor_settings WHERE student_id = ?").bind(s.uid).first();
+    return json({ ok: true, assignments: (results || []).map(asgRow), ...(set ? { settings: JSON.parse(set.data), settingsUpdated: Number(set.updated) } : {}) });
   }
   if (!p.startsWith("/api/tutor/")) return null;
   if (!isTutor(env, s.email)) return err(403, "Only the tutor can assign homework.");
@@ -361,6 +363,25 @@ async function tutorApi(req, env, url, s) {
     const id = randHex(12);
     await env.DB.prepare("INSERT INTO assignments (id, student_id, tutor_id, created, data) VALUES (?, ?, ?, ?, ?)").bind(id, sid, s.uid, now, text).run();
     return json({ ok: true, id, created: now });
+  }
+  // Step-skip / guessing rules for one student (the student's app applies them on its next assignment sync)
+  if (p === "/api/tutor/settings" && m === "POST") {
+    const b = await readJSON(req, 2048), sid = typeof b?.student_id === "string" ? b.student_id : "";
+    if (!(await tutorLink(sid))) return notLinked();
+    const R = { skipBar: [0.5, 1], skipWindow: [5, 100], skipMinAttempts: [1, 100], guessBar: [0.25, 1], guessMin: [1, 100] }, data = {};
+    for (const [k, [lo, hi]] of Object.entries(R)) {
+      const v = Number(b?.data?.[k]);
+      if (!Number.isFinite(v) || v < lo || v > hi) return err(400, `${k} must be between ${lo} and ${hi}.`);
+      data[k] = k === "skipBar" || k === "guessBar" ? Math.round(v * 100) / 100 : Math.round(v);
+    }
+    await env.DB.prepare("INSERT INTO tutor_settings (student_id, tutor_id, data, updated) VALUES (?, ?, ?, ?) ON CONFLICT(student_id) DO UPDATE SET tutor_id = excluded.tutor_id, data = excluded.data, updated = excluded.updated").bind(sid, s.uid, JSON.stringify(data), now).run();
+    return json({ ok: true, settings: data, updated: now });
+  }
+  if (p === "/api/tutor/settings" && m === "GET") {
+    const sid = url.searchParams.get("student") || "";
+    if (!(await tutorLink(sid))) return notLinked();
+    const row = await env.DB.prepare("SELECT data, updated FROM tutor_settings WHERE student_id = ?").bind(sid).first();
+    return json({ ok: true, settings: row ? JSON.parse(row.data) : null, updated: row ? Number(row.updated) : null });
   }
   // Tutor's "reviewed" checkmarks on one session (review pages): GET list, POST {student_id, ses, q, on}
   if (p === "/api/tutor/reviews" && m === "GET") {

@@ -830,20 +830,13 @@ function custom(preset) {
 function settings() {
   const st = S.current();
   const theme = localStorage.getItem("satori.theme") || "light";
-  app.innerHTML = `<div class="page narrow"><h1 class="brand">Settings</h1>
+  app.innerHTML = `<div class="page narrow"><header class="top sethead"><h1 class="brand">Settings</h1><button class="btn primary" id="back">← Back to dashboard</button></header>
     <section class="setsec"><h3>Appearance</h3>
       <p>${["light", "dark", "system"].map((t) => `<label class="chip"><input type="radio" name="theme" value="${t}" ${theme === t ? "checked" : ""}> ${t[0].toUpperCase() + t.slice(1)}</label>`).join(" ")}</p>
       <p class="small muted">Saved on this device. The scratch pad stays white like paper.</p></section>
     ${X.html()}
-    <form id="f" class="form setsec"><h3>Step-skip and guessing rules</h3>
-      <p class="small muted">For the tutor. Controls when skipping steps unlocks and when guessing counts as "allowed" in a skill.</p>
-      <label>Step-skip bar (accuracy needed to unlock skipping steps)<input name="skipBar" type="number" step="0.01" min="0.5" max="1" value="${st.settings.skipBar}"></label>
-      <label>Rolling window (attempts)<input name="skipWindow" type="number" min="5" max="100" value="${st.settings.skipWindow}"></label>
-      <label>Minimum attempts before unlocking<input name="skipMinAttempts" type="number" min="1" max="100" value="${st.settings.skipMinAttempts}"></label>
-      <label>Guessing "allowed" when guess accuracy is at least<input name="guessBar" type="number" step="0.05" min="0.25" max="1" value="${st.settings.guessBar}"></label>
-      <label>Guesses needed before judging<input name="guessMin" type="number" min="1" max="100" value="${st.settings.guessMin}"></label>
-      <button class="btn primary">Save rules</button> <button type="button" class="btn" id="back">Back</button>
-    </form>
+    <section class="setsec"><h3>Step-skip and guessing rules</h3>
+      <p class="small muted">Set by your tutor: skipping steps unlocks at ${Math.round(st.settings.skipBar * 100)}% accuracy over your last ${st.settings.skipWindow} questions in a skill (at least ${st.settings.skipMinAttempts}); guessing counts as "allowed" in a skill at ${Math.round(st.settings.guessBar * 100)}% guess accuracy (after ${st.settings.guessMin} guesses).</p></section>
     <section class="setsec"><h3>Account</h3>
       ${A.signedIn() ? `<p>Signed in as <b>${esc(A.user.email)}</b>. Progress saves to your account automatically.</p>
         <form class="row" id="nm"><input name="n" value="${esc(st.name)}" required maxlength="40" aria-label="Name"><button class="btn">Save name</button></form>
@@ -851,11 +844,11 @@ function settings() {
       : location.protocol.startsWith("http") ? `<p class="small muted">Not signed in: progress is saved in this browser only.</p><p><button class="btn primary" id="signin">Sign in with email</button></p>` : `<p class="small muted">Accounts work on the hosted site only.</p>`}
     </section>
     <section class="setsec" id="parents"></section>
-    <section class="setsec"><h3>Data</h3><p><button class="btn" id="exp">Export progress file</button> ${A.signedIn() ? "" : `<button class="btn danger" id="del">Delete this student</button>`}</p></section></div>`;
+    <section class="setsec"><h3>Data</h3><p><button class="btn" id="exp">Export progress file</button> ${A.signedIn() ? "" : `<button class="btn danger" id="del">Delete this student</button>`}</p></section>
+    <p class="setfoot"><button class="btn primary xl" id="back2">Done: back to dashboard</button></p></div>`;
   app.querySelectorAll("input[name=theme]").forEach((x) => x.onchange = () => { localStorage.setItem("satori.theme", x.value); applyTheme(); });
   X.wire(app);
-  $("#f").onsubmit = (e) => { e.preventDefault(); for (const [k, v] of new FormData(e.target)) st.settings[k] = +v; S.persist(); go("dashboard"); };
-  $("#back").onclick = () => go("dashboard");
+  $("#back").onclick = $("#back2").onclick = () => go("dashboard");
   $("#exp").onclick = () => S.exportJSON(st);
   $("#nm")?.addEventListener("submit", (e) => { e.preventDefault(); st.name = e.target.n.value.trim() || st.name; S.persist(); go("settings"); });
   $("#signin")?.addEventListener("click", () => go("signin"));

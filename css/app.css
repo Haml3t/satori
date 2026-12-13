@@ -379,3 +379,4 @@ html[data-text=xlarge] { font-size: 20px; } html[data-text=xlarge] body { font-s
 .rvbox { display: inline-flex; gap: .45rem; align-items: center; border: 2px solid var(--line); border-radius: 10px; padding: .35rem .8rem; font-weight: 700; cursor: pointer; user-select: none; }
 .rvbox input { width: 1.2rem; height: 1.2rem; accent-color: var(--blue); } .rvbox.on { border-color: var(--blue); background: var(--blue2); }
 .wgbar { display: flex; gap: .8rem; align-items: center; flex-wrap: wrap; } .rvtick { color: var(--blue); }
+.sethead { align-items: center; } .setfoot { margin-top: 1.5rem; } .pv-rules .form label { display: block; margin: .3rem 0; }

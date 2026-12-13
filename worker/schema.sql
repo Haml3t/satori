@@ -122,3 +122,9 @@ CREATE TABLE IF NOT EXISTS tutor_reviews (
   tutor_id TEXT NOT NULL, student_id TEXT NOT NULL, ses TEXT NOT NULL, q INTEGER NOT NULL, at INTEGER NOT NULL,
   PRIMARY KEY (tutor_id, student_id, ses, q)
 );
+
+-- Step-skip and guessing rules for a student, set by the tutor (supporter view). The student's app copies them into
+-- st.settings when it syncs assignments (GET /api/assignments returns them); students can't change them.
+CREATE TABLE IF NOT EXISTS tutor_settings (
+  student_id TEXT PRIMARY KEY, tutor_id TEXT NOT NULL, data TEXT NOT NULL, updated INTEGER NOT NULL
+);

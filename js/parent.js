@@ -171,9 +171,10 @@ async function student(sid) {
     ${diagnosticBlock(st, meta)}
     ${sessionsBlock(st, meta)}
     ${skillsBlock(st)}
+    ${meta.role === "tutor" ? `<section id="tutorrules" class="pv-rules"></section>` : ""}
     ${consent}`);
   wireConsent(meta);
-  if (meta.role === "tutor") mountTutor($("#tutorhw"), meta, st);
+  if (meta.role === "tutor") { mountTutor($("#tutorhw"), meta, st); mountRules($("#tutorrules"), meta, st); }
   app().querySelectorAll("[data-ses]").forEach((el) => el.onclick = (e) => { e.preventDefault(); go("parentReview", sid, el.dataset.ses, -1); });
 }
 
@@ -221,6 +222,29 @@ export async function reviewView(goFn, sid, sesId, k = -1, filt = null) {
 }
 const marksCache = new Map(); // "<student>:<session>" -> Set of question indexes the tutor checked
 function wireStu(sid) { $("#pvstu")?.addEventListener("click", (e) => { e.preventDefault(); go("parent", sid); }); }
+
+// ---------- tutor: step-skip and guessing rules (worker /api/tutor/settings; the student's app applies them on sync) ----------
+async function mountRules(el, meta, st) {
+  if (!el) return;
+  const r = await api(`/api/tutor/settings?student=${encodeURIComponent(meta.id)}`);
+  const cur = { ...M.DEFAULTS, ...(st?.settings || {}), ...(r.ok && r.body.settings ? r.body.settings : {}) };
+  const pending = r.ok && r.body.updated && !(st?.settingsFrom >= r.body.updated);
+  el.innerHTML = `<h3>Step-skip and guessing rules</h3>
+    <p class="small muted">Only you can change these. The student's app picks them up the next time it opens (or within a minute on the dashboard).${pending ? " <b>Saved; not picked up by the student's app yet.</b>" : ""}</p>
+    <form id="rulesf" class="form">
+      <label>Step-skip bar (accuracy needed to unlock skipping steps)<input name="skipBar" type="number" step="0.01" min="0.5" max="1" value="${cur.skipBar}"></label>
+      <label>Rolling window (attempts)<input name="skipWindow" type="number" min="5" max="100" value="${cur.skipWindow}"></label>
+      <label>Minimum attempts before unlocking<input name="skipMinAttempts" type="number" min="1" max="100" value="${cur.skipMinAttempts}"></label>
+      <label>Guessing "allowed" when guess accuracy is at least<input name="guessBar" type="number" step="0.05" min="0.25" max="1" value="${cur.guessBar}"></label>
+      <label>Guesses needed before judging<input name="guessMin" type="number" min="1" max="100" value="${cur.guessMin}"></label>
+      <button class="btn primary">Save rules</button> <span class="small" id="rulesmsg"></span></form>`;
+  $("#rulesf", el).onsubmit = async (e) => {
+    e.preventDefault();
+    const data = Object.fromEntries([...new FormData(e.target)].map(([k, v]) => [k, +v]));
+    const res = await post("/api/tutor/settings", { student_id: meta.id, data });
+    const m = $("#rulesmsg", el); m.textContent = res.ok ? "Saved. The student's app applies them when it next syncs." : (res.body.error || "Couldn't save."); m.className = "small " + (res.ok ? "ok" : "bad");
+  };
+}
 
 // ---------- tutor: assign homework (worker /api/tutor/*) ----------
 // Only for a student linked with role "tutor" (the server also checks TUTOR_EMAILS). The assignment is stored in its
