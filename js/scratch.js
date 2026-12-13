@@ -20,7 +20,7 @@ export function createScratch(host, { onChange } = {}) {
     <div class="sp-bar">
       <div class="seg"><button data-mode="ink" class="on">✎ Pen</button><button data-mode="type">⌨ Type</button></div>
       <span class="sp-tools">
-        <button data-act="erase" title="Eraser (shortcut: E toggles pen / eraser; or hold the pen's side button)">⌫ Eraser <kbd>E</kbd></button>
+        <button data-act="erase" title="Eraser (shortcut: E toggles pen / eraser; or hold the pen's side button). Hold Shift while drawing for a straight line (snaps to horizontal, vertical or 45°).">⌫ Eraser <kbd>E</kbd></button>
         <button data-act="undo" title="Undo">↶</button>
         <button data-act="clear" title="Clear">Clear</button>
       </span>
@@ -65,6 +65,19 @@ export function createScratch(host, { onChange } = {}) {
   cv.addEventListener("pointermove", (e) => {
     if (!cur) return;
     if (cur === "erase") { eraseAt(pt(e)); return; }
+    // Shift held: the stroke becomes a straight line from where it started, snapped to horizontal, vertical or 45°.
+    // Points are spaced ~6 px along it so the eraser (which looks for nearby points) can still hit its middle.
+    if (e.shiftKey) {
+      const a = cur[0], b = pt(e), dx = b[0] - a[0], dy = b[1] - a[1];
+      const ang = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4), len = Math.max(0, dx * Math.cos(ang) + dy * Math.sin(ang));
+      const steps = Math.max(1, Math.ceil(len / 6)), pr = a[2];
+      cur.length = 1;
+      for (let i = 1; i <= steps; i++) cur.push([Math.round(a[0] + Math.cos(ang) * len * i / steps), Math.round(a[1] + Math.sin(ang) * len * i / steps), pr]);
+      cur.snapped = true;
+      draw(); ctx.strokeStyle = "#1b2b48"; ctx.lineCap = ctx.lineJoin = "round"; ctx.lineWidth = 1 + 2.2 * pr;
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(cur.at(-1)[0], cur.at(-1)[1]); ctx.stroke();
+      return;
+    }
     // Pen tablets deliver several points per event (coalesced): draw EVERY new segment,
     // not just the last one, or the stroke comes out dotted until the next full redraw.
     const start = cur.length;
@@ -79,7 +92,7 @@ export function createScratch(host, { onChange } = {}) {
     }
   });
   const end = () => {
-    if (cur && cur !== "erase") { const dot = cur.length === 1; if (dot) cur.push([...cur[0]]); strokes.push(cur); if (dot) draw(); } // a tap = a dot (decimal point)
+    if (cur && cur !== "erase") { const dot = cur.length === 1; if (dot) cur.push([...cur[0]]); delete cur.snapped; strokes.push(cur); if (dot) draw(); } // a tap = a dot (decimal point)
     cur = null; changed();
   };
   cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
