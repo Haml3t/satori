@@ -725,7 +725,7 @@ function reviewItem(ses, k) {
     ${R.detailHTML(ses, k, { extra })}</div>`;
   tex(app);
   $("#home").onclick = () => go("dashboard");
-  R.wire(app, { onNav: (j) => goReplace("reviewItem", ses, j), onAll: () => backTo("results", ses) });
+  R.wire(app, { onOpen: (j) => goReplace("reviewItem", ses, j), onNav: (j) => goReplace("reviewItem", ses, j), onAll: () => backTo("results", ses) });
   app.querySelectorAll("[data-rep]").forEach((b) => b.onclick = () => {
     const r = ses.snapshot[+b.dataset.rep], it = r.item;
     openReport(it, { student: st, session: ses.log || null, given: r.a.paper ? null : it.fmt === "mcq" ? r.a.choice ?? null : r.a.spr || null, place: "review", screen: "results" },

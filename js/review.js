@@ -62,17 +62,25 @@ export function statsHTML(ses, { they = false } = {}) {
 
 // Grid of every question (grouped by module for adaptive tests) + a clickable list. Cells/rows carry data-q = index.
 export function overviewHTML(ses) {
-  const rows = ses.snapshot || [];
-  const mods = [...new Set(rows.map((r) => r.module || 1))];
-  const grid = (filter) => `<div class="pgrid rgrid">${rows.map((r, k) => filter(r) ? `<button class="pcell ${cellClass(r)}" data-q="${k}" title="${esc(SKILLS[r.item.skill]?.name || "")}"><b>${num(ses, k)}</b><span>${!answeredRow(r) ? "—" : r.ok ? "✓" : "✗"}${isConfErr(r) ? " ⚠" : r.a.conf !== "sure" ? ` ${r.a.conf === "weak" ? "W" : "E"}` : ""}</span></button>` : "").join("")}</div>`;
   return `<section class="rover">
     <h3>All questions <span class="small muted">tap one to see it</span></h3>
-    <div class="legend rlegend"><span><i class="pcell right"></i>right</span><span><i class="pcell guess"></i>right, guessed</span><span><i class="pcell gwrong"></i>wrong, guessed</span><span><i class="pcell wrong"></i>wrong, said Sure ⚠</span><span><i class="pcell blank"></i>left blank</span><span class="small muted">solid border = Sure · dashed = guess</span></div>
-    ${mods.length > 1 ? mods.map((m) => `<h4>Module ${m}</h4>${grid((r) => (r.module || 1) === m)}`).join("") : grid(() => true)}
-    <div class="rlist">${rows.map((r, k) => `<button class="rrow ${r.ok ? "ok" : "no"} ${isConfErr(r) ? "confERR" : !r.ok && answeredRow(r) ? "gw" : ""}" data-q="${k}">
-      <span class="n">${num(ses, k)}</span><span class="mark">${r.ok ? "✓" : "✗"}</span><span class="sk">${esc(SKILLS[r.item.skill]?.name || r.item.skill)} · ${DIFF_NAME[r.item.diff] || ""}</span>
-      <span class="cf">${answeredRow(r) ? CONF_LABEL[r.a.conf] || "" : "blank"}${isConfErr(r) ? " ⚠" : ""}</span><span class="tm">${r.a?.ms ? Math.round(r.a.ms / 1000) + "s" : ""}</span><span class="go">›</span></button>`).join("")}</div>
+    ${gridHTML(ses)}
+    <div class="rlist">${listHTML(ses)}</div>
   </section>`;
+}
+// Legend + grid of every question (by module). cur = index of the question on screen (highlighted), or -1.
+export function gridHTML(ses, cur = -1) {
+  const rows = ses.snapshot || [];
+  const mods = [...new Set(rows.map((r) => r.module || 1))];
+  const grid = (filter) => `<div class="pgrid rgrid">${rows.map((r, k) => filter(r) ? `<button class="pcell ${cellClass(r)}${k === cur ? " sel" : ""}" data-q="${k}" title="${esc(SKILLS[r.item.skill]?.name || "")}"><b>${num(ses, k)}</b><span>${!answeredRow(r) ? "—" : r.ok ? "✓" : "✗"}${isConfErr(r) ? " ⚠" : r.a.conf !== "sure" ? ` ${r.a.conf === "weak" ? "W" : "E"}` : ""}</span></button>` : "").join("")}</div>`;
+  return `<div class="legend rlegend"><span><i class="pcell right"></i>right</span><span><i class="pcell guess"></i>right, guessed</span><span><i class="pcell gwrong"></i>wrong, guessed</span><span><i class="pcell wrong"></i>wrong, said Sure ⚠</span><span><i class="pcell blank"></i>left blank</span><span class="small muted">solid border = Sure · dashed = guess</span></div>
+    ${mods.length > 1 ? mods.map((m) => `<h4>Module ${m}</h4>${grid((r) => (r.module || 1) === m)}`).join("") : grid(() => true)}`;
+}
+function listHTML(ses) {
+  const rows = ses.snapshot || [];
+  return `${rows.map((r, k) => `<button class="rrow ${r.ok ? "ok" : "no"} ${isConfErr(r) ? "confERR" : !r.ok && answeredRow(r) ? "gw" : ""}" data-q="${k}">
+      <span class="n">${num(ses, k)}</span><span class="mark">${r.ok ? "✓" : "✗"}</span><span class="sk">${esc(SKILLS[r.item.skill]?.name || r.item.skill)} · ${DIFF_NAME[r.item.diff] || ""}</span>
+      <span class="cf">${answeredRow(r) ? CONF_LABEL[r.a.conf] || "" : "blank"}${isConfErr(r) ? " ⚠" : ""}</span><span class="tm">${r.a?.ms ? Math.round(r.a.ms / 1000) + "s" : ""}</span><span class="go">›</span></button>`).join("")}`;
 }
 
 // One question. extra(r, k) -> extra HTML for the caller (ink canvas, step fix, report button).
@@ -85,6 +93,7 @@ export function detailHTML(ses, k, { extra = () => "" } = {}) {
       <button class="btn" id="rall">All questions</button>
       <span class="rpos">Question <b>${num(ses, k)}</b> of ${(ses.offset || 0) + n}${r.module && rows.some((x) => (x.module || 1) > 1) ? ` · module ${r.module}` : ""}</span>
       <button class="btn primary" data-qnav="${k + 1}" ${k < n - 1 ? "" : "disabled"}>Next ›</button></div>
+    <details class="rjump" open><summary>All questions <span class="small muted">tap one to jump</span></summary>${gridHTML(ses, k)}</details>
     <div class="fb ${r.ok ? "ok" : "no"}"><b>${status}</b> · Your answer: <b>${esc(answerText(r))}</b> · Correct: <b>${esc(keyText(it))}</b>
       · ${answeredRow(r) ? esc(CONF_LABEL[r.a.conf] || "") : "no confidence mark"}${isConfErr(r) ? ` <span class="cetag">⚠ confident error</span>` : ""}${r.a?.ms ? ` · ${Math.round(r.a.ms / 1000)} s` : ""}
       ${r.mistake ? `<br>Likely mistake: <b>${esc(r.mistake)}</b>` : ""}</div>

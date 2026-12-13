@@ -355,3 +355,7 @@ html[data-text=xlarge] { font-size: 20px; } html[data-text=xlarge] body { font-s
 [data-theme=dark] .rrow.gw { background: #2b2412; } [data-theme=dark] .rrow.gw .cf { color: var(--warn); }
 .rrow.confERR { border-color: var(--c-ws); border-width: 2px; }
 .pv-a11y { margin-top: 1rem; } .pv-a11y summary { cursor: pointer; color: var(--mut); }
+.rjump { margin: .4rem 0 .6rem; } .rjump summary { cursor: pointer; font-weight: 600; }
+.rjump .rgrid { grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 4px; margin: 4px 0 8px; } .rjump .rgrid .pcell { font-size: 13px; border-radius: 7px; }
+.rjump .rgrid .pcell span { font-size: 11px; min-height: 12px; } .rjump .legend { margin: .3rem 0; padding-bottom: .3rem; font-size: .72rem; } .rjump h4 { margin: .2rem 0 0; font-size: .8rem; }
+.rgrid .pcell.sel { outline: 3px solid var(--blue); outline-offset: 2px; }

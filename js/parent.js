@@ -201,7 +201,7 @@ export async function reviewView(goFn, sid, sesId, k = -1) {
     k = Math.min(k, ses.snapshot.length - 1);
     frame(`${head}${title}${R.detailHTML(ses, k)}`);
     window.renderMathInElement?.(app(), { delimiters: [{ left: "$", right: "$", display: false }], ignoredClasses: ["nomath"], throwOnError: false });
-    R.wire(app(), { onNav: (j) => go.replace("parentReview", sid, sesId, j), onAll: () => (go.back || go)("parentReview", sid, sesId, -1) });
+    R.wire(app(), { onOpen: (j) => go.replace("parentReview", sid, sesId, j), onNav: (j) => go.replace("parentReview", sid, sesId, j), onAll: () => (go.back || go)("parentReview", sid, sesId, -1) });
   }
   wireStu(sid);
 }
