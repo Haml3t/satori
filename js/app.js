@@ -185,7 +185,7 @@ async function boot() {
   A.onRemoteUpdate(() => { if (!test) goReplace(S.current() ? "dashboard" : "home"); });
   if (acct === "first") return go((await P.isParent()) ? "parent" : "linkDevice");
   S.compactInk(); // raw-float copies from before Dec 13 2026 -> compact format
-  if (A.signedIn()) { I.backfill(S.current()); I.drain(true); }
+  if (A.signedIn()) { I.backfill(S.current()); I.drain(true); I.drainRework(true); }
   S.current() ? go("dashboard") : go("home");
 }
 
@@ -771,7 +771,8 @@ function reviewItem(ses, k, filt = null) {
       () => { r.reported = true; b.textContent = "Reported ✓"; S.persist(); });
   });
   R.showInk(app, I, ses, k);
-  R.mountTry(app, createScratch, ses, k);
+  R.mountTry(app, createScratch, ses, k, { load: () => I.loadRework(ses.id, k), save: (s) => I.saveRework(ses.id, k, s, A.signedIn()),
+    note: A.signedIn() ? "Saved as you go; your tutor can see it." : "Saved on this device (sign in so your tutor can see it)." });
   app.querySelectorAll(".fix").forEach((inp) => inp.onchange = () => {
     const k = +inp.dataset.fix, r = ses.snapshot[k], v = Math.max(0, Math.min(r.req, +inp.value));
     r.shown = v;

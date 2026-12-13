@@ -210,7 +210,8 @@ export async function reviewView(goFn, sid, sesId, k = -1, filt = null) {
     frame(`${head}${title}${R.detailHTML(ses, k, { marks, only, otherMark: ses.snapshot[k].reviewed ? `${st.name} marked this reviewed` : "" })}`);
     window.renderMathInElement?.(app(), { delimiters: [{ left: "$", right: "$", display: false }], ignoredClasses: ["nomath"], throwOnError: false });
     R.showInk(app(), I, ses, k, { student: sid, local: false });
-    R.mountTry(app(), createScratch, ses, k);
+    R.mountTry(app(), createScratch, ses, k, { load: () => I.loadRework(ses.id, k, { student: sid, local: false }),
+      note: `Shows ${st.name}'s saved rework (latest when you opened this question). Your marks here aren't saved.` });
     R.wire(app(), { onOpen: (j) => go.replace("parentReview", sid, sesId, j, filt), onNav: (j) => go.replace("parentReview", sid, sesId, j, filt), onAll: () => (go.back || go)("parentReview", sid, sesId, -1),
       onWG: (on) => { const wg = R.wgList(ses); go.replace("parentReview", sid, sesId, on && !wg.includes(k) ? wg[0] : k, on ? "wg" : null); },
       onMark: async (on) => {

@@ -88,3 +88,51 @@ export function draw(cv, strokes) {
   }
   cv.hidden = false; return true;
 }
+
+// ---------- "Work it again" pad on the review page (the student's rework, one per question) ----------
+// Saved on every change: locally at once (satori.rework.<session>:<q>, compact strokes + typed text), and to R2 as
+// object "<q>r" a few seconds later (queue satori.reworkq, retried at boot like the ink queue). The tutor's view loads
+// the student's latest rework from R2; the tutor's own marks on it aren't saved.
+const RQ = "satori.reworkq", rkey = (ses, q) => `satori.rework.${ses}:${q}`;
+const readRQ = () => { try { return JSON.parse(localStorage.getItem(RQ)) || []; } catch { return []; } };
+const writeRQ = (q) => { try { localStorage.setItem(RQ, JSON.stringify(q)); } catch { /* quota */ } };
+const packRework = (st) => ({ v: 1, mode: st.mode || "ink", s: encode(st.strokes || []), t: st.text || "", at: Date.now() });
+const unpackRework = (d) => (d ? { mode: d.mode || "ink", strokes: decode(d.s || []), text: d.t || "", at: d.at || 0 } : null);
+let rTimer = null;
+export function saveRework(ses, q, state, signedIn) {
+  const body = packRework(state);
+  try { localStorage.setItem(rkey(ses, q), JSON.stringify(body)); } catch { /* quota: still uploads below */ }
+  mem.set(`r:${ses}:${q}`, body);
+  const k = `${ses}:${q}`, list = readRQ(); if (!list.includes(k)) { list.push(k); writeRQ(list); }
+  clearTimeout(rTimer); rTimer = setTimeout(() => drainRework(signedIn), 3000);
+}
+let rRunning = false;
+export async function drainRework(signedIn) {
+  if (rRunning || !signedIn || typeof CompressionStream === "undefined") return;
+  rRunning = true;
+  try {
+    for (const k of readRQ()) {
+      const [ses, q] = k.split(":");
+      let d = mem.get(`r:${k}`); if (!d) { try { d = JSON.parse(localStorage.getItem(rkey(ses, q))); } catch { d = null; } }
+      if (d) {
+        try {
+          const r = await fetch(`/api/ink?ses=${encodeURIComponent(ses)}&q=${encodeURIComponent(q)}r`, { method: "PUT", credentials: "same-origin", body: await gz(JSON.stringify(d)), headers: { "content-type": "application/octet-stream" } });
+          if (r.status === 401 || !(r.ok || r.status === 400 || r.status === 413)) break;
+        } catch { break; }
+      }
+      writeRQ(readRQ().filter((x) => x !== k));
+    }
+  } finally { rRunning = false; }
+}
+// The student's rework for one question: this device (newest), else the server; tutors pass `student`.
+export async function loadRework(ses, q, { student = null, local = true } = {}) {
+  let best = null;
+  if (local) { try { best = mem.get(`r:${ses}:${q}`) || JSON.parse(localStorage.getItem(rkey(ses, q))); } catch { best = null; } }
+  if (typeof DecompressionStream !== "undefined") {
+    try {
+      const r = await fetch(`/api/ink?ses=${encodeURIComponent(ses)}&q=${q}r${student ? `&student=${encodeURIComponent(student)}` : ""}`, { credentials: "same-origin" });
+      if (r.ok) { const d = JSON.parse(await ungz(await r.arrayBuffer())); if (d && (!best || (d.at || 0) > (best.at || 0))) best = d; }
+    } catch { /* offline: local copy */ }
+  }
+  return unpackRework(best);
+}

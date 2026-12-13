@@ -18,7 +18,7 @@ import PostalMime from "postal-mime";
 //  POST /api/parent/consent {student_id, value}  parent: leaderboard first-name consent (logged)
 //  GET/POST /api/tutor/settings  tutor: a student's step-skip/guessing rules (applied by the student's app on sync)
 //  GET  /api/tutor/reviews?student=&ses=   tutor: own "reviewed" checkmarks on a session; POST /api/tutor/review {student_id, ses, q, on}
-//  PUT  /api/ink?ses=&q=      student: upload one question's scratch-pad ink (gzip, <= 400 KB) to R2
+//  PUT  /api/ink?ses=&q=      (q = index, or index + "r" for the review page's "Work it again" pad) student: upload one question's scratch-pad ink (gzip, <= 400 KB) to R2
 //  GET  /api/ink?ses=&q=[&student=ID]  student's own ink, or a linked tutor's view of it (parents: 403)
 //  POST /api/tutor/assign   {student_id, data:{title, note?, due?, lines:[{type, ...params, count}]}}  tutor (TUTOR_EMAILS + tutor link) assigns activities
 //  GET  /api/tutor/assignments?student=ID   tutor: assignments they gave that student, newest first
@@ -539,7 +539,7 @@ async function api(req, env, url) {
 // delta-encoded strokes (js/ink.js), stored as-is. PUT: the signed-in student, own key only. GET: the student, or a
 // tutor with a role 'tutor' link (TUTOR_EMAILS too); parents can't read ink. Kept indefinitely for now (David,
 // 2026-12-13); add an R2 lifecycle rule on the bucket to expire it.
-const INK_MAX = 400 * 1024, INK_ID = /^[a-z0-9]{1,16}$/, INK_Q = /^\d{1,3}$/;
+const INK_MAX = 400 * 1024, INK_ID = /^[a-z0-9]{1,16}$/, INK_Q = /^\d{1,3}r?$/; // "12" = work during the set, "12r" = the student's rework from the review page
 async function inkApi(req, env, url, s) {
   if (!env.INK) return err(503, "Ink storage is not configured.");
   const ses = url.searchParams.get("ses") || "", q = url.searchParams.get("q") || "";

@@ -122,21 +122,33 @@ export function detailHTML(ses, k, { extra = () => "", marks = new Set(), only =
       ${it.fmt === "mcq" ? `<ol class="rch" type="A">${it.choices.map((c, j) => `<li class="${j === it.answer ? "right" : j === r.a?.choice ? "wrong" : ""}">${c}${j === r.a?.choice ? ` <span class="small"><b>← ${r.a?.paper ? "answer on paper" : "your answer"}</b></span>` : ""}${it.mistakes?.[j] && j !== it.answer ? ` <span class="why">(trap: ${esc(it.mistakes[j])})</span>` : ""}</li>`).join("")}</ol>` : ""}</div>
     ${r.a?.paper ? "" : `<div class="rscratch"><b>Scratch work</b>${r.a?.text ? `<pre class="typed">${esc(r.a.text)}</pre>` : ""}
       <div class="inkwrap"><canvas class="ink" id="rink" hidden></canvas></div><p class="small muted" id="rinkmsg">${r.a?.mode === "type" && r.a?.text ? "" : "Loading…"}</p></div>`}
-    <details class="rtry" open><summary><b>Work it again</b> <span class="small muted">a fresh scratch pad for trying again or working through it with your tutor (kept while this page is open, not saved)</span></summary>
-      <div class="sp-host rtry-pad" id="rtrypad"></div></details>
+    <details class="rtry" open><summary><b>Work it again</b> <span class="small muted">a scratch pad for trying again or working through it with your tutor</span></summary>
+      <div class="sp-host rtry-pad" id="rtrypad"></div><p class="small muted" id="rtrynote"></p></details>
     ${it.expl ? `<details class="rexpl"><summary><b>Explanation</b> <span class="small muted">(tap to show)</span></summary><div class="expl">${it.expl}</div></details>` : ""}
     ${extra(r, k)}
     <div class="rnav bottom"><button class="btn" data-qnav="${prev}" ${prev >= 0 ? "" : "disabled"}>‹ Previous</button><button class="btn primary" data-qnav="${next}" ${next >= 0 ? "" : "disabled"}>Next ›</button></div>
   </section>`;
 }
 
-// "Work it again" pad on a detail page: createScratch from js/scratch.js; work is kept per question in memory while
-// the app is open (jumping between questions keeps it), never saved or uploaded.
+// "Work it again" pad on a detail page (createScratch from js/scratch.js). opts: load() -> saved {mode, strokes, text}
+// or null; save(state) on every real change (student); note = text under the pad. Without load/save the pad is
+// kept per question in memory only (tutor's own marks).
 const tryPads = new Map();
-export function mountTry(root, createScratch, ses, k) {
+export async function mountTry(root, createScratch, ses, k, { load = null, save = null, note = "" } = {}) {
   const host = root.querySelector("#rtrypad"); if (!host) return;
-  const key = `${ses.id}:${k}`, pad = createScratch(host, { onChange: (s) => tryPads.set(key, s) });
-  pad.load(tryPads.get(key) || { mode: "ink" }, 0);
+  const key = `${ses.id}:${k}`;
+  let saved = load ? await load().catch(() => null) : null;
+  if (!root.contains(host)) return; // moved to another question meanwhile
+  let ready = false, last = "";
+  const sig = (s) => JSON.stringify([s.mode, s.strokes || null, s.text || ""]);
+  const pad = createScratch(host, { onChange: (s) => {
+    if (!ready) return;
+    const g = sig(s); if (g === last) return; last = g;
+    tryPads.set(key, s); save?.(s);
+  } });
+  const start = tryPads.get(key) || saved || { mode: "ink" };
+  pad.load(start, 0); last = sig(pad.state()); ready = true;
+  const n = root.querySelector("#rtrynote"); if (n) n.textContent = note;
 }
 
 // Fill the Scratch work box of a detail page: ink from this device or the server (I = js/ink.js).
