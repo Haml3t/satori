@@ -2,31 +2,22 @@
 // in localStorage (store.js saveInk, key "<session id>:<question index>") AND, when signed in, uploaded once so the
 // tutor and the student's other devices can see them on the review pages. Upload queue in localStorage
 // (satori.inkq) survives reloads and offline: drain() runs after each finished set and at boot.
-// Format: points rounded to whole px, pressure to tenths; each stroke = flat ints [x0, y0, p0, dx, dy, dp, ...];
-// JSON gzipped with CompressionStream. A typical problem is a few KB.
+// Format: js/inkcodec.js (whole px, pressure tenths, delta ints); JSON gzipped with CompressionStream. A typical
+// problem is a few KB. finish() hands the strokes over in memory (put()), so the upload doesn't depend on the local
+// copy having fit in localStorage; after a successful PUT the local copy is marked evictable (store.markUploaded).
 import * as S from "./store.js";
+import { encode, decode } from "./inkcodec.js";
+export { encode, decode };
 
 const QKEY = "satori.inkq";
 const readQ = () => { try { return JSON.parse(localStorage.getItem(QKEY)) || []; } catch { return []; } };
 const writeQ = (q) => { try { localStorage.setItem(QKEY, JSON.stringify(q)); } catch { /* quota */ } };
+const mem = new Map(), sent = new Set(); // strokes of sets finished in this page load (kept for the review page) / keys done
 
-export function encode(strokes) {
-  return strokes.map((s) => {
-    const out = []; let px = 0, py = 0, pp = 0;
-    s.forEach((p, i) => {
-      const x = Math.round(p[0]), y = Math.round(p[1]), pr = Math.round((p[2] ?? 0.5) * 10);
-      if (i) out.push(x - px, y - py, pr - pp); else out.push(x, y, pr);
-      px = x; py = y; pp = pr;
-    });
-    return out;
-  });
-}
-export function decode(enc) {
-  return enc.map((s) => {
-    const pts = []; let x = 0, y = 0, p = 0;
-    for (let i = 0; i + 2 < s.length; i += 3) { x += s[i]; y += s[i + 1]; p += s[i + 2]; pts.push([x, y, p / 10]); }
-    return pts;
-  });
+// pairs = [[key, strokes], ...] from a just-finished set: keep in memory, save locally (best effort), queue.
+export function put(pairs) {
+  for (const [k, s] of pairs) { mem.set(k, s); sent.delete(k); S.saveInk(k, s); }
+  queue(pairs.map(([k]) => k));
 }
 async function gz(text) { return new Uint8Array(await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer()); }
 async function ungz(buf) { return await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"))).text(); }
@@ -48,8 +39,9 @@ export async function drain(signedIn) {
   if (running || !signedIn || typeof CompressionStream === "undefined") return;
   running = true;
   try {
-    for (const key of readQ()) {
-      const strokes = S.loadInk(key), [ses, q] = key.split(":");
+    // mem keys too: with storage full, the queue write itself fails, but the strokes are still in memory.
+    for (const key of [...new Set([...readQ(), ...mem.keys()])].filter((k) => !sent.has(k))) {
+      const strokes = mem.get(key) || S.loadInk(key), [ses, q] = key.split(":");
       let done = !strokes?.length; // nothing local any more: drop it
       if (!done) {
         try {
@@ -58,8 +50,10 @@ export async function drain(signedIn) {
           if (r.status === 401) break;                 // signed out: try again later
           done = r.ok || r.status === 400 || r.status === 413; // bad/oversized ink would fail forever
           if (!done) break;                            // server/network trouble: keep the queue, stop for now
+          if (r.ok) S.markUploaded(key);
         } catch { break; }
       }
+      sent.add(key);
       writeQ(readQ().filter((k) => k !== key));
     }
   } finally { running = false; }
@@ -67,7 +61,7 @@ export async function drain(signedIn) {
 
 // Strokes for one question: this device first, then the server (student's own, or a tutor's view with `student`).
 export async function load(ses, q, { student = null, local = true } = {}) {
-  if (local) { const s = S.loadInk(`${ses}:${q}`); if (s?.length) return s; }
+  if (local) { const s = mem.get(`${ses}:${q}`) || S.loadInk(`${ses}:${q}`); if (s?.length) return s; }
   if (typeof DecompressionStream === "undefined") return null;
   try {
     const r = await fetch(`/api/ink?ses=${encodeURIComponent(ses)}&q=${q}${student ? `&student=${encodeURIComponent(student)}` : ""}`, { credentials: "same-origin" });

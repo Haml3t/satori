@@ -1,13 +1,13 @@
 // Local storage of student profiles (in the browser). When the student signs in (js/account.js),
 // the account's one student is cached here too and synced to the server after each persist().
 import { newStudent } from "./model.js";
+import { encode, decode } from "./inkcodec.js";
 
 // #demo-paper: a throwaway demo profile in its own storage key, never synced to an account
 export const DEMO = location.hash === "#demo-paper";
 const KEY = DEMO ? "satori.demo" : "satori.v1";
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || { students: {}, current: null }; } catch { return { students: {}, current: null }; } };
 let db = load();
-const save = () => localStorage.setItem(KEY, JSON.stringify(db));
 let hook = null;
 
 export const students = () => Object.values(db.students);
@@ -25,9 +25,49 @@ export function put(st) { db.students[st.id] = st; db.current = st.id; save(); }
 export const account = () => db.account || null;
 export function setAccount(a) { if (a) db.account = a; else delete db.account; save(); }
 
-// Inks are large: keep them in a separate key per attempt so the main record stays small (never uploaded).
-export function saveInk(key, data) { try { localStorage.setItem(`satori.ink.${key}`, JSON.stringify(data)); } catch { /* quota: drop ink */ } }
-export function loadInk(key) { try { return JSON.parse(localStorage.getItem(`satori.ink.${key}`)); } catch { return null; } }
+// Inks are large: keep them in a separate key per question ("satori.ink.<session id>:<question index>") so the main
+// record stays small. Stored encoded ({v:1, s: inkcodec}); older raw [[x,y,p],...] copies still load.
+// Copies already uploaded to R2 (ink.js marks them in satori.inkup) are dropped first when storage runs out,
+// since the review page can fetch them back; the progress record always wins over ink.
+const INK = "satori.ink.", UP = "satori.inkup";
+const uploaded = () => { try { return JSON.parse(localStorage.getItem(UP)) || []; } catch { return []; } };
+function evictUploaded() {
+  const u = uploaded(); let freed = 0;
+  for (const k of u) if (localStorage.getItem(INK + k) != null) { localStorage.removeItem(INK + k); freed++; }
+  localStorage.removeItem(UP);
+  return freed > 0;
+}
+// setItem with one retry after freeing uploaded ink. Returns false if it still didn't fit.
+function trySet(k, v) {
+  try { localStorage.setItem(k, v); return true; } catch { /* quota */ }
+  if (!evictUploaded()) return false;
+  try { localStorage.setItem(k, v); return true; } catch { return false; }
+}
+function save() { if (!trySet(KEY, JSON.stringify(db))) localStorage.setItem(KEY, JSON.stringify(db)); } // last try throws as before
+export function markUploaded(key) {
+  const u = uploaded(); if (u.includes(key)) return;
+  u.push(key); try { localStorage.setItem(UP, JSON.stringify(u)); } catch { /* list lost = nothing evictable, harmless */ }
+}
+// Returns false when the ink didn't fit even after eviction (ink.js still uploads it from memory).
+export function saveInk(key, strokes) {
+  const u = uploaded(); if (u.includes(key)) { try { localStorage.setItem(UP, JSON.stringify(u.filter((k) => k !== key))); } catch { /* ignore */ } }
+  return trySet(INK + key, JSON.stringify({ v: 1, s: encode(strokes) }));
+}
+export function loadInk(key) {
+  try {
+    const d = JSON.parse(localStorage.getItem(INK + key));
+    return Array.isArray(d) ? d : d?.v === 1 ? decode(d.s) : null;
+  } catch { return null; }
+}
+// Once per boot: rewrite raw-float copies from before the compact format (frees most of the space they use).
+export function compactInk() {
+  for (const k of Object.keys(localStorage)) {
+    if (!k.startsWith(INK)) continue;
+    const raw = localStorage.getItem(k);
+    if (!raw || raw[0] !== "[") continue;
+    try { localStorage.setItem(k, JSON.stringify({ v: 1, s: encode(JSON.parse(raw)) })); } catch { /* leave it */ }
+  }
+}
 
 export function exportJSON(st) {
   const blob = new Blob([JSON.stringify(st, null, 1)], { type: "application/json" });

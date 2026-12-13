@@ -41,7 +41,8 @@ export function createScratch(host, { onChange } = {}) {
       }
     }
   }
-  const pt = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top, e.pressure || 0.5]; };
+  // Whole CSS px and pressure in tenths: raw floats (~16 digits each) from a pen tablet filled localStorage (Dec 13 2026).
+  const pt = (e) => { const r = cv.getBoundingClientRect(); return [Math.round(e.clientX - r.left), Math.round(e.clientY - r.top), Math.round((e.pressure || 0.5) * 10) / 10]; };
   cv.addEventListener("pointerdown", (e) => {
     if (e.pointerType === "pen") penSeen = true;
     if (penSeen && e.pointerType === "touch") return;      // palm rejection once a pen has been used
@@ -55,14 +56,20 @@ export function createScratch(host, { onChange } = {}) {
     // Pen tablets deliver several points per event (coalesced): draw EVERY new segment,
     // not just the last one, or the stroke comes out dotted until the next full redraw.
     const start = cur.length;
-    for (const ce of e.getCoalescedEvents?.() || [e]) cur.push(pt(ce));
+    for (const ce of e.getCoalescedEvents?.() || [e]) { // skip points that land on the same pixel as the last one
+      const p = pt(ce), l = cur[cur.length - 1];
+      if (p[0] !== l[0] || p[1] !== l[1]) cur.push(p);
+    }
     ctx.strokeStyle = "#1b2b48"; ctx.lineCap = ctx.lineJoin = "round";
     for (let i = Math.max(1, start); i < cur.length; i++) {
       ctx.lineWidth = 1 + 2.2 * cur[i][2];
       ctx.beginPath(); ctx.moveTo(cur[i - 1][0], cur[i - 1][1]); ctx.lineTo(cur[i][0], cur[i][1]); ctx.stroke();
     }
   });
-  const end = () => { if (cur && cur !== "erase" && cur.length > 1) strokes.push(cur); cur = null; changed(); };
+  const end = () => {
+    if (cur && cur !== "erase") { const dot = cur.length === 1; if (dot) cur.push([...cur[0]]); strokes.push(cur); if (dot) draw(); } // a tap = a dot (decimal point)
+    cur = null; changed();
+  };
   cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
   cv.style.touchAction = "none";
   function eraseAt([x, y]) {

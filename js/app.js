@@ -184,6 +184,7 @@ async function boot() {
   bankInfo = info;
   A.onRemoteUpdate(() => { if (!test) goReplace(S.current() ? "dashboard" : "home"); });
   if (acct === "first") return go((await P.isParent()) ? "parent" : "linkDevice");
+  S.compactInk(); // raw-float copies from before Dec 13 2026 -> compact format
   if (A.signedIn()) { I.backfill(S.current()); I.drain(true); }
   S.current() ? go("dashboard") : go("home");
 }
@@ -598,7 +599,7 @@ function moduleBreak() {
 
 function finish() {
   const st = S.current(); const sid = `${Date.now().toString(36)}`;
-  const rows = [];
+  const rows = [], inks = [];
   for (const mod of test.modules) mod.items.forEach((it, k) => {
     const a = mod.ans[k], ok = isCorrect(it, a), req = it.steps?.length || 0;
     const lines = a.scratch?.lines || 0, shown = req ? Math.min(lines, req) : null;
@@ -606,7 +607,7 @@ function finish() {
     if (answered(a) || test.adaptive) {
       M.record(st, { item: it, ok, conf: answered(a) ? a.conf : "weak", steps: req ? { shown, required: req } : null, ms: a.ms, session: sid, mistake });
     }
-    if (a.scratch?.strokes) S.saveInk(`${sid}:${rows.length}`, a.scratch.strokes);
+    if (a.scratch?.mode !== "type" && a.scratch?.strokes?.length) inks.push([`${sid}:${rows.length}`, a.scratch.strokes]);
     rows.push({ item: it, a: { choice: a.choice, spr: a.spr, conf: a.conf, flag: a.flag, ms: a.ms, text: a.scratch?.text, lines, mode: a.scratch?.mode }, ok, shown, req, mistake, module: mod.module });
   });
   const right = rows.filter((r) => r.ok).length;
@@ -622,8 +623,8 @@ function finish() {
     ses.aid = test.asg.aid; ses.line = test.asg.line;
     const L = asgLine(st, test.asg); if (L) { (L.done ||= []).push(sid); delete L.draft; }
   }
-  st.sessions.push(ses); S.persist();
-  I.queue(rows.map((r, k) => (r.a.mode !== "type" && S.loadInk(`${sid}:${k}`)?.length ? `${sid}:${k}` : null)).filter(Boolean)); I.drain(A.signedIn());
+  st.sessions.push(ses); S.persist(); // progress first: ink must never crowd out the saved session
+  I.put(inks); I.drain(A.signedIn()); // upload from memory; the local copy is best effort
   logEvent(st, "session_end", test.sid, { kind: test.kind, right, total: rows.length, route: test.route ?? null, scale,
     rows: rows.map((r, k) => ({ q: k + 1, ...brief(r.item), ok: r.ok, ans: r.item.fmt === "mcq" ? r.a.choice : r.a.spr, conf: r.a.conf, shown: r.shown, req: r.req, ms: r.a.ms, mistake: r.mistake })) });
   test = null;
