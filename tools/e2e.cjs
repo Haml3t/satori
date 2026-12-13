@@ -61,7 +61,7 @@ const CH = process.env.CHROME;
   await page.waitForSelector(".revpage"); await shot("06-review-page");
   await page.click("#next");
   await page.waitForSelector(".rlist"); await shot("07-results");
-  await page.click(".ritem summary >> nth=0"); await shot("08-results-open");
+  await page.click(".rlist .rrow >> nth=0"); await page.waitForSelector(".rdetail"); await shot("08-results-open");
   await page.click("#home"); await page.waitForSelector(".stats"); await shot("09-dashboard-after-focus");
 
   // ---- tools

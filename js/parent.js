@@ -9,6 +9,7 @@ import * as B from "./bluebook.js";
 import { templates, generate } from "./gens/index.js";
 import { DIFF_NAME } from "./taxonomy.js";
 import { rng } from "./rng.js";
+import * as R from "./review.js";
 import { ACT, TYPES, MAX_COUNT, MAX_LINES, MAX_N, linesOf, lineName, lineDetail, lineDone, setDone, questionsIn } from "./assign.js";
 
 // Tutor contact shown to parents. David: edit these three lines.
@@ -138,6 +139,7 @@ async function student(sid) {
   if (r.status === 401) return signin();
   if (!r.ok) { frame(`<p><a href="#" id="pvback">← All students</a></p><p class="bad">${esc(r.body.error || "Couldn't load this student.")}</p>`); return; }
   const meta = r.body.student, st = r.body.data;
+  cache = { sid, meta, st };
   const head = `<p><a href="#" id="pvback">← All students</a></p>`;
   const consent = consentBlock(meta, st);
   if (!st || !Array.isArray(st.attempts)) {
@@ -154,20 +156,53 @@ async function student(sid) {
     <p class="small muted">${meta.role === "tutor" ? "Tutor view: you can assign homework below; everything else is read-only." : "Read-only."} Last active ${dayTime(lastActive)} · ${meta.answersWeek} answers in the last 7 days · ${st.attempts.length} answers in total.</p>
     <section class="stats">
       <div class="stat big"><b>${est.measured ? est.score : "?"}</b><span>estimated math score${est.measured < 10 ? ` <em>(${est.measured}/19 skills measured)</em>` : ""}<br><em>rough estimate, not College Board scoring</em>${B.latest(st) ? `<br><em class="bb-real">latest Bluebook math: <b>${B.latest(st).math}</b> (${esc(B.latest(st).test)})</em>` : ""}</span></div>
-      <div class="stat"><b>${pct(acc)}</b><span>accuracy<br><em>all answers</em></span></div>
-      <div class="stat ${ce.rate > 0.15 ? "warn" : ""}"><b>${pct(ce.rate)}</b><span>confident errors<br><em>wrong when they said "Sure" (last 50)</em></span></div>
+      <div class="stat"><b>${pct(acc)}</b><span>accuracy<br><em>all ${st.attempts.length} answers</em></span></div>
+      ${ce.total ? `<div class="stat ifce"><b>${pct(ce.right / ce.total)}</b><span>score (last ${ce.total}) · ${ce.right}/${ce.total}<br><em><strong class="ifv">${pct((ce.right + ce.errors) / ce.total)}</strong> if their ${ce.errors} confident error${ce.errors === 1 ? "" : "s"} had been right</em></span></div>` : ""}
+      <div class="stat ${ce.rate > 0.15 ? "warn" : ""}"><b>${pct(ce.rate)}</b><span>confident errors<br><em>wrong when they said "Sure" (${ce.errors}/${ce.n}, last ${M.RECENT})</em></span></div>
       <div class="stat"><b>${ce.streak}</b><span>streak<br><em>"Sure" answers right in a row</em></span></div>
     </section>
     <p class="small muted pv-explain">Students mark every answer <i>Sure</i>, <i>Educated guess</i> or <i>Weak guess</i>. A <b>confident error</b> is a wrong answer marked Sure: the habit that costs the most points on test day. Guessing honestly is encouraged. Guess accuracy: Sure ${pct(cal.sure.acc)} (${cal.sure.n}), Educated ${pct(cal.educated.acc)} (${cal.educated.n}), Weak ${pct(cal.weak.acc)} (${cal.weak.n}).</p>
     ${meta.role === "tutor" ? `<section id="tutorhw" class="pv-assign"></section>` : homeworkBlock(st)}
     ${bluebookBlock(st)}
-    ${diagnosticBlock(st)}
+    ${diagnosticBlock(st, meta)}
     ${sessionsBlock(st, meta)}
     ${skillsBlock(st)}
     ${consent}`);
   wireConsent(meta);
   if (meta.role === "tutor") mountTutor($("#tutorhw"), meta, st);
+  app().querySelectorAll("[data-ses]").forEach((el) => el.onclick = (e) => { e.preventDefault(); go("parentReview", sid, el.dataset.ses, -1); });
 }
+
+// ---------- tutor: one session question by question (same pages as the student's Results, js/review.js) ----------
+// k = -1: overview (score, confident errors, score if those were right, grid of every question); k >= 0: one question.
+// Tutor links only: parents see summaries until David decides what parents get (docs/parent-mode.md).
+let cache = null; // last student loaded by student(): {sid, meta, st}
+export async function reviewView(goFn, sid, sesId, k = -1) {
+  go = goFn; state.sid = sid;
+  if (!A.signedIn()) return signin();
+  if (cache?.sid !== sid) {
+    frame(`<div class="loading">Loading…</div>`);
+    const r = await api(`/api/parent/student?id=${encodeURIComponent(sid)}`);
+    if (r.status === 401) return signin();
+    if (!r.ok) return frame(`<p><a href="#" id="pvback">← All students</a></p><p class="bad">${esc(r.body.error || "Couldn't load this student.")}</p>`);
+    cache = { sid, meta: r.body.student, st: r.body.data };
+  }
+  const { meta, st } = cache, ses = (st?.sessions || []).find((x) => x.id === sesId);
+  const head = `<p><a href="#" id="pvstu">← ${esc(st?.name || meta.email)}</a></p>`;
+  if (meta.role !== "tutor" || !ses?.snapshot) { frame(`${head}<p class="muted">${meta.role !== "tutor" ? "Question-by-question review is available to the student's tutor." : "This session has no question details saved."}</p>`); return wireStu(sid); }
+  const title = `<h2 class="pv-name">${esc(st.name)}: ${esc(KIND_DETAIL[ses.kind] || "Practice")} <span class="small muted">${dayTime(ses.start)}</span></h2>`;
+  if (k < 0) {
+    frame(`${head}${title}${R.statsHTML(ses, { they: true })}${R.overviewHTML(ses)}`);
+    R.wire(app(), { onOpen: (j) => go("parentReview", sid, sesId, j) });
+  } else {
+    k = Math.min(k, ses.snapshot.length - 1);
+    frame(`${head}${title}${R.detailHTML(ses, k)}`);
+    window.renderMathInElement?.(app(), { delimiters: [{ left: "$", right: "$", display: false }], ignoredClasses: ["nomath"], throwOnError: false });
+    R.wire(app(), { onNav: (j) => go.replace("parentReview", sid, sesId, j), onAll: () => (go.back || go)("parentReview", sid, sesId, -1) });
+  }
+  wireStu(sid);
+}
+function wireStu(sid) { $("#pvstu")?.addEventListener("click", (e) => { e.preventDefault(); go("parent", sid); }); }
 
 // ---------- tutor: assign homework (worker /api/tutor/*) ----------
 // Only for a student linked with role "tutor" (the server also checks TUTOR_EMAILS). The assignment is stored in its
@@ -356,7 +391,7 @@ function skillsBlock(st) {
       <td>${at.length ? `${pct(right / at.length)} <span class="small muted">${right}/${at.length}</span>` : "–"}</td>
       <td class="${cek.errors ? "bad" : ""}">${cek.n ? `${cek.errors}/${cek.n}` : "–"}</td><td>${s.n}</td></tr>`;
   }).join("")}`).join("");
-  return `<section><h3>Skills</h3><p class="small muted">Mastery (0-100) = predicted chance of getting a medium-difficulty question right, the same number the student sees. Confident errors = wrong "Sure" answers out of "Sure" answers (last 50 in that skill).</p>
+  return `<section><h3>Skills</h3><p class="small muted">Mastery (0-100) = predicted chance of getting a medium-difficulty question right, the same number the student sees. Confident errors = wrong "Sure" answers out of "Sure" answers (last ${M.RECENT} in that skill).</p>
     <div class="pv-scroll"><table class="skills"><thead><tr><th>Skill</th><th>Mastery</th><th>Accuracy</th><th>Confident errors</th><th>Answers</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
 }
 
@@ -369,18 +404,20 @@ function sessionsBlock(st, meta) {
   return `<section><h3>Recent sessions</h3><div class="pv-scroll"><table class="skills pv-ses"><thead><tr><th>Date</th><th>Kind</th><th>Questions</th><th>Score</th><th>Confident errors</th><th>Time</th></tr></thead><tbody>
     ${ses.map((x) => {
       const cerr = (x.snapshot || []).filter((r) => r.a?.conf === "sure" && !r.ok && (r.a.choice != null || r.a.spr || r.a.paper)).length;
-      return `<tr><td>${dayTime(x.start)}</td><td><span class="tag k-${kindOf(x.kind)}">${kindOf(x.kind)}</span> <span class="small muted">${esc(KIND_DETAIL[x.kind] || "Skill practice")}${x.aid ? " · assigned" : ""}</span></td>
+      const open = meta.role === "tutor" && x.snapshot ? ` data-ses="${esc(x.id)}" class="pv-open"` : "";
+      return `<tr${open}><td>${open ? `<a href="#">${dayTime(x.start)}</a>` : dayTime(x.start)}</td><td><span class="tag k-${kindOf(x.kind)}">${kindOf(x.kind)}</span> <span class="small muted">${esc(KIND_DETAIL[x.kind] || "Skill practice")}${x.aid ? " · assigned" : ""}</span></td>
       <td>${x.total ?? "–"}</td><td><b>${x.right ?? "–"}/${x.total ?? "–"}</b> <span class="small muted">${x.total ? pct(x.right / x.total) : ""}${x.scale ? ` · ~${x.scale}` : ""}</span></td>
       <td class="${cerr ? "bad" : ""}">${x.snapshot ? cerr : "–"}</td><td>${x.kind === "paper" ? "on paper" : dur((x.end || 0) - (x.start || 0))}</td></tr>`;
     }).join("")}</tbody></table></div></section>`;
 }
 
-function diagnosticBlock(st) {
+function diagnosticBlock(st, meta) {
   const diags = st.sessions.filter((x) => x.kind === "diagnostic");
   if (!diags.length) return `<section><h3>Diagnostic</h3><p class="muted">Not taken yet.</p></section>`;
   return `<section><h3>Diagnostic</h3>${diags.slice(-3).reverse().map((x) => {
     const by = {}; for (const r of x.snapshot || []) { const d = SKILLS[r.item?.skill]?.domain; if (!d) continue; (by[d] ??= [0, 0])[1]++; if (r.ok) by[d][0]++; }
-    return `<div class="pv-diag"><b>${day(x.start)}: ${x.right}/${x.total}${x.scale ? ` · estimated ${x.scale}` : ""}</b>${x.route ? ` <span class="small muted">(module 2: ${x.route === "hard" ? "harder" : "easier"} route)</span>` : ""}
+    const rs = R.sessionStats(x), open = meta?.role === "tutor" && x.snapshot;
+    return `<div class="pv-diag"><b>${day(x.start)}: ${x.right}/${x.total}${x.scale ? ` · estimated ${x.scale}` : ""}</b> <span class="small">· ${rs.ce} confident error${rs.ce === 1 ? "" : "s"} · ${rs.ifRight}/${rs.total}${rs.scaleIf ? ` (~${rs.scaleIf})` : ""} if those were right</span>${open ? ` <a href="#" class="btn tiny" data-ses="${esc(x.id)}">Review question by question</a>` : ""}${x.route ? ` <span class="small muted">(module 2: ${x.route === "hard" ? "harder" : "easier"} route)</span>` : ""}
       <div class="pv-doms">${Object.entries(DOMAINS).map(([d, D]) => by[d] ? `<span>${esc(D.name)}: <b>${by[d][0]}/${by[d][1]}</b></span>` : "").join("")}</div></div>`;
   }).join("")}</section>`;
 }

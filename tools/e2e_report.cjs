@@ -94,9 +94,9 @@ const errors = [];
   await page.waitForSelector(".revpage"); await page.click("#next");
   await page.waitForSelector(".rlist");
   // ---- results: a report button on every reviewed question
-  const nrep = await page.$$eval(".rlist details [data-rep]", (b) => b.length);
-  ok("review: report button on every question", nrep === n, `${nrep}/${n}`);
-  await page.click(".rlist details >> nth=1 >> summary");
+  const nrow = await page.$$eval(".rlist .rrow", (b) => b.length);
+  ok("review: every question listed (each opens with a report button)", nrow === n, `${nrow}/${n}`);
+  await page.click(".rlist .rrow >> nth=1"); await page.waitForSelector(".rdetail");
   await page.click("[data-rep='1']"); await page.waitForSelector("#rpmodal #rpf");
   await page.check("#rpmodal input[value=figure]"); await page.click("#rpsend"); await page.waitForSelector("#rpmodal #rpok");
   await page.click("#rpok");

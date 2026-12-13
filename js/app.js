@@ -12,6 +12,8 @@ import * as P from "./parent.js";
 import * as BU from "./bluebook-ui.js";
 import * as B from "./bluebook.js";
 import { lineName, lineDetail, lineDone, setDone } from "./assign.js";
+import * as R from "./review.js";
+const KIND_NAME = { diagnostic: "Diagnostic", full: "Full math section", hw: "Topic set", paper: "Homework (paper)", focus: "Recommended set", custom: "Custom set", wide: "Mixed review", skill: "Skill practice" };
 
 const $ = (s, el = document) => el.querySelector(s);
 const app = $("#app");
@@ -77,6 +79,7 @@ const sameArgs = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]
 function go(v, ...args) { nav(v, args, false); }
 function goReplace(v, ...args) { nav(v, args, true); }
 go.replace = goReplace; // parent.js gets go(); sign-out uses go.replace
+go.back = (...a) => backTo(...a); // parent.js review: "All questions" returns to the list entry when it's the previous one
 function nav(v, args, replace) {
   if (!replace && (!cur || depth > 0 || (cur.v === v && sameArgs(cur.args, args)))) replace = true;
   if (!replace && !test && v !== "startTest") {
@@ -96,7 +99,7 @@ function show(v, args) {
   try { VIEWS[v](...args); } finally { depth--; }
   window.scrollTo(0, 0);
 }
-const NEEDS_STUDENT = new Set(["dashboard", "settings", "custom", "results", "paperMark", "bluebook", "startTest"]);
+const NEEDS_STUDENT = new Set(["dashboard", "settings", "custom", "results", "reviewItem", "paperMark", "bluebook", "startTest"]);
 const SAFE = new Set(["dashboard", "home", "settings", "custom", "browse", "parent", "bluebook"]); // argless views
 function showEntry(s) {
   const mine = s && s.sat === LOAD, ent = mine ? entries.get(s.n) : null;
@@ -145,9 +148,9 @@ const openSets = (st) => (st.tutorSets || []).filter((t) => !setDone(t))
 const asgLine = (st, ref) => st?.tutorSets?.find((t) => t.aid === ref.aid)?.lines?.[ref.line] || null;
 const dueText = (due) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(due || ""); if (!m) return "";
   return "due " + new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }); };
-const VIEWS = { paperMark, home, dashboard, startTest, results, settings, browse, custom, signin, linkDevice, parent: (sid) => { // pin "last viewed" to an explicit sid/"" in the history entry, so Back re-renders the same screen
+const VIEWS = { paperMark, home, dashboard, startTest, results, reviewItem, settings, browse, custom, signin, linkDevice, parent: (sid) => { // pin "last viewed" to an explicit sid/"" in the history entry, so Back re-renders the same screen
     if (sid == null) { sid = P.storedSid() || ""; if (cur?.v === "parent") cur.args = [sid]; }
-    return P.parentView(go, sid); }, bluebook: () => BU.entryView(go) };
+    return P.parentView(go, sid); }, parentReview: (sid, sesId, k) => P.reviewView(go, sid, sesId, k), bluebook: () => BU.entryView(go) };
 
 // General Feedback (every page): a small fixed button; the question runner has it in its footer instead (CSS hides the
 // fixed one there so it never covers answer choices or Next).
@@ -289,9 +292,10 @@ function dashboard() {
     <header class="top"><h1 class="brand">SATori</h1><span class="who">${esc(st.name)}${A.signedIn() ? ` · <span class="acct">${esc(A.user.email)}</span> · <a href="#" id="signout">sign out</a>` : ` · <a href="#" id="switch">switch</a> · <a href="#" id="signin">sign in</a>`} · <a href="#" id="set">settings</a></span></header>
     <section class="stats">
       <div class="stat big"><b>${est.measured ? est.score : "?"}</b><span>est. math score${est.measured < 10 ? ` <em>(${est.measured}/19 skills measured)</em>` : ""}${bbLast ? `<br><em class="bb-real">latest Bluebook math: <b>${bbLast.math}</b> (${esc(bbLast.test)}, ${B.fmtDate(bbLast.date)})</em>` : ""}</span></div>
-      <div class="stat ${ce.rate > 0.15 ? "warn" : ""}"><b>${pct(ce.rate)}</b><span>confident errors<br><em>wrong when you said Sure (last 50)</em></span></div>
+      ${ce.total ? `<div class="stat ifce"><b>${pct(ce.right / ce.total)}</b><span>score (last ${ce.total}) · ${ce.right}/${ce.total}<br><em><strong class="ifv">${pct((ce.right + ce.errors) / ce.total)}</strong> if your ${ce.errors} confident error${ce.errors === 1 ? "" : "s"} had been right</em></span></div>` : ""}
+      <div class="stat ${ce.rate > 0.15 ? "warn" : ""}"><b>${pct(ce.rate)}</b><span>confident errors<br><em>wrong when you said Sure (${ce.errors}/${ce.n}, last ${M.RECENT})</em></span></div>
       <div class="stat"><b>${ce.streak}</b><span>streak<br><em>Sure answers right in a row</em></span></div>
-      <div class="stat"><b>${ce.points}</b><span>points (last 50)</span></div>
+      <div class="stat"><b>${ce.points}</b><span>points (last ${M.RECENT})</span></div>
     </section>
     ${sets.map((t) => { const first = t.lines.findIndex((l) => !lineDone(l)), nd = t.lines.filter(lineDone).length;
       return `<section class="asg-card" data-aid="${esc(t.aid)}"><div class="asg-head"><b>${esc(t.title || "Homework from your tutor")}</b>
@@ -316,7 +320,13 @@ function dashboard() {
       <p class="small muted">Scoring: Sure right +3, <b>Sure wrong −6</b>. Educated guess +2 / −1. Weak guess +1 / 0. Marking a guess honestly never breaks your streak.</p>
     </section>
     <table class="skills"><thead><tr><th>Skill</th><th>Mastery</th><th>Answers</th><th>Confident errors</th><th>Steps shown</th><th>Guesses right</th><th></th></tr></thead><tbody>${rows}</tbody></table>
-    <section class="history"><h3>History</h3>${st.sessions.slice(-12).reverse().map((x) => `<a href="#" class="hist" data-sid="${x.id}">${new Date(x.start).toLocaleDateString()} · ${x.kind} · ${x.right}/${x.total}${x.scale ? ` · ~${x.scale}` : ""}</a>`).join("") || '<p class="muted">Nothing yet.</p>'}</section>
+    <details class="small muted skillhelp"><summary>What these columns mean</summary><ul>
+      <li><b>Mastery</b> (0-100): your predicted chance of getting a medium question in that skill right, updated after every answer (harder questions count for more; a lucky guess counts for less).</li>
+      <li><b>Answers</b>: how many questions you've answered in that skill.</li>
+      <li><b>Confident errors</b>: wrong answers you marked Sure, out of the answers you marked Sure (your last ${M.RECENT} in that skill).</li>
+      <li><b>Steps shown</b>: how many of each question's steps you wrote on the scratch pad, averaged over your last 20 questions there. <i>skip OK</i> = you're accurate enough there (90%+ over 10+ questions) to skip steps.</li>
+      <li><b>Guesses right</b>: right answers out of the ones you marked Educated or Weak guess.</li></ul></details>
+    <section class="history"><h3>History</h3>${st.sessions.slice(-12).reverse().map((x) => `<a href="#" class="hist" data-sid="${x.id}">${new Date(x.start).toLocaleDateString()} · ${x.kind} · ${x.right}/${x.total}${x.scale ? ` · ~${x.scale}` : ""}${x.snapshot ? " · review every question ›" : ""}</a>`).join("") || '<p class="muted">Nothing yet.</p>'}</section>
     <p class="small tutorline">Want 1-on-1 help? This app is made by <b>${esc(P.TUTOR.name)}</b>, SAT tutor: <a href="mailto:${esc(P.TUTOR.email)}">${esc(P.TUTOR.email)}</a> · <a href="https://davidsugarman.nyc/tutoring/?src=satori-app">more</a></p>
     <p class="small muted"><a href="#" id="browse">Browse question generators</a> · <a href="#" id="exp">Export progress</a>${A.signedIn() ? ` · <a href="#" id="parentlink">Supporter view</a>` : ""}</p>
   </div>`;
@@ -682,38 +692,38 @@ function paperMark() {
   draw();
 }
 
-// ---------- results / review ----------
+// ---------- results / review (js/review.js builds the HTML; the tutor view uses the same pages) ----------
+// results(ses) = score + confident errors + score if those were right, a grid of every question and a list;
+// reviewItem(ses, k) = one question in detail with Previous/Next (replaces its own history entry, so Back = the list).
 function results(ses) {
-  const st = S.current();
-  const ce = ses.snapshot.filter((r) => r.a.conf === "sure" && !r.ok && (r.a.choice != null || r.a.spr || r.a.paper)).length;
-  const guesses = ses.snapshot.filter((r) => r.a.conf !== "sure");
   app.innerHTML = `<div class="page">
     <header class="top"><h1 class="brand">Results</h1><button class="btn" id="home">Back to dashboard</button></header>
-    <section class="stats">
-      <div class="stat big"><b>${ses.right}/${ses.total}</b><span>${ses.kind}${ses.scale ? ` · est. ${ses.scale}` : ""}${ses.route ? ` · module 2: ${ses.route === "hard" ? "harder" : "easier"}` : ""}</span></div>
-      <div class="stat ${ce ? "warn" : ""}"><b>${ce}</b><span>confident errors</span></div>
-      <div class="stat"><b>${guesses.filter((r) => r.ok).length}/${guesses.length}</b><span>guesses right</span></div>
-    </section>
-    ${ses.scale ? `<p class="small muted">Score estimate is rough (not College Board's scoring tables). Check it against a real Bluebook practice test.</p>` : ""}
-    <div class="rlist">${ses.snapshot.map((r, k) => {
-      const it = r.item, yours = r.a.paper ? "on paper" : it.fmt === "mcq" ? (r.a.choice != null ? LETTERS[r.a.choice] : "—") : (r.a.spr || "—");
-      const right = it.fmt === "mcq" ? LETTERS[it.answer] : (it.accepted || []).join(" or ");
-      return `<details class="ritem ${r.ok ? "ok" : "no"} ${r.a.conf === "sure" && !r.ok ? "confERR" : ""}">
-        <summary><span class="n">${(ses.offset || 0) + k + 1}</span><span class="mark">${r.ok ? "✓" : "✗"}</span><span class="sk">${esc(SKILLS[it.skill]?.name || it.skill)} · ${DIFF_NAME[it.diff]}</span>
-          <span class="cf">${CONF_LABEL[r.a.conf]}${r.a.conf === "sure" && !r.ok ? " ⚠" : ""}</span><span class="st">${r.req ? `steps ${r.shown}/${r.req}` : ""}</span><span class="tm">${r.a.ms ? Math.round(r.a.ms / 1000) + "s" : ""}</span></summary>
-        <div class="rbody">${it.passage || ""}<div class="stem">${it.stem}</div>
-          ${it.fmt === "mcq" ? `<ol class="rch" type="A">${it.choices.map((c, j) => `<li class="${j === it.answer ? "right" : j === r.a.choice ? "wrong" : ""}">${c}${it.mistakes?.[j] && j !== it.answer ? ` <span class="why">(${esc(it.mistakes[j])})</span>` : ""}</li>`).join("")}</ol>` : ""}
-          <p>Your answer: <b>${esc(yours)}</b> · Correct: <b>${esc(right)}</b>${r.mistake ? ` · Likely mistake: <b>${esc(r.mistake)}</b>` : ""}</p>
-          <div class="expl"><b>Explanation.</b> ${it.expl || ""}</div>
-          ${it.steps?.length ? `<div class="steps"><b>Steps to show:</b><ol>${it.steps.map((s) => `<li>${s}</li>`).join("")}</ol>
-            ${r.a.paper || !r.req ? "" : `<span class="small">Counted ${r.shown}/${r.req} from your ${r.a.mode === "type" ? "typed lines" : "handwriting"}. Tutor fix: <input type="number" min="0" max="${r.req}" value="${r.shown}" data-fix="${k}" class="fix"></span>`}</div>` : ""}
-          ${r.a.text ? `<pre class="typed">${esc(r.a.text)}</pre>` : ""}
-          <canvas class="ink" data-ink="${ses.id}:${k}" width="600" height="200" hidden></canvas>
-          <p class="rprow"><button class="btn tiny rpbtn" data-rep="${k}">${r.reported ? "Reported ✓" : "⚠ Report a problem with this question"}</button></p>
-        </div></details>`;
-    }).join("")}</div></div>`;
+    <p class="muted">${esc(KIND_NAME[ses.kind] || ses.kind)} · ${new Date(ses.start).toLocaleDateString()}</p>
+    ${R.statsHTML(ses)}
+    ${R.overviewHTML(ses)}</div>`;
+  $("#home").onclick = () => go("dashboard");
+  R.wire(app, { onOpen: (k) => go("reviewItem", ses, k) });
+}
+
+// Return to a screen that is the history entry right before this one (history.back keeps Back/Forward in step), else replace.
+function backTo(v, ...args) {
+  const prev = entries.get(byPos.get(cur.pos - 1));
+  if (prev && prev.v === v && sameArgs(prev.args, args)) return history.back();
+  goReplace(v, ...args);
+}
+function reviewItem(ses, k) {
+  const st = S.current();
+  k = Math.max(0, Math.min((ses.snapshot?.length || 1) - 1, k | 0));
+  const extra = (r, k) => `${r.a.text ? `<pre class="typed">${esc(r.a.text)}</pre>` : ""}
+    ${r.req && !r.a.paper ? `<p class="small">Step count above is read from your ${r.a.mode === "type" ? "typed lines" : "handwriting"}. Tutor fix: <input type="number" min="0" max="${r.req}" value="${r.shown}" data-fix="${k}" class="fix"></p>` : ""}
+    <canvas class="ink" data-ink="${ses.id}:${k}" width="600" height="200" hidden></canvas>
+    <p class="rprow"><button class="btn tiny rpbtn" data-rep="${k}">${r.reported ? "Reported ✓" : "⚠ Report a problem with this question"}</button></p>`;
+  app.innerHTML = `<div class="page">
+    <header class="top"><h1 class="brand">Review</h1><button class="btn" id="home">Back to dashboard</button></header>
+    ${R.detailHTML(ses, k, { extra })}</div>`;
   tex(app);
   $("#home").onclick = () => go("dashboard");
+  R.wire(app, { onNav: (j) => goReplace("reviewItem", ses, j), onAll: () => backTo("results", ses) });
   app.querySelectorAll("[data-rep]").forEach((b) => b.onclick = () => {
     const r = ses.snapshot[+b.dataset.rep], it = r.item;
     openReport(it, { student: st, session: ses.log || null, given: r.a.paper ? null : it.fmt === "mcq" ? r.a.choice ?? null : r.a.spr || null, place: "review", screen: "results" },

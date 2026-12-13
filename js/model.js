@@ -73,7 +73,9 @@ export function record(st, a) {
 
 // Confident-error tracking: the headline number students compete to push down.
 // rate = confident errors / answers marked "sure", over the last `n` attempts (all skills or one).
-export function confidentErrors(st, { skill = null, n = 50 } = {}) {
+// right/total = plain score over the same window: (right + errors) / total = the score with no confident errors.
+export const RECENT = 150; // dashboard window (David, 2026-12-13: was 50)
+export function confidentErrors(st, { skill = null, n = RECENT } = {}) {
   const rows = st.attempts.filter((r) => !skill || r.skill === skill).slice(-n);
   const sure = rows.filter((r) => r.conf === "sure");
   const errs = sure.filter((r) => !r.ok);
@@ -86,6 +88,7 @@ export function confidentErrors(st, { skill = null, n = 50 } = {}) {
     streak++;
   }
   return { n: sure.length, errors: errs.length, rate: sure.length ? errs.length / sure.length : null, streak,
+           total: rows.length, right: rows.filter((r) => r.ok).length,
            points: rows.reduce((x, r) => x + (r.pts ?? 0), 0) };
 }
 
