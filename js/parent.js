@@ -10,6 +10,7 @@ import { templates, generate } from "./gens/index.js";
 import { DIFF_NAME } from "./taxonomy.js";
 import { rng } from "./rng.js";
 import * as R from "./review.js";
+import * as X from "./a11y.js";
 import { ACT, TYPES, MAX_COUNT, MAX_LINES, MAX_N, linesOf, lineName, lineDetail, lineDone, setDone, questionsIn } from "./assign.js";
 
 // Tutor contact shown to parents. David: edit these three lines.
@@ -68,7 +69,9 @@ function frame(body, { back = true } = {}) {
       <span class="who">${A.signedIn() ? `<span class="acct">${esc(A.user.email)}</span> · <a href="#" id="pvout">sign out</a> · ` : ""}<a href="#" id="pvapp">practice app</a></span></header>
     ${body}
     ${tutorBlock()}
+    <details class="pv-a11y small"><summary>Accessibility (colorblind colors, text size)</summary>${X.html()}</details>
   </div>`;
+  X.wire(app());
   $("#pvapp").onclick = (e) => { e.preventDefault(); state.sid = null; go("home"); };
   $("#pvout")?.addEventListener("click", async (e) => {
     e.preventDefault(); if (!confirm("Sign out on this device?")) return;

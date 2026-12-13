@@ -304,7 +304,15 @@ body:not(:has(.bb-bot)) #app { padding-bottom: 3rem; } /* room to scroll the las
 @media (max-width: 820px) { .rgrid { grid-template-columns: repeat(8, 1fr); } }
 @media (max-width: 520px) { .rgrid { grid-template-columns: repeat(6, 1fr); } }
 .rgrid .pcell { font-size: 15px; }
-.pcell.right { border-color: #1e8449; background: #e9f7ef; color: #14532d; }
+/* Review cells: solid border = Sure, dashed = guessed. Palette in variables so colorblind mode can swap it. */
+:root { --c-right: #1e8449; --c-right-bg: #e3f5ea; --c-right-fg: #14532d; --c-gw: #b7791f; --c-gw-bg: #fff1c2; --c-gw-fg: #6b4400;
+  --c-ws: #c0392b; --c-ws-fg: #fff; --c-blank: #8a94a6; --c-blank-bg: #eef0f4; }
+.rgrid .pcell, .rlegend i.pcell { border-style: solid; }
+.pcell.right { border-color: var(--c-right); background: var(--c-right-bg); color: var(--c-right-fg); }
+.rgrid .pcell.guess, .rlegend i.pcell.guess { border: 2px dashed var(--c-right); background: #fff; color: var(--c-right-fg); }
+.rgrid .pcell.gwrong, .rlegend i.pcell.gwrong { border: 2px dashed var(--c-gw); background: var(--c-gw-bg); color: var(--c-gw-fg); }
+.rgrid .pcell.wrong, .rlegend i.pcell.wrong { border: 2px solid var(--c-ws); background: var(--c-ws); color: var(--c-ws-fg); }
+.rgrid .pcell.blank, .rlegend i.pcell.blank { border: 2px dotted var(--c-blank); background: var(--c-blank-bg); color: #4a5263; }
 .rlegend { justify-content: flex-start; flex-wrap: wrap; }
 .rlegend i.pcell { width: .9rem; height: .9rem; aspect-ratio: auto; border-radius: 3px; border-width: 2px; display: inline-block; padding: 0; }
 .rrow { display: grid; grid-template-columns: 2rem 1.5rem 1fr auto 3rem 1rem; gap: .5rem; align-items: center; padding: .45rem .7rem; font: inherit; font-size: .9rem; text-align: left;
@@ -325,3 +333,25 @@ body:not(:has(.bb-bot)) #app { padding-bottom: 3rem; } /* room to scroll the las
 tr.pv-open { cursor: pointer; } tr.pv-open:hover td { background: var(--blue2); }
 .skillhelp { margin: .4rem 0 1rem; } .skillhelp summary { cursor: pointer; } .skillhelp li { margin: .2rem 0; }
 .stat strong.ifv { font-size: 1rem; color: var(--ok); }
+
+/* Accessibility (Settings -> Accessibility; html data-cb / data-text, set in index.html head + applyTheme) */
+/* Colorblind-friendly: Okabe-Ito blue / orange / vermillion, which stay apart for red-green and blue-yellow color
+   blindness; wrong + Sure also gets diagonal stripes, so it never depends on color alone. */
+[data-cb] { --ok: #0072b2; --bad: #d55e00; --warn: #8a6d00;
+  --c-right: #0072b2; --c-right-bg: #ddeefa; --c-right-fg: #003e63; --c-gw: #e69f00; --c-gw-bg: #fff3d1; --c-gw-fg: #5c3d00; --c-ws: #d55e00; }
+[data-cb][data-theme=dark] { --ok: #56b4e9; --bad: #ff8a3d; --warn: #f0e442; }
+[data-cb] .rgrid .pcell.wrong, [data-cb] .rlegend i.pcell.wrong { background: repeating-linear-gradient(45deg, #d55e00 0 6px, #a84400 6px 12px); }
+[data-cb] .fb.ok { border-color: #0072b2; background: #e3f0fa; color: #003e63; }
+[data-cb] .fb.no { border-color: #d55e00; background: #fdeadc; color: #6b2a00; }
+[data-cb] .choice.is-right { border-color: #0072b2; background: #e3f0fa; }
+[data-cb] .choice.is-wrong { border-color: #d55e00; background: repeating-linear-gradient(45deg, #fdeadc 0 8px, #f8d6bd 8px 16px); }
+[data-cb] .pcell.wrong { border-color: #d55e00; background: #fdeadc; color: #6b2a00; }
+[data-cb] .pcell.gwrong, [data-cb] .pcell.guess { border-color: #e69f00; }
+[data-cb] .bar i { background: #0072b2; }
+html[data-text=large] { font-size: 18px; } html[data-text=large] body { font-size: 18px; }
+html[data-text=xlarge] { font-size: 20px; } html[data-text=xlarge] body { font-size: 20px; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }
+.rrow.gw { border: 1px dashed var(--c-gw); background: var(--c-gw-bg); } .rrow.gw .cf { color: var(--c-gw-fg); font-weight: 600; }
+[data-theme=dark] .rrow.gw { background: #2b2412; } [data-theme=dark] .rrow.gw .cf { color: var(--warn); }
+.rrow.confERR { border-color: var(--c-ws); border-width: 2px; }
+.pv-a11y { margin-top: 1rem; } .pv-a11y summary { cursor: pointer; color: var(--mut); }

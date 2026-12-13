@@ -13,6 +13,7 @@ import * as BU from "./bluebook-ui.js";
 import * as B from "./bluebook.js";
 import { lineName, lineDetail, lineDone, setDone } from "./assign.js";
 import * as R from "./review.js";
+import * as X from "./a11y.js";
 const KIND_NAME = { diagnostic: "Diagnostic", full: "Full math section", hw: "Topic set", paper: "Homework (paper)", focus: "Recommended set", custom: "Custom set", wide: "Mixed review", skill: "Skill practice" };
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -55,6 +56,7 @@ export function applyTheme() {
   const t = localStorage.getItem("satori.theme") || "light";
   const dark = t === "dark" || (t === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.dataset.theme = dark ? "dark" : "light";
+  X.apply();
 }
 applyTheme(); matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", applyTheme);
 let view = null;
@@ -793,6 +795,7 @@ function settings() {
     <section class="setsec"><h3>Appearance</h3>
       <p>${["light", "dark", "system"].map((t) => `<label class="chip"><input type="radio" name="theme" value="${t}" ${theme === t ? "checked" : ""}> ${t[0].toUpperCase() + t.slice(1)}</label>`).join(" ")}</p>
       <p class="small muted">Saved on this device. The scratch pad stays white like paper.</p></section>
+    ${X.html()}
     <form id="f" class="form setsec"><h3>Step-skip and guessing rules</h3>
       <p class="small muted">For the tutor. Controls when skipping steps unlocks and when guessing counts as "allowed" in a skill.</p>
       <label>Step-skip bar (accuracy needed to unlock skipping steps)<input name="skipBar" type="number" step="0.01" min="0.5" max="1" value="${st.settings.skipBar}"></label>
@@ -811,6 +814,7 @@ function settings() {
     <section class="setsec" id="parents"></section>
     <section class="setsec"><h3>Data</h3><p><button class="btn" id="exp">Export progress file</button> ${A.signedIn() ? "" : `<button class="btn danger" id="del">Delete this student</button>`}</p></section></div>`;
   app.querySelectorAll("input[name=theme]").forEach((x) => x.onchange = () => { localStorage.setItem("satori.theme", x.value); applyTheme(); });
+  X.wire(app);
   $("#f").onsubmit = (e) => { e.preventDefault(); for (const [k, v] of new FormData(e.target)) st.settings[k] = +v; S.persist(); go("dashboard"); };
   $("#back").onclick = () => go("dashboard");
   $("#exp").onclick = () => S.exportJSON(st);

@@ -30,7 +30,8 @@ export function sessionStats(ses) {
   const guesses = rows.filter((r) => r.a?.conf !== "sure" && answeredRow(r));
   const blank = rows.filter((r) => !answeredRow(r)).length;
   const adaptive = !!ses.route;
-  return { total, right, ce, ifRight: right + ce, blank, guesses: guesses.length, guessRight: guesses.filter((r) => r.ok).length,
+  const active = rows.reduce((x, r) => x + (r.a?.ms || 0), 0), paper = ses.kind === "paper" || rows.some((r) => r.a?.paper);
+  return { active: paper ? 0 : active, wall: paper ? 0 : Math.max(0, (ses.end || 0) - (ses.start || 0)), total, right, ce, ifRight: right + ce, blank, guesses: guesses.length, guessRight: guesses.filter((r) => r.ok).length,
     scale: adaptive ? ses.scale ?? scaleOf(right, total, ses.route) : null, scaleIf: adaptive ? scaleOf(right + ce, total, ses.route) : null };
 }
 
@@ -42,7 +43,9 @@ export const answerText = (r) => {
   return it.fmt === "mcq" ? (r.a?.choice != null ? LETTERS[r.a.choice] : "—") : (r.a?.spr || "—");
 };
 export const keyText = (it) => (it.fmt === "mcq" ? LETTERS[it.answer] : (it.accepted || [String(it.value ?? "")]).join(" or "));
-const cellClass = (r) => (!answeredRow(r) ? "wrong" : !r.ok ? (r.a.conf === "sure" ? "wrong" : "gwrong") : r.a.conf !== "sure" ? "guess" : "right");
+// Solid border = marked Sure, dashed = guessed (css/app.css "Session review"); wrong + Sure is a solid red fill.
+const cellClass = (r) => (!answeredRow(r) ? "blank" : !r.ok ? (r.a.conf === "sure" ? "wrong" : "gwrong") : r.a.conf !== "sure" ? "guess" : "right");
+const mins = (ms) => { if (!ms || ms < 0) return "–"; const m = Math.round(ms / 60000); return m < 1 ? "<1 min" : m < 90 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
 const num = (ses, k) => (ses.offset || 0) + k + 1;
 
 export function statsHTML(ses, { they = false } = {}) {
@@ -52,6 +55,7 @@ export function statsHTML(ses, { they = false } = {}) {
       <div class="stat ${s.ce ? "warn" : ""}"><b>${s.ce}</b><span>confident errors<br><em>wrong when ${you} said Sure</em></span></div>
       <div class="stat ifce"><b>${s.ifRight}/${s.total}</b><span>if those ${s.ce} were right · ${pct(s.total ? s.ifRight / s.total : null)}${s.scaleIf ? ` · est. ${s.scaleIf}` : ""}<br><em>${s.ce ? `+${s.ce} just from checking the ones ${you} were sure of` : "no confident errors: nothing lost to overconfidence"}</em></span></div>
       <div class="stat"><b>${s.guessRight}/${s.guesses}</b><span>guesses right${s.blank ? `<br><em>${s.blank} left blank</em>` : ""}</span></div>
+      ${s.active || s.wall ? `<div class="stat"><b>${mins(s.active || s.wall)}</b><span>total time${s.active ? ` on questions<br><em>${s.total ? `${Math.round(s.active / s.total / 1000)} s per question` : ""}${s.wall && s.wall - s.active > 120000 ? ` · ${mins(s.wall)} start to finish` : ""}</em>` : ""}</span></div>` : ""}
     </section>
     ${ses.route ? `<p class="small muted">Score estimates are rough (not College Board's scoring tables). The "if" estimate keeps the same module 2 route.</p>` : ""}`;
 }
@@ -63,9 +67,9 @@ export function overviewHTML(ses) {
   const grid = (filter) => `<div class="pgrid rgrid">${rows.map((r, k) => filter(r) ? `<button class="pcell ${cellClass(r)}" data-q="${k}" title="${esc(SKILLS[r.item.skill]?.name || "")}"><b>${num(ses, k)}</b><span>${!answeredRow(r) ? "—" : r.ok ? "✓" : "✗"}${isConfErr(r) ? " ⚠" : r.a.conf !== "sure" ? ` ${r.a.conf === "weak" ? "W" : "E"}` : ""}</span></button>` : "").join("")}</div>`;
   return `<section class="rover">
     <h3>All questions <span class="small muted">tap one to see it</span></h3>
-    <div class="legend rlegend"><span><i class="pcell right"></i>right</span><span><i class="pcell guess"></i>right, guessed</span><span><i class="pcell gwrong"></i>wrong, guessed</span><span><i class="pcell wrong"></i>wrong, said Sure (⚠) or blank</span></div>
+    <div class="legend rlegend"><span><i class="pcell right"></i>right</span><span><i class="pcell guess"></i>right, guessed</span><span><i class="pcell gwrong"></i>wrong, guessed</span><span><i class="pcell wrong"></i>wrong, said Sure ⚠</span><span><i class="pcell blank"></i>left blank</span><span class="small muted">solid border = Sure · dashed = guess</span></div>
     ${mods.length > 1 ? mods.map((m) => `<h4>Module ${m}</h4>${grid((r) => (r.module || 1) === m)}`).join("") : grid(() => true)}
-    <div class="rlist">${rows.map((r, k) => `<button class="rrow ${r.ok ? "ok" : "no"} ${isConfErr(r) ? "confERR" : ""}" data-q="${k}">
+    <div class="rlist">${rows.map((r, k) => `<button class="rrow ${r.ok ? "ok" : "no"} ${isConfErr(r) ? "confERR" : !r.ok && answeredRow(r) ? "gw" : ""}" data-q="${k}">
       <span class="n">${num(ses, k)}</span><span class="mark">${r.ok ? "✓" : "✗"}</span><span class="sk">${esc(SKILLS[r.item.skill]?.name || r.item.skill)} · ${DIFF_NAME[r.item.diff] || ""}</span>
       <span class="cf">${answeredRow(r) ? CONF_LABEL[r.a.conf] || "" : "blank"}${isConfErr(r) ? " ⚠" : ""}</span><span class="tm">${r.a?.ms ? Math.round(r.a.ms / 1000) + "s" : ""}</span><span class="go">›</span></button>`).join("")}</div>
   </section>`;
