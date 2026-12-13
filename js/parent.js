@@ -148,14 +148,14 @@ async function student(sid) {
     wireConsent(meta); if (meta.role === "tutor") mountTutor($("#tutorhw"), meta, null); return;
   }
   st.settings ??= { ...M.DEFAULTS }; st.skills ??= {}; st.sessions ??= [];
-  const est = M.estimateScore(st), ce = M.confidentErrors(st), cal = M.calibration(st);
+  const est = M.estimateScore(st), ce = M.confidentErrors(st), cal = M.calibration(st), estIf = M.estimateIfNoConfErr(st);
   const lastActive = Math.max(meta.lastEvent || 0, meta.updated || 0, ...st.sessions.map((x) => x.end || 0), st.attempts.at(-1)?.t || 0);
   const acc = st.attempts.length ? st.attempts.filter((a) => a.ok).length / st.attempts.length : null;
   frame(`${head}
     <h2 class="pv-name">${esc(st.name)} <span class="small muted">${esc(meta.email)}</span></h2>
     <p class="small muted">${meta.role === "tutor" ? "Tutor view: you can assign homework below; everything else is read-only." : "Read-only."} Last active ${dayTime(lastActive)} · ${meta.answersWeek} answers in the last 7 days · ${st.attempts.length} answers in total.</p>
     <section class="stats">
-      <div class="stat big"><b>${est.measured ? est.score : "?"}</b><span>estimated math score${est.measured < 10 ? ` <em>(${est.measured}/19 skills measured)</em>` : ""}<br><em>rough estimate, not College Board scoring</em>${B.latest(st) ? `<br><em class="bb-real">latest Bluebook math: <b>${B.latest(st).math}</b> (${esc(B.latest(st).test)})</em>` : ""}</span></div>
+      <div class="stat big"><b>${est.measured ? est.score : "?"}</b><span>estimated math score${est.measured < 10 ? ` <em>(${est.measured}/19 skills measured)</em>` : ""}<br><em>rough estimate, not College Board scoring</em>${est.measured && estIf.flipped ? `<br><em class="ifest">~<strong class="ifv">${estIf.score}</strong> if their ${estIf.flipped} confident error${estIf.flipped === 1 ? "" : "s"} (last ${M.RECENT}) had been right</em>` : ""}${B.latest(st) ? `<br><em class="bb-real">latest Bluebook math: <b>${B.latest(st).math}</b> (${esc(B.latest(st).test)})</em>` : ""}</span></div>
       <div class="stat"><b>${pct(acc)}</b><span>accuracy<br><em>all ${st.attempts.length} answers</em></span></div>
       ${ce.total ? `<div class="stat ifce"><b>${pct(ce.right / ce.total)}</b><span>score (last ${ce.total}) · ${ce.right}/${ce.total}<br><em><strong class="ifv">${pct((ce.right + ce.errors) / ce.total)}</strong> if their ${ce.errors} confident error${ce.errors === 1 ? "" : "s"} had been right</em></span></div>` : ""}
       <div class="stat ${ce.rate > 0.15 ? "warn" : ""}"><b>${pct(ce.rate)}</b><span>confident errors<br><em>wrong when they said "Sure" (${ce.errors}/${ce.n}, last ${M.RECENT})</em></span></div>
@@ -392,7 +392,12 @@ function skillsBlock(st) {
       <td class="${cek.errors ? "bad" : ""}">${cek.n ? `${cek.errors}/${cek.n}` : "–"}</td><td>${s.n}</td></tr>`;
   }).join("")}`).join("");
   return `<section><h3>Skills</h3><p class="small muted">Mastery (0-100) = predicted chance of getting a medium-difficulty question right, the same number the student sees. Confident errors = wrong "Sure" answers out of "Sure" answers (last ${M.RECENT} in that skill).</p>
-    <div class="pv-scroll"><table class="skills"><thead><tr><th>Skill</th><th>Mastery</th><th>Accuracy</th><th>Confident errors</th><th>Answers</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+    <div class="pv-scroll"><table class="skills"><thead><tr><th>Skill</th><th>Mastery</th><th>Accuracy</th><th>Confident errors</th><th>Answers</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <details class="small muted skillhelp"><summary>What these columns mean</summary><ul>
+      <li><b>Mastery</b> (0-100): the student's predicted chance of getting a medium question in that skill right, updated after every answer (harder questions count for more; a lucky guess counts for less). It's the same number the student sees.</li>
+      <li><b>Accuracy</b>: right answers out of all answers in that skill, ever (guesses included).</li>
+      <li><b>Confident errors</b>: wrong answers marked Sure, out of the answers marked Sure (the student's last ${M.RECENT} in that skill). Red when above 0.</li>
+      <li><b>Answers</b>: how many questions the student has answered in that skill.</li></ul></details></section>`;
 }
 
 function sessionsBlock(st, meta) {

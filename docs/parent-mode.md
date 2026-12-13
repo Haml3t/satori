@@ -14,11 +14,11 @@ The **Supporter view** (shown as "supporter view" in the app; code and routes st
 All numbers come from the student's saved account copy (the same data `/api/progress` returns to the student), computed in the browser with the same `model.js` code as the student's dashboard, so they match what the student sees. Shown:
 
 - last active (latest of: logged event, last save, last session), answers in the last 7 days (from the event log), total answers
-- estimated math score (marked as a rough estimate), overall accuracy, score over the last 150 answers with the score **if every confident error had been right**, **confident-error rate** (wrong answers marked "Sure", last 150) and the Sure streak, plus guess accuracy per confidence level
+- estimated math score (marked as a rough estimate) with the estimate if the confident errors in the last 150 answers had been right (`estimateIfNoConfErr`: replay of the Elo updates with those answers flipped), overall accuracy, score over the last 150 answers with the score **if every confident error had been right**, **confident-error rate** (wrong answers marked "Sure", last 150) and the Sure streak, plus guess accuracy per confidence level
 - homework: title, size, assigned date, status (not started / in progress with answered count / done with date and score)
 - diagnostic results: score, scale estimate, route, right/total per domain, confident errors and the score (and scale estimate, same route) if those had been right
 - recent sessions (last 20): date, kind (diagnostic / practice / homework / test), questions, score, confident errors, time
-- per-skill mastery, accuracy, confident errors and answer count
+- per-skill mastery, accuracy, confident errors and answer count, with a "What these columns mean" fold-out
 - the tutor's contact (edit `TUTOR` at the top of `js/parent.js`)
 
 **Tutors only: question-by-question review.** A tutor link opens any saved session (diagnostic "Review question by question", or a row in Recent sessions) on the same pages the student gets from History -> Results (`js/review.js`): score, confident errors, score if those were right, a grid of every question (right / right but guessed / wrong but guessed / wrong and Sure or blank, grouped by module), a list, and one question at a time with Previous/Next showing the student's answer, the key, confidence, time, named mistake, domain/skill/difficulty/format/topic tags, the steps and the explanation. Parents keep the summaries above (no answer-level rows) until David decides otherwise.

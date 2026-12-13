@@ -181,6 +181,30 @@ export function estimateScore(st) {
   return { score: Math.round((200 + (exp / 44) * 600) / 10) * 10, expRaw: +exp.toFixed(1), measured };
 }
 
+// "What if" estimate: replay the attempt log through the same Elo update twice, once as answered and once with every
+// confident error in the last `n` answers counted as right (Sure, full credit), and add the difference to the real
+// estimate. Item ratings come from the labelled difficulty (attempt rows don't keep item.rating), which mostly cancels
+// out in the difference. Returns {score, gain, flipped}.
+export function estimateIfNoConfErr(st, n = RECENT) {
+  const from = Math.max(0, st.attempts.length - n);
+  const replay = (flip) => {
+    const th = {}, cnt = {};
+    st.attempts.forEach((a, i) => {
+      const k = a.skill; th[k] ??= 0; cnt[k] ??= 0;
+      const ok = a.ok || (flip && i >= from && a.confErr), conf = CONF.includes(a.conf) ? a.conf : "sure";
+      const p = sigmoid(th[k] - (DIFF_RATING[a.diff] ?? 0)), K = Math.max(0.15, 0.8 / (1 + cnt[k] * 0.08));
+      th[k] += K * ((ok ? CREDIT[conf] : 0) - p); cnt[k] += 1;
+    });
+    return estimateScore({ skills: Object.fromEntries(Object.keys(th).map((k) => [k, { theta: th[k], n: cnt[k] }])) }).expRaw;
+  };
+  const flipped = st.attempts.slice(from).filter((a) => a.confErr).length;
+  const base = estimateScore(st);
+  if (!flipped) return { score: base.score, gain: 0, flipped };
+  const raw = Math.min(44, base.expRaw + replay(true) - replay(false));
+  const score = Math.round((200 + (raw / 44) * 600) / 10) * 10;
+  return { score, gain: score - base.score, flipped };
+}
+
 function cryptoId() {
   return (globalThis.crypto?.randomUUID?.() ?? String(Math.random()).slice(2)).slice(0, 8);
 }
