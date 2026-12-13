@@ -110,7 +110,15 @@ table.data { border-collapse: collapse; margin: .5rem 0; max-width: 100%; }
 .revpage { flex: 1; overflow: auto; text-align: center; padding: 2rem; }
 .modal { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; z-index: 30; }
 .modal-in { background: #fff; border-radius: 10px; padding: 1.2rem 1.6rem; max-width: 640px; width: 92%; max-height: 85vh; overflow: auto; }
-.refgrid { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem 1rem; font-size: .95rem; }
+.modal-in.ref { max-width: 860px; }
+.refgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .8rem 1rem; font-size: .95rem; margin: .4rem 0 .8rem; }
+.refcard { margin: 0; text-align: center; } .refcard.wide { grid-column: span 2; }
+.reffig { display: flex; gap: .4rem; justify-content: center; background: #fff; border-radius: 6px; }
+.reffig > svg { width: 100%; max-width: 170px; height: auto; fill: none; stroke: #000; stroke-width: 1.6; stroke-linejoin: round; }
+.reffig > svg text { fill: #000; stroke: #fff; stroke-width: 4px; paint-order: stroke; font: italic 15px "Times New Roman", Times, serif; } .reffig > svg text.up { font-style: normal; font-size: 12px; }
+.reffig > svg .fill { fill: #000; } .reffig > svg .thick { stroke-width: 2.6; } .reffig > svg .dash { stroke-dasharray: 4 3; stroke-width: 1.2; }
+.refcard figcaption { margin-top: .3rem; line-height: 1.6; }
+.refnotes { font-size: .95rem; }
 #calcpanel { position: fixed; top: 70px; right: 20px; width: min(560px, 92vw); height: 70vh; background: #fff; border: 1px solid #888; border-radius: 8px; box-shadow: 0 6px 30px rgba(0,0,0,.25); z-index: 15; display: flex; flex-direction: column; }
 .calchead { display: flex; justify-content: space-between; align-items: center; padding: .3rem .6rem; background: #000; color: #fff; cursor: move; border-radius: 8px 8px 0 0; touch-action: none; }
 .calchead a { color: #cfd8ff; font-size: .8rem; } .calchead button { background: none; border: 0; color: #fff; }

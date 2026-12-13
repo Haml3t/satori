@@ -15,6 +15,7 @@ import { lineName, lineDetail, lineDone, setDone } from "./assign.js";
 import * as R from "./review.js";
 import * as X from "./a11y.js";
 import * as I from "./ink.js";
+import { refSheetHTML } from "./refsheet.js";
 const KIND_NAME = { diagnostic: "Diagnostic", full: "Full math section", hw: "Topic set", paper: "Homework (paper)", focus: "Recommended set", custom: "Custom set", wide: "Mixed review", skill: "Skill practice" };
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -850,12 +851,8 @@ function dragPanel(el, handle) {
   handle.onpointerup = () => (sx = null);
 }
 function refSheet() {
-  popup(`<h3>Reference</h3><div class="refgrid">
-    <div>Circle: $A = \\pi r^2$, $C = 2\\pi r$</div><div>Rectangle: $A = \\ell w$</div><div>Triangle: $A = \\frac{1}{2}bh$</div>
-    <div>Pythagorean: $c^2 = a^2 + b^2$</div><div>Special right triangles: $x, x, x\\sqrt{2}$ and $x, x\\sqrt{3}, 2x$</div>
-    <div>Box: $V = \\ell wh$</div><div>Cylinder: $V = \\pi r^2 h$</div><div>Sphere: $V = \\frac{4}{3}\\pi r^3$</div>
-    <div>Cone: $V = \\frac{1}{3}\\pi r^2 h$</div><div>Pyramid: $V = \\frac{1}{3}\\ell wh$</div></div>
-    <p>The number of degrees of arc in a circle is 360. The number of radians of arc in a circle is $2\\pi$. The sum of the measures in degrees of the angles of a triangle is 180.</p>`);
+  popup(refSheetHTML());
+  $("#pop .modal-in").classList.add("ref");
 }
 
 boot();
