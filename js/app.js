@@ -14,6 +14,7 @@ import * as B from "./bluebook.js";
 import { lineName, lineDetail, lineDone, setDone } from "./assign.js";
 import * as R from "./review.js";
 import * as X from "./a11y.js";
+import * as I from "./ink.js";
 const KIND_NAME = { diagnostic: "Diagnostic", full: "Full math section", hw: "Topic set", paper: "Homework (paper)", focus: "Recommended set", custom: "Custom set", wide: "Mixed review", skill: "Skill practice" };
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -182,6 +183,7 @@ async function boot() {
   bankInfo = info;
   A.onRemoteUpdate(() => { if (!test) goReplace(S.current() ? "dashboard" : "home"); });
   if (acct === "first") return go((await P.isParent()) ? "parent" : "linkDevice");
+  if (A.signedIn()) { I.backfill(S.current()); I.drain(true); }
   S.current() ? go("dashboard") : go("home");
 }
 
@@ -620,6 +622,7 @@ function finish() {
     const L = asgLine(st, test.asg); if (L) { (L.done ||= []).push(sid); delete L.draft; }
   }
   st.sessions.push(ses); S.persist();
+  I.queue(rows.map((r, k) => (r.a.mode !== "type" && S.loadInk(`${sid}:${k}`)?.length ? `${sid}:${k}` : null)).filter(Boolean)); I.drain(A.signedIn());
   logEvent(st, "session_end", test.sid, { kind: test.kind, right, total: rows.length, route: test.route ?? null, scale,
     rows: rows.map((r, k) => ({ q: k + 1, ...brief(r.item), ok: r.ok, ans: r.item.fmt === "mcq" ? r.a.choice : r.a.spr, conf: r.a.conf, shown: r.shown, req: r.req, ms: r.a.ms, mistake: r.mistake })) });
   test = null;
@@ -716,9 +719,7 @@ function backTo(v, ...args) {
 function reviewItem(ses, k) {
   const st = S.current();
   k = Math.max(0, Math.min((ses.snapshot?.length || 1) - 1, k | 0));
-  const extra = (r, k) => `${r.a.text ? `<pre class="typed">${esc(r.a.text)}</pre>` : ""}
-    ${r.req && !r.a.paper ? `<p class="small">Step count above is read from your ${r.a.mode === "type" ? "typed lines" : "handwriting"}. Tutor fix: <input type="number" min="0" max="${r.req}" value="${r.shown}" data-fix="${k}" class="fix"></p>` : ""}
-    <canvas class="ink" data-ink="${ses.id}:${k}" width="600" height="200" hidden></canvas>
+  const extra = (r, k) => `${r.req && !r.a.paper ? `<p class="small">Step count above is read from your ${r.a.mode === "type" ? "typed lines" : "handwriting"}. Tutor fix: <input type="number" min="0" max="${r.req}" value="${r.shown}" data-fix="${k}" class="fix"></p>` : ""}
     <p class="rprow"><button class="btn tiny rpbtn" data-rep="${k}">${r.reported ? "Reported ✓" : "⚠ Report a problem with this question"}</button></p>`;
   app.innerHTML = `<div class="page">
     <header class="top"><h1 class="brand">Review</h1><button class="btn" id="home">Back to dashboard</button></header>
@@ -731,14 +732,7 @@ function reviewItem(ses, k) {
     openReport(it, { student: st, session: ses.log || null, given: r.a.paper ? null : it.fmt === "mcq" ? r.a.choice ?? null : r.a.spr || null, place: "review", screen: "results" },
       () => { r.reported = true; b.textContent = "Reported ✓"; S.persist(); });
   });
-  app.querySelectorAll("canvas.ink").forEach((cv) => {
-    const strokes = S.loadInk(cv.dataset.ink); if (!strokes?.length) return;
-    cv.hidden = false; const ctx = cv.getContext("2d");
-    const xs = strokes.flat().map((p) => p[0]), ys = strokes.flat().map((p) => p[1]);
-    const sc = Math.min(1, 600 / (Math.max(...xs) + 10), 200 / (Math.max(...ys) + 10));
-    ctx.scale(sc, sc); ctx.lineCap = "round"; ctx.strokeStyle = "#1b2b48";
-    for (const s of strokes) { ctx.beginPath(); s.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.lineWidth = 2; ctx.stroke(); }
-  });
+  R.showInk(app, I, ses, k);
   app.querySelectorAll(".fix").forEach((inp) => inp.onchange = () => {
     const k = +inp.dataset.fix, r = ses.snapshot[k], v = Math.max(0, Math.min(r.req, +inp.value));
     r.shown = v;

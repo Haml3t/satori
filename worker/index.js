@@ -16,6 +16,8 @@ import PostalMime from "postal-mime";
 //  GET  /api/parent/students         parent: linked students
 //  GET  /api/parent/student?id=ID    parent: one linked student's progress blob + event summary (403 if not linked)
 //  POST /api/parent/consent {student_id, value}  parent: leaderboard first-name consent (logged)
+//  PUT  /api/ink?ses=&q=      student: upload one question's scratch-pad ink (gzip, <= 400 KB) to R2
+//  GET  /api/ink?ses=&q=[&student=ID]  student's own ink, or a linked tutor's view of it (parents: 403)
 //  POST /api/tutor/assign   {student_id, data:{title, note?, due?, lines:[{type, ...params, count}]}}  tutor (TUTOR_EMAILS + tutor link) assigns activities
 //  GET  /api/tutor/assignments?student=ID   tutor: assignments they gave that student, newest first
 //  POST /api/tutor/withdraw {id}             tutor withdraws one of their assignments
@@ -481,12 +483,51 @@ async function api(req, env, url) {
     const res = await tutorApi(req, env, url, s);
     return withCookie(res || err(404, "Not found."), s);
   }
+  if (p === "/api/ink") {
+    const s = await session(req, env);
+    if (!s) return err(401, "Not signed in.");
+    return withCookie(await inkApi(req, env, url, s), s);
+  }
   if (p === "/api/progress" && (m === "GET" || m === "PUT")) {
     const s = await session(req, env);
     if (!s) return err(401, "Not signed in.");
     return withCookie(m === "GET" ? await progressGet(env, s) : await progressPut(req, env, s), s);
   }
   return err(404, "Not found.");
+}
+
+// ---------- scratch-pad ink (R2 bucket satori-ink, binding INK) ----------
+// One object per answered question: key <student uid>/<session id>/<question index>, body = the client's gzipped,
+// delta-encoded strokes (js/ink.js), stored as-is. PUT: the signed-in student, own key only. GET: the student, or a
+// tutor with a role 'tutor' link (TUTOR_EMAILS too); parents can't read ink. Kept indefinitely for now (David,
+// 2026-12-13); add an R2 lifecycle rule on the bucket to expire it.
+const INK_MAX = 400 * 1024, INK_ID = /^[a-z0-9]{1,16}$/, INK_Q = /^\d{1,3}$/;
+async function inkApi(req, env, url, s) {
+  if (!env.INK) return err(503, "Ink storage is not configured.");
+  const ses = url.searchParams.get("ses") || "", q = url.searchParams.get("q") || "";
+  if (!INK_ID.test(ses) || !INK_Q.test(q)) return err(400, "Bad ink key.");
+  if (req.method === "PUT") {
+    const len = Number(req.headers.get("content-length") || 0);
+    if (len > INK_MAX) return err(413, "Ink too large.");
+    const body = new Uint8Array(await req.arrayBuffer());
+    if (!body.byteLength || body.byteLength > INK_MAX) return err(body.byteLength ? 413 : 400, body.byteLength ? "Ink too large." : "Empty ink.");
+    if (body[0] !== 0x1f || body[1] !== 0x8b) return err(400, "Ink must be gzip.");
+    await env.INK.put(`${s.uid}/${ses}/${q}`, body, { httpMetadata: { contentType: "application/octet-stream" }, customMetadata: { at: String(Date.now()) } });
+    return json({ ok: true, bytes: body.byteLength });
+  }
+  if (req.method === "GET") {
+    let uid = s.uid;
+    const stu = url.searchParams.get("student");
+    if (stu && stu !== s.uid) {
+      const link = await linkFor(env, s.uid, stu);
+      if (!link || link.role !== "tutor" || !isTutor(env, s.email)) return err(403, "Only the student's tutor can see their scratch work.");
+      uid = stu;
+    }
+    const obj = await env.INK.get(`${uid}/${ses}/${q}`);
+    if (!obj) return err(404, "No ink saved for this question.");
+    return new Response(obj.body, { headers: { "content-type": "application/octet-stream", "cache-control": "private, max-age=86400" } });
+  }
+  return err(405, "Method not allowed.");
 }
 
 export default {

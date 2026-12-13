@@ -106,10 +106,21 @@ export function detailHTML(ses, k, { extra = () => "" } = {}) {
       ${it.steps?.length ? `<dt>Steps</dt><dd><ol class="rsteps">${it.steps.map((s) => `<li>${s}</li>`).join("")}</ol>${r.req && !r.a?.paper ? `<span class="small muted">Scratch pad showed ${r.shown ?? 0} of ${r.req} steps.</span>` : ""}</dd>` : ""}</dl></div>
     <div class="rq">${it.passage ? `<div class="passage">${it.passage}</div>` : ""}<div class="stem">${it.stem}</div>
       ${it.fmt === "mcq" ? `<ol class="rch" type="A">${it.choices.map((c, j) => `<li class="${j === it.answer ? "right" : j === r.a?.choice ? "wrong" : ""}">${c}${j === r.a?.choice ? ` <span class="small"><b>← ${r.a?.paper ? "answer on paper" : "your answer"}</b></span>` : ""}${it.mistakes?.[j] && j !== it.answer ? ` <span class="why">(trap: ${esc(it.mistakes[j])})</span>` : ""}</li>`).join("")}</ol>` : ""}</div>
+    ${r.a?.paper ? "" : `<div class="rscratch"><b>Scratch work</b>${r.a?.text ? `<pre class="typed">${esc(r.a.text)}</pre>` : ""}
+      <div class="inkwrap"><canvas class="ink" id="rink" hidden></canvas></div><p class="small muted" id="rinkmsg">${r.a?.mode === "type" && r.a?.text ? "" : "Loading…"}</p></div>`}
     ${it.expl ? `<div class="expl"><b>Explanation.</b> ${it.expl}</div>` : ""}
     ${extra(r, k)}
     <div class="rnav bottom"><button class="btn" data-qnav="${k - 1}" ${k ? "" : "disabled"}>‹ Previous</button><button class="btn primary" data-qnav="${k + 1}" ${k < n - 1 ? "" : "disabled"}>Next ›</button></div>
   </section>`;
+}
+
+// Fill the Scratch work box of a detail page: ink from this device or the server (I = js/ink.js).
+export async function showInk(root, I, ses, k, opts = {}) {
+  const cv = root.querySelector("#rink"), msg = root.querySelector("#rinkmsg"); if (!cv) return;
+  const r = ses.snapshot[k], strokes = await I.load(ses.id, k, opts);
+  if (!root.contains(cv)) return; // moved on
+  if (strokes?.length && I.draw(cv, strokes)) { msg.textContent = ""; return; }
+  msg.textContent = r.a?.text ? "" : r.a?.lines ? "The handwriting for this question isn't uploaded yet (it uploads the next time the student opens SATori on the device they used)." : "No scratch-pad writing for this question.";
 }
 
 // Wire clicks inside `root`: onOpen(k) for grid cells/list rows, onNav(k) for Previous/Next, onAll() for All questions.
