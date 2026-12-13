@@ -115,7 +115,7 @@ table.data { border-collapse: collapse; margin: .5rem 0; max-width: 100%; }
 .refcard { margin: 0; text-align: center; } .refcard.wide { grid-column: span 2; }
 .reffig { display: flex; gap: .4rem; justify-content: center; background: #fff; border-radius: 6px; }
 .reffig > svg { width: 100%; max-width: 170px; height: auto; fill: none; stroke: #000; stroke-width: 1.6; stroke-linejoin: round; }
-.reffig > svg text { fill: #000; stroke: #fff; stroke-width: 4px; paint-order: stroke; font: italic 15px "Times New Roman", Times, serif; } .reffig > svg text.up { font-style: normal; font-size: 12px; }
+.reffig > svg text { fill: #000; stroke: #fff; stroke-width: 4px; paint-order: stroke; font: italic 15px "Times New Roman", Times, serif; } .reffig > svg text.up { font-style: normal; font-size: 12px; stroke: none; }
 .reffig > svg .fill { fill: #000; } .reffig > svg .thick { stroke-width: 2.6; } .reffig > svg .dash { stroke-dasharray: 4 3; stroke-width: 1.2; }
 .refcard figcaption { margin-top: .3rem; line-height: 1.6; }
 .refnotes { font-size: .95rem; }

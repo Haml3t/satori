@@ -16,8 +16,8 @@ const FIGS = [
   { name: "Right triangle", f: "$c^2 = a^2 + b^2$",
     s: svg("Right triangle with legs a and b and hypotenuse c", `<polygon points="35,20 35,95 140,95"/><path d="M35 87 h8 v8"/>${L(24, 62, "b")}${L(88, 113, "a")}${L(93, 50, "c")}`) },
   { name: "Special right triangles", wide: true, f: "Special right triangles",
-    s: svg("30-60-90 triangle: hypotenuse 2x, short leg x opposite 30 degrees, long leg x root 3", `<polygon points="15,95 145,95 145,20"/><path d="M137 95 v-8 h8"/>${L(72, 49, "2x")}${L(152, 62, "x", "start")}${L(82, 114, "x√3")}${N(44, 89, "30°")}${N(130, 44, "60°")}`) +
-       svg("45-45-90 triangle: legs s, hypotenuse s root 2", `<polygon points="35,18 35,98 115,98"/><path d="M35 90 h8 v8"/>${L(24, 62, "s")}${L(75, 114, "s")}${L(84, 52, "s√2", "start")}${N(38, 40, "45°", "start")}${N(90, 93, "45°", "end")}`) },
+    s: svg("30-60-90 triangle: hypotenuse 2x, short leg x opposite 30 degrees, long leg x root 3", `<polygon points="15,95 145,95 145,20"/><path d="M137 95 v-8 h8"/>${L(72, 49, "2x")}${L(152, 62, "x", "start")}${L(82, 114, "x√3")}${N(46, 91, "30°", "start")}${N(141, 52, "60°", "end")}`) +
+       svg("45-45-90 triangle: legs s, hypotenuse s root 2", `<polygon points="35,18 35,98 115,98"/><path d="M35 90 h8 v8"/>${L(24, 62, "s")}${L(75, 114, "s")}${L(84, 52, "s√2", "start")}${N(39, 57, "45°", "start")}${N(97, 94, "45°", "end")}`) },
   { name: "Rectangular box", f: "$V = \\ell wh$",
     s: svg("Rectangular box with length l, width w and height h", `<rect x="18" y="45" width="92" height="55"/><path d="M18 45 L44 26 H136 L110 45 M136 26 V81 L110 100"/>${L(64, 115, "ℓ")}${L(128, 100, "w")}${L(143, 60, "h", "start")}`) },
   { name: "Cylinder", f: "$V = \\pi r^2 h$",
