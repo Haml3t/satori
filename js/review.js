@@ -106,6 +106,7 @@ export function detailHTML(ses, k, { extra = () => "", marks = new Set(), only =
       <button class="btn primary" data-qnav="${next}" ${next >= 0 ? "" : "disabled"}>Next ›</button></div>
     <p class="rvrow"><label class="rvbox ${marks.has(k) ? "on" : ""}"><input type="checkbox" id="rvchk" ${marks.has(k) ? "checked" : ""}> Reviewed</label>
       ${otherMark ? `<span class="small muted">${esc(otherMark)}</span>` : ""}
+      <button class="btn tiny" id="rcalc" title="Desmos graphing calculator (stays open as you move between questions)">⊞ Desmos calculator</button>
       ${only ? `<button class="btn tiny" id="rwgoff">Show all questions</button>` : wgList(ses).length ? `<button class="btn tiny" id="rwgon">Only wrong and guessed</button>` : ""}</p>
     <details class="rjump" open><summary>All questions <span class="small muted">tap one to jump</span></summary>${gridHTML(ses, k, { marks, only })}</details>
     <div class="fb ${r.ok ? "ok" : "no"}"><b>${status}</b> · Your answer: <b>${esc(answerText(r))}</b> · Correct: <b>${esc(keyText(it))}</b>
@@ -161,11 +162,28 @@ export async function showInk(root, I, ses, k, opts = {}) {
 }
 
 // Wire clicks inside `root`: onOpen(k) for grid cells/list rows, onNav(k) for Previous/Next, onAll() for All questions.
+// Desmos graphing calculator in a floating, draggable panel (same panel and CSS as the question runner's
+// Calculator tool, #calcpanel). It stays open, with its graphs, while moving between review questions.
+export function toggleDesmos(force) {
+  let c = document.getElementById("calcpanel");
+  if (c && force !== true) { c.remove(); return; }
+  if (c) return;
+  c = document.createElement("div"); c.id = "calcpanel";
+  c.innerHTML = `<div class="calchead"><b>Desmos calculator</b><span><a href="https://www.desmos.com/calculator" target="_blank" rel="noopener">open in tab</a> <button id="calcx">✕</button></span></div><iframe src="https://www.desmos.com/calculator" title="Desmos graphing calculator"></iframe>`;
+  document.body.appendChild(c);
+  c.querySelector("#calcx").onclick = () => c.remove();
+  const h = c.querySelector(".calchead"); let sx = null, sy, ox, oy;
+  h.onpointerdown = (e) => { if (e.target.tagName === "BUTTON" || e.target.tagName === "A") return; sx = e.clientX; sy = e.clientY; const b = c.getBoundingClientRect(); ox = b.left; oy = b.top; h.setPointerCapture(e.pointerId); };
+  h.onpointermove = (e) => { if (sx == null) return; c.style.left = ox + e.clientX - sx + "px"; c.style.top = oy + e.clientY - sy + "px"; c.style.right = "auto"; };
+  h.onpointerup = () => (sx = null);
+}
+
 // onWG(on) = start/stop "wrong and guessed only"; onMark(checked) = Reviewed checkbox.
 export function wire(root, { onOpen, onNav, onAll, onWG, onMark }) {
   root.querySelectorAll("[data-q]").forEach((b) => b.onclick = (e) => { e.preventDefault(); onOpen?.(+b.dataset.q); });
   root.querySelectorAll("[data-qnav]").forEach((b) => b.onclick = () => { if (+b.dataset.qnav >= 0) onNav?.(+b.dataset.qnav); });
   root.querySelector("#rall")?.addEventListener("click", () => onAll?.());
+  root.querySelector("#rcalc")?.addEventListener("click", () => toggleDesmos());
   root.querySelector("#rwg")?.addEventListener("click", () => onWG?.(true));
   root.querySelector("#rwgon")?.addEventListener("click", () => onWG?.(true));
   root.querySelector("#rwgoff")?.addEventListener("click", () => onWG?.(false));

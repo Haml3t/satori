@@ -98,8 +98,10 @@ function nav(v, args, replace) {
   try { replace ? history.replaceState(state, "") : history.pushState(state, ""); } catch { /* file:// or sandbox: no history */ }
   cur = ent; show(v, args);
 }
+const CALC_VIEWS = new Set(["reviewItem", "results", "parentReview", "startTest"]); // the floating Desmos panel survives these
 function show(v, args) {
   clearInterval(timerId); view = v; depth++;
+  if (!CALC_VIEWS.has(v)) document.getElementById("calcpanel")?.remove();
   try { VIEWS[v](...args); } finally { depth--; }
   window.scrollTo(0, 0);
 }
@@ -874,9 +876,9 @@ async function browse() {
 // ---------- calculator + reference ----------
 function toggleCalc(force) {
   let c = $("#calcpanel");
-  if (c && force !== true) { c.remove(); test.calcOpen = false; return; }
-  if (c) return;
-  test.calcOpen = true;
+  if (c && force !== true) { c.remove(); if (test) test.calcOpen = false; return; }
+  if (c) { if (test) test.calcOpen = true; return; }
+  if (test) test.calcOpen = true;
   c = document.createElement("div"); c.id = "calcpanel";
   c.innerHTML = `<div class="calchead"><b>Calculator</b><span><a href="https://www.desmos.com/calculator" target="_blank" rel="noopener">open in tab</a> <button id="calcx">✕</button></span></div><iframe src="https://www.desmos.com/calculator" title="Desmos graphing calculator"></iframe>`;
   document.body.appendChild(c);
