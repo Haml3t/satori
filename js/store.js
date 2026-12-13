@@ -43,7 +43,13 @@ function trySet(k, v) {
   if (!evictUploaded()) return false;
   try { localStorage.setItem(k, v); return true; } catch { return false; }
 }
-function save() { if (!trySet(KEY, JSON.stringify(db))) localStorage.setItem(KEY, JSON.stringify(db)); } // last try throws as before
+// Last resort before giving up on the progress record: drop in-progress draft ink (the open set still holds it in memory).
+function save() {
+  const v = JSON.stringify(db);
+  if (trySet(KEY, v)) return;
+  dropInkDrafts("");
+  localStorage.setItem(KEY, v); // last try throws as before
+}
 export function markUploaded(key) {
   const u = uploaded(); if (u.includes(key)) return;
   u.push(key); try { localStorage.setItem(UP, JSON.stringify(u)); } catch { /* list lost = nothing evictable, harmless */ }
@@ -58,6 +64,22 @@ export function loadInk(key) {
     const d = JSON.parse(localStorage.getItem(INK + key));
     return Array.isArray(d) ? d : d?.v === 1 ? decode(d.s) : null;
   } catch { return null; }
+}
+// Ink of a set that's still in progress (homework / tutor-assigned runs that resume from a draft): one key per
+// question, "satori.ink.draft.<run id>.<module>.<question index>", written when the strokes change, on every move and
+// on pagehide, so a reload or killed tab mid-set keeps the handwriting. Removed when the set is finished.
+const DRAFT = INK + "draft.";
+export function saveInkDraft(run, mod, k, strokes) {
+  const key = `${DRAFT}${run}.${mod}.${k}`;
+  if (!strokes?.length) { localStorage.removeItem(key); return true; }
+  return trySet(key, JSON.stringify({ v: 1, s: encode(strokes) }));
+}
+export function loadInkDraft(run, mod, k) {
+  try { const d = JSON.parse(localStorage.getItem(`${DRAFT}${run}.${mod}.${k}`)); return d?.v === 1 ? decode(d.s) : null; } catch { return null; }
+}
+export function dropInkDrafts(run) {
+  const pre = DRAFT + (run ? run + "." : "");
+  for (const k of Object.keys(localStorage)) if (k.startsWith(pre)) localStorage.removeItem(k);
 }
 // Once per boot: rewrite raw-float copies from before the compact format (frees most of the space they use).
 export function compactInk() {

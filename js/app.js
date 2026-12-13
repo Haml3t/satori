@@ -389,7 +389,7 @@ function startTest(kind, skill, asg = null) {
   }
   if (!items.length) { alert("No questions available for that yet."); return go("dashboard"); }
   test = { kind, seed, adaptive, title, minutes, module: 1, modules: [], items, i: 0, ans: items.map(() => ({ conf: "sure", flag: false, elim: [] })), start: Date.now(), qStart: Date.now() };
-  if (kind === "paper" && st.assigned.draft?.ans?.length === items.length) { test.ans = st.assigned.draft.ans; test.i = st.assigned.draft.i || 0; }
+  if (kind === "paper" && st.assigned.draft?.ans?.length === items.length) { test.ans = st.assigned.draft.ans; test.i = st.assigned.draft.i || 0; restoreInkDraft(); }
   test.deadline = minutes ? Date.now() + minutes * 60000 : 0;
   test.sid = Date.now().toString(36);
   if (asg) test.asg = asg;
@@ -404,6 +404,7 @@ function resumeDraft(d, ref) {
     items: d.items, ans: d.ans.map((a) => ({ conf: "sure", flag: false, elim: [], ...a })), i: Math.min(d.i || 0, d.items.length - 1),
     start: d.start, qStart: Date.now(), sid: d.sid, asg: ref, entry: cur?.n, ...(d.route ? { route: d.route } : {}) };
   test.deadline = test.minutes ? Date.now() + Math.max(1000, d.left || 0) : 0;
+  restoreInkDraft(); // handwriting from before the reload (kept outside the draft, see saveInkDraft)
   if (d.brk) return moduleBreak();
   render();
 }
@@ -462,7 +463,7 @@ function render() {
   tex(app);
   // scratch pad
   const req = it.steps?.length || 0;
-  test.sp = createScratch($("#sphost"), { onChange: (s) => { a.scratch = s; } });
+  test.sp = createScratch($("#sphost"), { onChange: (s) => { a.scratch = s; a._inkDirty = true; inkSoon(); } });
   test.sp.load(a.scratch, req);
   // handlers
   app.querySelectorAll(".choice").forEach((b) => b.onclick = () => {
@@ -489,7 +490,7 @@ function render() {
   $("#sp").onclick = () => { test.showScratch = test.showScratch === false; render(); };
   $("#quit").onclick = () => {
     if (test.kind === "paper") { // long homework: keep answers so she can finish later
-      const st = S.current(); st.assigned.draft = { i: test.i, ans: test.ans.map(({ scratch, ...a }) => a) }; S.persist();
+      saveDraft();
       alert("Your answers are saved. Tap \"Do your homework here\" to pick up where you left off."); test = null; return goReplace("dashboard");
     }
     if (test.asg) { // assigned activity: keep it so she can finish later
@@ -518,20 +519,45 @@ function move(j) { stamp(); logAnswer(test.i); test.i = Math.max(0, Math.min(tes
 // closed tab never loses answers (2026-12-10: Cece lost 12 answers because the draft was only saved on Exit).
 // Assigned activities (tutor lines) keep the whole run in the line's draft the same way: items, answers (minus ink),
 // position, module 1 results, route and time left (the timer pauses while she's away).
+// Drafts keep the pad's mode, line count and typed text but not the strokes (the progress record syncs to the server
+// on every save); handwriting goes to per-question local keys instead (store.saveInkDraft), so a reload or killed tab
+// mid-set keeps it too. Only strokes that changed since the last save are rewritten.
+const lite = ({ scratch, _inkDirty, ...a }) => scratch ? { ...a, scratch: { mode: scratch.mode, lines: scratch.lines || 0, text: scratch.text ?? null } } : a;
+function inkRun() {
+  if (!test) return null;
+  if (test.kind === "paper") { const at = S.current()?.assigned?.at; return at ? `p${at}` : null; }
+  return test.asg ? `a${test.sid}` : null;
+}
+function saveInkDraft() {
+  const run = inkRun(); if (!run) return;
+  const each = (mod, ans) => ans.forEach((a, k) => { if (!a._inkDirty) return;
+    S.saveInkDraft(run, mod, k, a.scratch?.mode === "type" ? null : a.scratch?.strokes); delete a._inkDirty; });
+  test.modules.forEach((m) => each(m.module, m.ans)); each(test.module, test.ans);
+}
+function restoreInkDraft() {
+  const run = inkRun(); if (!run) return;
+  // copies first: the answers may still be the draft's own objects, and strokes must never land in the progress record
+  test.ans = test.ans.map((a) => ({ ...a })); test.modules = test.modules.map((m) => ({ ...m, ans: m.ans.map((a) => ({ ...a })) }));
+  const each = (mod, ans) => ans.forEach((a, k) => { const s = S.loadInkDraft(run, mod, k);
+    if (s?.length) a.scratch = { mode: "ink", lines: 0, text: null, ...a.scratch, strokes: s }; });
+  test.modules.forEach((m) => each(m.module, m.ans)); each(test.module, test.ans);
+}
+let inkTimer = 0;
+function inkSoon() { clearTimeout(inkTimer); inkTimer = setTimeout(() => { try { saveInkDraft(); } catch { /* best effort */ } }, 1500); }
 function saveDraft() {
   if (!test) return;
   const st = S.current();
   if (test.kind === "paper") {
     if (!st?.assigned || st.assigned.doneAt) return;
-    st.assigned.draft = { i: test.i, ans: test.ans.map(({ scratch, _logged, ...a }) => a) }; S.persist(); return;
+    st.assigned.draft = { i: test.i, ans: test.ans.map(({ _logged, ...a }) => lite(a)) }; S.persist(); saveInkDraft(); return;
   }
   if (!test.asg) return;
   const L = asgLine(st, test.asg); if (!L || lineDone(L)) return;
-  const strip = (ans) => ans.map(({ scratch, ...a }) => a); // _logged stays: resumed answers aren't logged twice
+  const strip = (ans) => ans.map(lite); // _logged stays: resumed answers aren't logged twice
   L.draft = { kind: test.kind, title: test.title, seed: test.seed, adaptive: test.adaptive, minutes: test.minutes, module: test.module, route: test.route || null,
     modules: test.modules.map((m) => ({ module: m.module, items: m.items, ans: strip(m.ans) })), items: test.items, ans: strip(test.ans), i: test.i,
     start: test.start, sid: test.sid, left: test.deadline ? Math.max(0, test.deadline - Date.now()) : 0, brk: !!test.brk };
-  S.persist();
+  S.persist(); saveInkDraft();
 }
 addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { try { if (test) stamp(); saveDraft(); } catch { /* ignore */ } } });
 addEventListener("pagehide", () => { try { saveDraft(); } catch { /* ignore */ } });
@@ -600,7 +626,7 @@ function moduleBreak() {
 
 function finish() {
   const st = S.current(); const sid = `${Date.now().toString(36)}`;
-  const rows = [], inks = [];
+  const rows = [], inks = [], run = inkRun(); clearTimeout(inkTimer);
   for (const mod of test.modules) mod.items.forEach((it, k) => {
     const a = mod.ans[k], ok = isCorrect(it, a), req = it.steps?.length || 0;
     const lines = a.scratch?.lines || 0, shown = req ? Math.min(lines, req) : null;
@@ -625,6 +651,7 @@ function finish() {
     const L = asgLine(st, test.asg); if (L) { (L.done ||= []).push(sid); delete L.draft; }
   }
   st.sessions.push(ses); S.persist(); // progress first: ink must never crowd out the saved session
+  if (run) S.dropInkDrafts(run); // the finished set's ink now lives under its session keys (and R2)
   I.put(inks); I.drain(A.signedIn()); // upload from memory; the local copy is best effort
   logEvent(st, "session_end", test.sid, { kind: test.kind, right, total: rows.length, route: test.route ?? null, scale,
     rows: rows.map((r, k) => ({ q: k + 1, ...brief(r.item), ok: r.ok, ans: r.item.fmt === "mcq" ? r.a.choice : r.a.spr, conf: r.a.conf, shown: r.shown, req: r.req, ms: r.a.ms, mistake: r.mistake })) });
