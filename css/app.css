@@ -369,3 +369,4 @@ html[data-text=xlarge] { font-size: 20px; } html[data-text=xlarge] body { font-s
 .rgrid .pcell.sel { outline: 3px solid var(--blue); outline-offset: 2px; }
 .rscratch { border: 1px solid var(--line); border-radius: 8px; padding: .6rem .8rem; margin: .8rem 0; }
 .inkwrap { overflow-x: auto; margin-top: .4rem; } .inkwrap canvas.ink { border: 1px solid var(--line); border-radius: 6px; background: #fff; display: block; max-width: none; }
+.sp-tools kbd { font: 600 .7rem/1 system-ui, sans-serif; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 .25rem; margin-left: .2rem; color: #5b6678; background: #f6f7f9; }

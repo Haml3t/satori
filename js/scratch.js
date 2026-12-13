@@ -4,12 +4,23 @@
 //   ink:   strokes are grouped into written lines by vertical position; each line of writing = one step
 // The tutor can correct the count on the review screen.
 
+// Keyboard: E toggles pen <-> eraser, P = pen (ink mode only; ignored while typing in an input/textarea or with
+// Ctrl/Cmd/Alt). One document listener drives whichever pad is on screen (the runner re-creates the pad per question).
+let activePad = null;
+addEventListener("keydown", (e) => {
+  if (!activePad || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  if (e.target?.closest?.("input, textarea, select, [contenteditable]")) return;
+  const k = e.key.toLowerCase();
+  if (k !== "e" && k !== "p") return;
+  if (activePad(k === "e" ? "toggle" : "pen")) e.preventDefault();
+});
+
 export function createScratch(host, { onChange } = {}) {
   host.innerHTML = `
     <div class="sp-bar">
       <div class="seg"><button data-mode="ink" class="on">✎ Pen</button><button data-mode="type">⌨ Type</button></div>
       <span class="sp-tools">
-        <button data-act="erase" title="Eraser">⌫ Eraser</button>
+        <button data-act="erase" title="Eraser (shortcut: E toggles pen / eraser; or hold the pen's side button)">⌫ Eraser <kbd>E</kbd></button>
         <button data-act="undo" title="Undo">↶</button>
         <button data-act="clear" title="Clear">Clear</button>
       </span>
@@ -47,7 +58,8 @@ export function createScratch(host, { onChange } = {}) {
     if (e.pointerType === "pen") penSeen = true;
     if (penSeen && e.pointerType === "touch") return;      // palm rejection once a pen has been used
     cv.setPointerCapture(e.pointerId);
-    if (erasing) { eraseAt(pt(e)); cur = "erase"; return; }
+    // eraser end of the pen (buttons & 32) or the barrel button held (buttons & 2) erases without switching modes
+    if (erasing || (e.pointerType === "pen" && (e.buttons & 34))) { eraseAt(pt(e)); cur = "erase"; return; }
     cur = [pt(e)];
   });
   cv.addEventListener("pointermove", (e) => {
@@ -83,7 +95,12 @@ export function createScratch(host, { onChange } = {}) {
   host.querySelector("[data-act=undo]").onclick = () => { strokes.pop(); draw(); changed(); };
   host.querySelector("[data-act=clear]").onclick = () => { if (mode === "ink") { strokes = []; draw(); } else ta.value = ""; changed(); };
   const eb = host.querySelector("[data-act=erase]");
-  eb.onclick = () => { erasing = !erasing; eb.classList.toggle("on", erasing); };
+  const setErase = (on) => { erasing = on; eb.classList.toggle("on", erasing); };
+  eb.onclick = () => setErase(!erasing);
+  activePad = (cmd) => {
+    if (!host.isConnected || mode !== "ink") return false;
+    setErase(cmd === "toggle" ? !erasing : false); return true;
+  };
 
   function setMode(m) {
     mode = m;
