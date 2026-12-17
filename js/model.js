@@ -211,6 +211,41 @@ export function estimateIfNoConfErr(st, n = RECENT) {
   return { score, gain: score - base.score, flipped };
 }
 
+// ---------- test-only score vs combined score (David, Dec 17 2026) ----------
+// Practice sets target the student's weakest skills, so the combined Elo estimate (all answers) runs below what she
+// would score on a test. testScore() uses ONLY diagnostics and full tests: their scale estimate (raw score on the
+// adaptive route, rough, not College Board tables). Returns null before the first test.
+export const TEST_KINDS = ["diagnostic", "full"];
+export const testSessions = (st) => (st.sessions || []).filter((x) => TEST_KINDS.includes(x.kind) && x.scale && x.total);
+export function testScore(st) {
+  const ts = testSessions(st); if (!ts.length) return null;
+  const last = ts.at(-1), recent = ts.slice(-3), avg = Math.round(recent.reduce((a, x) => a + x.scale, 0) / recent.length / 10) * 10;
+  const right = ts.reduce((a, x) => a + x.right, 0), total = ts.reduce((a, x) => a + x.total, 0);
+  return { score: last.scale, kind: last.kind, at: last.start || last.end, right: last.right, total: last.total, n: ts.length, avg, avgN: recent.length, allRight: right, allTotal: total };
+}
+
+// Score history for the graphs: one combined point per day the student answered anything (Elo replay of every answer
+// up to the end of that day, same formula as estimateScore; the last point is the live estimate), one test point per
+// diagnostic/full test. Times are ms.
+export function scoreHistory(st) {
+  const th = {}, cnt = {}, combined = [], att = st.attempts || [];
+  const dayKey = (t) => { const d = new Date(t); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; };
+  att.forEach((a, i) => {
+    const k = a.skill; th[k] ??= 0; cnt[k] ??= 0;
+    const conf = CONF.includes(a.conf) ? a.conf : "sure";
+    const p = sigmoid(th[k] - (DIFF_RATING[a.diff] ?? 0)), K = Math.max(0.15, 0.8 / (1 + cnt[k] * 0.08));
+    th[k] += K * ((a.ok ? CREDIT[conf] : 0) - p); cnt[k] += 1;
+    const nx = att[i + 1];
+    if (!nx || dayKey(nx.t) !== dayKey(a.t)) {
+      const e = estimateScore({ skills: Object.fromEntries(Object.keys(th).map((s) => [s, { theta: th[s], n: cnt[s] }])) });
+      combined.push({ t: a.t, score: e.score });
+    }
+  });
+  if (combined.length) combined.at(-1).score = estimateScore(st).score; // match the card exactly
+  const tests = testSessions(st).map((x) => ({ t: x.start || x.end, score: x.scale, kind: x.kind, right: x.right, total: x.total }));
+  return { combined, tests };
+}
+
 function cryptoId() {
   return (globalThis.crypto?.randomUUID?.() ?? String(Math.random()).slice(2)).slice(0, 8);
 }

@@ -13,6 +13,7 @@ import * as BU from "./bluebook-ui.js";
 import * as B from "./bluebook.js";
 import { lineName, lineDetail, lineDone, setDone } from "./assign.js";
 import * as R from "./review.js";
+import * as SC from "./scorechart.js";
 import * as X from "./a11y.js";
 import * as I from "./ink.js";
 import { refSheetHTML } from "./refsheet.js";
@@ -276,7 +277,7 @@ function home() {
 function dashboard() {
   const st = S.current(); if (!st) return go("home");
   const est = M.estimateScore(st), ce = M.confidentErrors(st), cal = M.calibration(st), estIf = M.estimateIfNoConfErr(st);
-  const pri = M.priorities(st), bbLast = B.latest(st);
+  const pri = M.priorities(st), bbLast = B.latest(st); const ts = M.testScore(st);
   const hasDiag = st.sessions.some((x) => x.kind === "diagnostic");
   const paper = st.assigned?.kind === "paper" && !st.assigned.doneAt ? st.assigned : null;
   if (A.migrateAssigned(st)) S.persist(); // old single in-app set -> st.tutorSets (paper packets stay in st.assigned)
@@ -299,8 +300,9 @@ function dashboard() {
   <div class="page">
     <header class="top"><h1 class="brand">SATori</h1><span class="who">${esc(st.name)}${A.signedIn() ? ` · <span class="acct">${esc(A.user.email)}</span> · <a href="#" id="signout">sign out</a>` : ` · <a href="#" id="switch">switch</a> · <a href="#" id="signin">sign in</a>`} · <a href="#" id="set">settings</a></span></header>
     <section class="stats">
-      <div class="stat big"><b>${est.measured ? est.score : "?"}</b><span>est. math score${est.measured < 10 ? ` <em>(${est.measured}/19 skills measured)</em>` : ""}${est.measured && estIf.flipped ? `<br><em class="ifest">~<strong class="ifv">${estIf.score}</strong> if your ${estIf.flipped} confident error${estIf.flipped === 1 ? "" : "s"} (last ${M.RECENT}) had been right</em>` : ""}${bbLast ? `<br><em class="bb-real">latest Bluebook math: <b>${bbLast.math}</b> (${esc(bbLast.test)}, ${B.fmtDate(bbLast.date)})</em>` : ""}</span></div>
-      ${ce.total ? `<div class="stat ifce"><b>${pct(ce.right / ce.total)}</b><span>score (last ${ce.total}) · ${ce.right}/${ce.total}<br><em><strong class="ifv">${pct((ce.right + ce.errors) / ce.total)}</strong> if your ${ce.errors} confident error${ce.errors === 1 ? "" : "s"} had been right</em></span></div>` : ""}
+      ${ts ? `<div class="stat big tscore"><b>${ts.score}</b><span>test score<br><em>${ts.kind === "full" ? "full test" : "diagnostic"} ${new Date(ts.at).toLocaleDateString()} · ${ts.right}/${ts.total}${ts.n > 1 ? ` · average of last ${ts.avgN}: ${ts.avg}` : ""}</em><br><em>diagnostics and full tests only</em></span></div>` : ""}
+      <div class="stat big"><b>${est.measured ? est.score : "?"}</b><span>combined estimate<br><em>practice + tests${ts ? ", aimed at your weakest skills, so it can run lower" : ""}</em>${est.measured < 10 ? `<br><em>(${est.measured}/19 skills measured)</em>` : ""}${est.measured && estIf.flipped ? `<br><em class="ifest">~<strong class="ifv">${estIf.score}</strong> if your ${estIf.flipped} confident error${estIf.flipped === 1 ? "" : "s"} (last ${M.RECENT}) had been right</em>` : ""}${bbLast ? `<br><em class="bb-real">latest Bluebook math: <b>${bbLast.math}</b> (${esc(bbLast.test)}, ${B.fmtDate(bbLast.date)})</em>` : ""}</span></div>
+      ${ce.total ? `<div class="stat ifce"><b>${pct(ce.right / ce.total)}</b><span>score (last ${ce.total} answers, practice + tests) · ${ce.right}/${ce.total}<br><em><strong class="ifv">${pct((ce.right + ce.errors) / ce.total)}</strong> if your ${ce.errors} confident error${ce.errors === 1 ? "" : "s"} had been right</em></span></div>` : ""}
       <div class="stat ${ce.rate > 0.15 ? "warn" : ""}"><b>${pct(ce.rate)}</b><span>confident errors<br><em>wrong when you said Sure (${ce.errors}/${ce.n}, last ${M.RECENT})</em></span></div>
       <div class="stat"><b>${ce.streak}</b><span>streak<br><em>Sure answers right in a row</em></span></div>
       <div class="stat"><b>${ce.points}</b><span>points (last ${M.RECENT})</span></div>
@@ -335,6 +337,7 @@ function dashboard() {
       <li><b>Confident errors</b>: wrong answers you marked Sure, out of the answers you marked Sure (your last ${M.RECENT} in that skill).</li>
       <li><b>Steps shown</b>: how many of each question's steps you wrote on the scratch pad, averaged over your last 20 questions there. <i>skip OK</i> = you're accurate enough there (90%+ over 10+ questions) to skip steps.</li>
       <li><b>Guesses right</b>: right answers out of the ones you marked Educated or Weak guess.</li></ul></details>
+    ${SC.chartHTML(st, "you")}
     <section class="history"><h3>History</h3>${st.sessions.slice(-12).reverse().map((x) => `<a href="#" class="hist" data-sid="${x.id}">${new Date(x.start).toLocaleDateString()} · ${x.kind} · ${x.right}/${x.total}${x.scale ? ` · ~${x.scale}` : ""}${x.snapshot ? " · review every question ›" : ""}</a>`).join("") || '<p class="muted">Nothing yet.</p>'}</section>
     <p class="small tutorline">Want 1-on-1 help? This app is made by <b>${esc(P.TUTOR.name)}</b>, SAT tutor: <a href="mailto:${esc(P.TUTOR.email)}">${esc(P.TUTOR.email)}</a> · <a href="https://davidsugarman.nyc/tutoring/?src=satori-app">more</a></p>
     <p class="small muted"><a href="#" id="browse">Browse question generators</a> · <a href="#" id="exp">Export progress</a>${A.signedIn() ? ` · <a href="#" id="parentlink">Supporter view</a>` : ""}</p>

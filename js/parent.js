@@ -10,6 +10,7 @@ import { templates, generate } from "./gens/index.js";
 import { DIFF_NAME } from "./taxonomy.js";
 import { rng } from "./rng.js";
 import * as R from "./review.js";
+import * as SC from "./scorechart.js";
 import * as X from "./a11y.js";
 import * as I from "./ink.js";
 import { createScratch } from "./scratch.js";
@@ -153,16 +154,17 @@ async function student(sid) {
     wireConsent(meta); if (meta.role === "tutor") mountTutor($("#tutorhw"), meta, null); return;
   }
   st.settings ??= { ...M.DEFAULTS }; st.skills ??= {}; st.sessions ??= [];
-  const est = M.estimateScore(st), ce = M.confidentErrors(st), cal = M.calibration(st), estIf = M.estimateIfNoConfErr(st);
+  const est = M.estimateScore(st), ce = M.confidentErrors(st), cal = M.calibration(st), estIf = M.estimateIfNoConfErr(st); const ts = M.testScore(st);
   const lastActive = Math.max(meta.lastEvent || 0, meta.updated || 0, ...st.sessions.map((x) => x.end || 0), st.attempts.at(-1)?.t || 0);
   const acc = st.attempts.length ? st.attempts.filter((a) => a.ok).length / st.attempts.length : null;
   frame(`${head}
     <h2 class="pv-name">${esc(st.name)} <span class="small muted">${esc(meta.email)}</span></h2>
     <p class="small muted">${meta.role === "tutor" ? "Tutor view: you can assign homework below; everything else is read-only." : "Read-only."} Last active ${dayTime(lastActive)} · ${meta.answersWeek} answers in the last 7 days · ${st.attempts.length} answers in total.</p>
     <section class="stats">
-      <div class="stat big"><b>${est.measured ? est.score : "?"}</b><span>estimated math score${est.measured < 10 ? ` <em>(${est.measured}/19 skills measured)</em>` : ""}<br><em>rough estimate, not College Board scoring</em>${est.measured && estIf.flipped ? `<br><em class="ifest">~<strong class="ifv">${estIf.score}</strong> if their ${estIf.flipped} confident error${estIf.flipped === 1 ? "" : "s"} (last ${M.RECENT}) had been right</em>` : ""}${B.latest(st) ? `<br><em class="bb-real">latest Bluebook math: <b>${B.latest(st).math}</b> (${esc(B.latest(st).test)})</em>` : ""}</span></div>
+      ${ts ? `<div class="stat big tscore"><b>${ts.score}</b><span>test score<br><em>${ts.kind === "full" ? "full test" : "diagnostic"} ${day(ts.at)} · ${ts.right}/${ts.total}${ts.n > 1 ? ` · average of last ${ts.avgN}: ${ts.avg}` : ""}</em><br><em>diagnostics and full tests only</em></span></div>` : ""}
+      <div class="stat big"><b>${est.measured ? est.score : "?"}</b><span>combined estimate<br><em>practice + tests${ts ? " (practice targets their weakest skills, so it can run lower)" : ""}</em>${est.measured < 10 ? `<br><em>(${est.measured}/19 skills measured)</em>` : ""}<br><em>rough estimate, not College Board scoring</em>${est.measured && estIf.flipped ? `<br><em class="ifest">~<strong class="ifv">${estIf.score}</strong> if their ${estIf.flipped} confident error${estIf.flipped === 1 ? "" : "s"} (last ${M.RECENT}) had been right</em>` : ""}${B.latest(st) ? `<br><em class="bb-real">latest Bluebook math: <b>${B.latest(st).math}</b> (${esc(B.latest(st).test)})</em>` : ""}</span></div>
       <div class="stat"><b>${pct(acc)}</b><span>accuracy<br><em>all ${st.attempts.length} answers</em></span></div>
-      ${ce.total ? `<div class="stat ifce"><b>${pct(ce.right / ce.total)}</b><span>score (last ${ce.total}) · ${ce.right}/${ce.total}<br><em><strong class="ifv">${pct((ce.right + ce.errors) / ce.total)}</strong> if their ${ce.errors} confident error${ce.errors === 1 ? "" : "s"} had been right</em></span></div>` : ""}
+      ${ce.total ? `<div class="stat ifce"><b>${pct(ce.right / ce.total)}</b><span>score (last ${ce.total} answers, practice + tests) · ${ce.right}/${ce.total}<br><em><strong class="ifv">${pct((ce.right + ce.errors) / ce.total)}</strong> if their ${ce.errors} confident error${ce.errors === 1 ? "" : "s"} had been right</em></span></div>` : ""}
       <div class="stat ${ce.rate > 0.15 ? "warn" : ""}"><b>${pct(ce.rate)}</b><span>confident errors<br><em>wrong when they said "Sure" (${ce.errors}/${ce.n}, last ${M.RECENT})</em></span></div>
       <div class="stat"><b>${ce.streak}</b><span>streak<br><em>"Sure" answers right in a row</em></span></div>
     </section>
@@ -170,6 +172,7 @@ async function student(sid) {
     ${meta.role === "tutor" ? `<section id="tutorhw" class="pv-assign"></section>` : homeworkBlock(st)}
     ${bluebookBlock(st)}
     ${diagnosticBlock(st, meta)}
+    ${SC.chartHTML(st, "they")}
     ${sessionsBlock(st, meta)}
     ${skillsBlock(st)}
     ${meta.role === "tutor" ? `<section id="tutorrules" class="pv-rules"></section>` : ""}
