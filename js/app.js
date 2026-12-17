@@ -2,7 +2,8 @@
 import { SKILLS, DOMAINS, DIFF_NAME, skillsIn, shortSkill } from "./taxonomy.js";
 import * as M from "./model.js";
 import * as S from "./store.js";
-import { initBank, buildModule, buildFocus, buildCustom, coveredSkills, fixedCount } from "./bank.js";
+import { initBank, buildModule, buildFocus, buildCustom, buildMore, coveredSkills, fixedCount } from "./bank.js";
+import * as MO from "./moreof.js";
 import { createScratch } from "./scratch.js";
 import { logEvent } from "./log.js";
 import { openReport, openFeedback } from "./report.js";
@@ -17,7 +18,7 @@ import * as SC from "./scorechart.js";
 import * as X from "./a11y.js";
 import * as I from "./ink.js";
 import { refSheetHTML } from "./refsheet.js";
-const KIND_NAME = { diagnostic: "Diagnostic", full: "Full math section", hw: "Topic set", paper: "Homework (paper)", focus: "Recommended set", custom: "Custom set", wide: "Mixed review", skill: "Skill practice" };
+const KIND_NAME = { diagnostic: "Diagnostic", full: "Full math section", hw: "Topic set", paper: "Homework (paper)", focus: "Recommended set", custom: "Custom set", wide: "Mixed review", skill: "Skill practice", more: "More of this (flagged problems)" };
 
 const $ = (s, el = document) => el.querySelector(s);
 const app = $("#app");
@@ -323,6 +324,7 @@ function dashboard() {
       <button class="btn xl" data-go="wide">Mixed review<small>15 questions from every area</small></button>
       <button class="btn xl ${suggestFull ? "primary" : ""}" data-go="full">Full math section${suggestFull ? " (due)" : ""}<small>Bluebook format, adaptive, timed</small></button>
     </section>
+    ${moreFold(st)}
     ${BU.dashboardSection(st)}
     <section class="calib">
       <h3>How good are your guesses?</h3>
@@ -347,6 +349,12 @@ function dashboard() {
   app.querySelectorAll("[data-focus]").forEach((b) => b.onclick = () => go("custom", { skills: [b.dataset.focus], auto: true, n: 10 }));
   app.querySelectorAll(".hist").forEach((a) => a.onclick = (e) => { e.preventDefault(); const ses = st.sessions.find((x) => x.id === a.dataset.sid); if (ses?.snapshot) go("results", ses); });
   $("#custombtn").onclick = () => go("custom");
+  $("#morego")?.addEventListener("click", () => go("startTest", "more", { n: Math.min(10, Math.max(5, MO.active(st).length)) }));
+  app.querySelectorAll("[data-moreoff]").forEach((b) => b.onclick = () => {
+    const f = MO.active(st).find((x) => MO.keyOf(x) === b.dataset.moreoff); if (!f) return;
+    MO.toggleOwn(st, f, false); S.persist(); goReplace("dashboard");
+    setTimeout(() => { const d = $("#morefold"); if (d) d.open = true; }, 0);
+  });
   BU.wireDashboard(go);
   $("#paperbtn")?.addEventListener("click", () => go("paperMark"));
   $("#switch")?.addEventListener("click", (e) => { e.preventDefault(); go("home"); });
@@ -366,7 +374,7 @@ function startAsg(ref) {
   if (!L || lineDone(L)) return go("dashboard");
   if (L.draft) return resumeDraft(L.draft, ref);
   const run = { hw: ["hw", { items: L.items, title: t.title }], custom: ["custom", { skills: L.skills, diffs: L.diffs || [], auto: !!L.auto, n: L.n }],
-    skill: ["custom", { skills: [L.skill], diffs: [], auto: true, n: L.n }], focus: ["focus"], wide: ["wide"], diagnostic: ["diagnostic"], full: ["full"] }[L.type];
+    skill: ["custom", { skills: [L.skill], diffs: [], auto: true, n: L.n }], focus: ["focus"], wide: ["wide"], diagnostic: ["diagnostic"], full: ["full"], more: ["more", { n: L.n }] }[L.type];
   if (!run) { alert("This app version can't open that activity yet. Reload the page."); return go("dashboard"); }
   return startTest(run[0], run[1], ref);
 }
@@ -378,7 +386,10 @@ function startTest(kind, skill, asg = null) {
   if (kind === "custom") { items = buildCustom(seed, skill.skills, skill.diffs, skill.n, skill.auto ? (k) => M.skillState(st, k).theta : null);
     title = skill.skills.length === 1 ? SKILLS[skill.skills[0]].name : "Custom set"; minutes = 0; }
   else if (adaptive) { items = buildModule(seed + ":m1", { mix: MIX.route }); title = "Section 2, Module 1: Math"; minutes = 35; }
-  else if (kind === "focus") { items = buildFocus(seed, M.priorities(st), 10, (k) => M.skillState(st, k).theta); title = "Recommended set"; minutes = 0; }
+  else if (kind === "focus") { items = buildFocus(seed, M.priorities(st), 10, (k) => M.skillState(st, k).theta, MO.active(st)); title = "Recommended set"; minutes = 0; }
+  else if (kind === "more") { // only flagged problem types ("More of this later" on review pages; tutor line `more`)
+    if (!MO.active(st).length) { alert("Nothing is flagged for more practice right now. Tap \"+ More of this later\" on a question in Results to add one."); return go("dashboard"); }
+    items = buildMore(seed, MO.active(st), skill?.n || 5); title = "More of this"; minutes = 0; }
   else if (kind === "paper") { items = st.assigned.items.map((x) => ({ ...x })); title = st.assigned.title || "Homework"; minutes = 0; }
   else if (kind === "hw") { // tutor topic set: exact templates + difficulties, fresh numbers each attempt
     const all = templates();
@@ -387,7 +398,7 @@ function startTest(kind, skill, asg = null) {
       for (let j = 0; j < 80; j++) { try { const it = make(t, d, `${seed}:hw:${i}:${j}`); if (!re || re.test(it.passage + " " + it.stem)) return it; } catch { /* next seed */ } }
       return null; }).filter(Boolean);
     title = skill.title || "Homework"; minutes = 0; }
-  else if (kind === "wide") { items = buildModule(seed, { n: 15, mix: MIX.route }); title = "Mixed review"; minutes = 0; }
+  else if (kind === "wide") { items = buildModule(seed, { n: 15, mix: MIX.route, more: MO.active(st) }); title = "Mixed review"; minutes = 0; }
   else { // one skill, 10 questions pitched at the student's level
     items = buildFocus(seed, [{ skill }, { skill }, { skill }, { skill }], 10, () => M.skillState(st, skill).theta);
     title = SKILLS[skill].name; minutes = 0;
@@ -509,7 +520,7 @@ function render() {
   if (test.calcOpen) toggleCalc(true);
 }
 // Every logged item carries template + seed + diff: make(template, diff, seed) rebuilds it exactly (tools/regen_item.mjs).
-const brief = (it) => ({ id: it.id, tpl: it.tpl || null, seed: it.seed == null ? null : String(it.seed), skill: it.skill, diff: it.diff, fmt: it.fmt });
+const brief = (it) => ({ id: it.id, tpl: it.tpl || null, seed: it.seed == null ? null : String(it.seed), skill: it.skill, diff: it.diff, fmt: it.fmt, ...(it.more ? { more: true } : {}) });
 function logAnswer(k) {
   const it = test.items[k], a = test.ans[k]; if (!answered(a)) return;
   const key = JSON.stringify([a.choice, a.spr, a.conf, a.scratch?.lines, a.scratch?.text]);
@@ -656,6 +667,7 @@ function finish() {
     ses.aid = test.asg.aid; ses.line = test.asg.line;
     const L = asgLine(st, test.asg); if (L) { (L.done ||= []).push(sid); delete L.draft; }
   }
+  MO.afterSession(st, rows); // flagged types: 3 Sure-right in a row retires the flag
   st.sessions.push(ses); S.persist(); // progress first: ink must never crowd out the saved session
   if (run) S.dropInkDrafts(run); // the finished set's ink now lives under its session keys (and R2)
   I.put(inks); I.drain(A.signedIn()); // upload from memory; the local copy is best effort
@@ -749,6 +761,20 @@ function results(ses) {
 const liveSes = (ses) => S.current()?.sessions?.find((x) => x.id === ses.id) || ses;
 const myMarks = (ses) => new Set((liveSes(ses).snapshot || []).map((r, k) => (r.reviewed ? k : -1)).filter((k) => k >= 0));
 
+// "More of this later" toggle on a review page (js/moreof.js): the button is the student's own flag; a tutor flag on
+// the same problem type is mentioned next to it (only the tutor can remove that one).
+const moreOpt = (st, it) => st ? { on: MO.flagsBy(st, it).includes("student"), note: MO.flagsBy(st, it).includes("tutor") ? "Your tutor flagged this type for more practice." : "" } : null;
+// Dashboard fold: every flagged type (newest first), undo for her own flags, "Practice these" = a set of only those.
+function moreFold(st) {
+  const fl = MO.active(st); if (!fl.length) return "";
+  const own = (f) => MO.flagsBy(st, f).includes("student"), tut = (f) => MO.flagsBy(st, f).includes("tutor");
+  return `<details class="morefold" id="morefold"><summary><b>Flagged for more practice (${fl.length})</b> <span class="small muted">problem types that come back in your Recommended sets and Mixed reviews</span></summary>
+    <ul class="morelist">${fl.map((f) => `<li><span>${esc(MO.nameOf(f))} <span class="small muted">${tut(f) ? (own(f) ? "you + your tutor" : "from your tutor") : "you"} · ${new Date(f.at).toLocaleDateString()}${st.moreRun?.[MO.keyOf(f)] ? ` · ${st.moreRun[MO.keyOf(f)]} of ${MO.RETIRE_AFTER} Sure-right in a row` : ""}</span></span>
+      ${own(f) ? `<button class="btn tiny" data-moreoff="${esc(MO.keyOf(f))}">Undo</button>` : ""}</li>`).join("")}</ul>
+    <p><button class="btn primary" id="morego">Practice these</button> <span class="small muted">${Math.min(10, Math.max(5, fl.length))} questions, only these types, new numbers</span></p>
+    <p class="small muted">A flag stops by itself after ${MO.RETIRE_AFTER} answers in a row on that type that are right and marked Sure. Only your tutor can remove the ones your tutor flagged.</p></details>`;
+}
+
 // Return to a screen that is the history entry right before this one (history.back keeps Back/Forward in step), else replace.
 function backTo(v, ...args) {
   const prev = entries.get(byPos.get(cur.pos - 1));
@@ -764,12 +790,13 @@ function reviewItem(ses, k, filt = null) {
     <p class="rprow"><button class="btn tiny rpbtn" data-rep="${k}">${r.reported ? "Reported ✓" : "⚠ Report a problem with this question"}</button></p>`;
   app.innerHTML = `<div class="page">
     <header class="top"><h1 class="brand">Review</h1><button class="btn" id="home">Back to dashboard</button></header>
-    ${R.detailHTML(ses, k, { extra, marks: myMarks(ses), only })}</div>`;
+    ${R.detailHTML(ses, k, { extra, marks: myMarks(ses), only, more: moreOpt(st, ses.snapshot[k].item) })}</div>`;
   tex(app);
   $("#home").onclick = () => go("dashboard");
   R.wire(app, { onOpen: (j) => goReplace("reviewItem", ses, j, filt), onNav: (j) => goReplace("reviewItem", ses, j, filt), onAll: () => backTo("results", ses),
     onWG: (on) => { const wg = R.wgList(ses); goReplace("reviewItem", ses, on && !wg.includes(k) ? wg[0] : k, on ? "wg" : null); },
-    onMark: (on) => { ses.snapshot[k].reviewed = on || undefined; S.persist(); app.querySelector(`.rjump [data-q="${k}"]`)?.classList.toggle("rv", on); } });
+    onMark: (on) => { ses.snapshot[k].reviewed = on || undefined; S.persist(); app.querySelector(`.rjump [data-q="${k}"]`)?.classList.toggle("rv", on); },
+    onMore: (on) => { MO.toggleOwn(st, ses.snapshot[k].item, on); S.persist(); } });
   app.querySelectorAll("[data-rep]").forEach((b) => b.onclick = () => {
     const r = ses.snapshot[+b.dataset.rep], it = r.item;
     openReport(it, { student: st, session: ses.log || null, given: r.a.paper ? null : it.fmt === "mcq" ? r.a.choice ?? null : r.a.spr || null, place: "review", screen: "results" },

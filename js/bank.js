@@ -70,8 +70,12 @@ const ctxFits = (skill, diff, fmt) => templates(skill).some((t) => t.diffs.inclu
 
 // Build a module: domain blueprint, difficulty mix, ~25% SPR and ~36% context where templates allow.
 // mix = share of E/M/H, e.g. routing module {E:.33,M:.34,H:.33}; harder module 2 {E:.15,M:.4,H:.45}
-export function buildModule(seed, { n = 22, mix = { E: 0.33, M: 0.34, H: 0.33 }, skills = null, publicOnly = false } = {}) {
+// more = flagged types (js/moreof.js active list; Mixed review only): moreSlots(n) slots go to them, the blueprint
+// fills the rest.
+export function buildModule(seed, { n = 22, mix = { E: 0.33, M: 0.34, H: 0.33 }, skills = null, publicOnly = false, more = [] } = {}) {
   const r = rng(`mod:${seed}`);
+  const extra = more.length ? moreItems(seed, more, moreSlots(n, more)) : [];
+  n -= extra.length;
   const bp = { H: 8, P: 8, Q: 3, S: 3 };
   // Scale the 8/8/3/3 blueprint to n with largest remainders so the counts add up to exactly n
   // (plain rounding gave 5+5+2+2 = 14 for Mixed review's 15).
@@ -81,7 +85,7 @@ export function buildModule(seed, { n = 22, mix = { E: 0.33, M: 0.34, H: 0.33 },
     let left = n - Object.values(bp).reduce((a, b) => a + b, 0);
     for (const d of Object.keys(bp).sort((a, b) => (raw[b] - bp[b]) - (raw[a] - bp[a]) || bp[b] - bp[a])) { if (left-- <= 0) break; bp[d]++; }
   }
-  const items = [], seen = new Set();
+  const items = [], seen = new Set(extra.map((it) => it.stem));
   const diffs = [];
   for (const d of DIFFS) for (let i = 0; i < Math.round(mix[d] * n); i++) diffs.push(d);
   while (diffs.length < n) diffs.push("M");
@@ -132,16 +136,19 @@ export function buildModule(seed, { n = 22, mix = { E: 0.33, M: 0.34, H: 0.33 },
   }
   // SAT orders by difficulty within a module (roughly easy -> hard)
   const rank = { E: 0, M: 1, H: 2 };
+  items.push(...extra);
   return items.sort((a, b) => rank[a.diff] - rank[b.diff] || (a.fmt === "spr") - (b.fmt === "spr"));
 }
 
 // Focus set: weighted toward the weakest skills, with ~20% "wider" review from elsewhere.
-export function buildFocus(seed, priorities, n = 10, thetaOf = () => 0) {
+// flags (js/moreof.js active list): moreSlots(n) of the n slots go to flagged types, placed at random positions.
+export function buildFocus(seed, priorities, n = 10, thetaOf = () => 0, flags = []) {
   const r = rng(`focus:${seed}`);
   const top = priorities.filter((p) => hasGen(p.skill) || fixed.some((q) => q.skill === p.skill)).slice(0, 3);
   const items = [], seen = new Set();
-  for (let i = 0; i < n; i++) {
-    const wide = i >= Math.round(n * 0.8);
+  const more = moreItems(seed, flags, moreSlots(n, flags), seen), m = n - more.length;
+  for (let i = 0; i < m; i++) {
+    const wide = i >= Math.round(m * 0.8);
     const skill = wide ? r.pick(priorities.slice(3)).skill : top[i % top.length].skill;
     const th = thetaOf(skill);
     // aim at ~70% success: item a bit below/at ability
@@ -149,6 +156,7 @@ export function buildFocus(seed, priorities, n = 10, thetaOf = () => 0) {
     const it = pick(skill, diff, `${seed}:${i}`, { exclude: seen });
     if (it) { seen.add(it.stem); items.push(it); }
   }
+  for (const it of more) items.splice(Math.floor(r.next() * (items.length + 1)), 0, it);
   return items;
 }
 
@@ -170,3 +178,33 @@ export function buildCustom(seed, skills, diffs, n = 10, thetaOf = null) {
 }
 
 export const fixedCount = () => fixed.length;
+
+// ---------- "More of this later" flags (js/moreof.js) ----------
+// One fresh item of a flagged type: the template at that difficulty (nearest one it has) with a new seed, never a
+// stem already in the set; bank-only flags (no template) draw from the skill at that difficulty. Tagged more: true.
+function moreItem(f, seed, seen) {
+  const t = f.tpl ? templates().find((x) => x.id === f.tpl) : null;
+  if (t) {
+    const d = t.diffs.includes(f.diff) ? f.diff : t.diffs.includes("M") ? "M" : t.diffs[0];
+    for (let j = 0; j < 30; j++) {
+      try { const it = make(t, d, `${seed}:${j}`); if (!seen.has(it.stem)) return { ...it, more: true }; } catch { /* next seed */ }
+    }
+    return null;
+  }
+  const it = pick(f.skill, f.diff, seed, { exclude: new Set(seen) });
+  return it && !seen.has(it.stem) ? { ...it, more: true } : null;
+}
+// Up to `k` flagged items, newest flags first, round-robin (flags = moreof.active(st), already newest first).
+export function moreItems(seed, flags, k, seen = new Set()) {
+  const out = [];
+  for (let i = 0; i < k * 3 && out.length < k && flags.length; i++) {
+    const it = moreItem(flags[i % flags.length], `${seed}:more:${i}`, seen);
+    if (it) { seen.add(it.stem); out.push(it); }
+  }
+  return out;
+}
+// Slots reserved for flags in a mixed set: ~30% (3 of 10, 5 of 15), at least 1, at most 2 per flag (so one flag
+// doesn't take over a set).
+export const moreSlots = (n, flags) => (flags?.length ? Math.max(1, Math.min(Math.round(n * 0.3), 2 * flags.length)) : 0);
+// A set made only of flagged types (dashboard "Practice these", tutor line `more`).
+export const buildMore = (seed, flags, n = 5) => rng(`more:${seed}`).shuffle(moreItems(seed, flags, n));

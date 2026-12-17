@@ -402,3 +402,11 @@ html[data-text=xlarge] { font-size: 20px; } html[data-text=xlarge] body { font-s
 .sc-legend .k { display: inline-block; width: 14px; height: 10px; margin: 0 .3rem 0 .8rem; vertical-align: middle; border-radius: 2px; }
 .sc-legend .k:first-child { margin-left: 0; } .k-test { background: #0072B2; } .k-comb { background: #E69F00; } .k-bb { background: #D55E00; transform: rotate(45deg); width: 9px; height: 9px; }
 .stat.tscore b { color: #0072B2; }
+
+/* "More of this later" (js/moreof.js): toggle on review pages, tag on flagged questions, dashboard + supporter lists */
+.rmore { margin: .2rem 0 .6rem; }
+.morebtn.on { border-color: var(--blue); background: var(--blue2); font-weight: 700; }
+.tag.moretag { border-color: var(--blue); color: var(--blue); }
+.morefold { margin: .8rem 0; } .morefold summary { cursor: pointer; }
+.morelist { padding-left: 1.2rem; } .morelist li { margin: .25rem 0; } .morelist li .btn { margin-left: .4rem; }
+.morelist.done { opacity: .75; }

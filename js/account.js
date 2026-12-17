@@ -143,6 +143,11 @@ export async function syncAssignments({ minGap = 0 } = {}) {
   if (r.body.settings && Number(r.body.settingsUpdated) > (st.settingsFrom || 0)) {
     st.settings = { ...st.settings, ...r.body.settings }; st.settingsFrom = Number(r.body.settingsUpdated); changed = true;
   }
+  // tutor's "More of this later" flags (D1 more_of): the server list replaces the copy (js/moreof.js st.tutorMore)
+  if (Array.isArray(r.body.more)) {
+    const more = r.body.more.map((f) => ({ tpl: f.tpl || null, skill: f.skill, diff: f.diff, at: Number(f.at), by: "tutor" }));
+    if (JSON.stringify(more) !== JSON.stringify(st.tutorMore || [])) { st.tutorMore = more; changed = true; }
+  }
   if (!changed) return false;
   S.persist();
   return true;

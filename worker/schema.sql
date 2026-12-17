@@ -128,3 +128,12 @@ CREATE TABLE IF NOT EXISTS tutor_reviews (
 CREATE TABLE IF NOT EXISTS tutor_settings (
   student_id TEXT PRIMARY KEY, tutor_id TEXT NOT NULL, data TEXT NOT NULL, updated INTEGER NOT NULL
 );
+
+-- "More of this later" flags set by the tutor on a review page (js/moreof.js): a problem type (template id + difficulty;
+-- tpl = '' for bank items without a template, then the skill is the type) that should come back in the student's
+-- later sets. The student's own flags live in her progress copy (st.moreOf); her app reads these through
+-- GET /api/assignments (field `more`) into st.tutorMore. Re-flagging updates `at` (a retired flag serves again).
+CREATE TABLE IF NOT EXISTS more_of (
+  student_id TEXT NOT NULL, tpl TEXT NOT NULL, skill TEXT NOT NULL, diff TEXT NOT NULL, by_id TEXT NOT NULL, at INTEGER NOT NULL,
+  PRIMARY KEY (student_id, tpl, skill, diff)
+);

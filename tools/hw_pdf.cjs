@@ -23,7 +23,7 @@ function page(key, withKey = false) {
 .c{list-style:none;padding:0;margin:6px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:4px 20px}.spr{margin-top:10px}
 svg{max-width:300px;height:auto;display:block;margin:6px 0} table{border-collapse:collapse;margin:6px 0} td,th{border:1px solid #888;padding:2px 8px}
 .k{margin:0 0 8px;break-inside:avoid}.ex{color:#444;font-size:9.5pt;display:block;margin-left:22px} .sr-only{display:none}</style></head><body>
-<h1>${hw.title}${key ? " — Answer key" : ""}</h1><p style="margin:0 0 10px;color:#555">${key ? "Grade your own work: mark an X next to each number you got wrong, and a G next to any you guessed. Bring the marked sheet on Thursday." : "Name: ____________ &nbsp; Show your work. Desmos is allowed. Write G next to any question you guessed on. Do all 40 before checking the answer key at the end."}</p>${body}${withKey ? `<div style="break-before:page"></div>${page(true).match(/<h1>[\s\S]*(?=<script>renderMath)/)[0]}` : ""}
+<h1>${hw.title}${key ? " — Answer key" : ""}</h1><p style="margin:0 0 10px;color:#555">${key ? "Grade your own work: mark an X next to each number you got wrong, and a G next to any you guessed. Bring the marked sheet on Thursday." : "Name: ____________ &nbsp; Show your work. Desmos is allowed. Write G next to any question you guessed on. Do all " + hw.items.length + " before checking the answer key at the end."}</p>${body}${withKey ? `<div style="break-before:page"></div>${page(true).match(/<h1>[\s\S]*(?=<script>renderMath)/)[0]}` : ""}
 <script>renderMathInElement(document.body,{delimiters:[{left:"$",right:"$",display:false}],ignoredClasses:["nomath"],throwOnError:false});document.title="done"</script></body></html>`;
 }
 (async () => {

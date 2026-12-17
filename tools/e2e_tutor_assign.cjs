@@ -111,7 +111,7 @@ const dash = async (page) => { await page.click("#home"); await page.waitForSele
   // 3. build an assignment with one line of every type
   await TU.page.click("#asgnew"); await TU.page.waitForSelector("#af");
   const types = await TU.page.$$eval("#ltype option", (o) => o.map((x) => x.value));
-  ok("form: activity types = all 7 student activities", types.join() === "hw,custom,skill,focus,wide,diagnostic,full", types.join());
+  ok("form: activity types = all 7 student activities + more (flagged)", types.join() === "hw,custom,skill,focus,wide,diagnostic,full,more", types.join());
   await TU.page.fill("#af [name=title]", "Week 5: everything");
   await TU.page.fill("#af [name=note]", "Do the topic set twice.");
   await TU.page.fill("#af [name=due]", "2026-12-19");

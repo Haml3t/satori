@@ -15,6 +15,7 @@ import * as X from "./a11y.js";
 import * as I from "./ink.js";
 import { createScratch } from "./scratch.js";
 import { ACT, TYPES, MAX_COUNT, MAX_LINES, MAX_N, linesOf, lineName, lineDetail, lineDone, setDone, questionsIn } from "./assign.js";
+import * as MO from "./moreof.js";
 
 // Tutor contact shown to parents. David: edit these three lines.
 export const TUTOR = {
@@ -30,8 +31,8 @@ const pct = (x) => (x == null ? "–" : Math.round(x * 100) + "%");
 const day = (t) => (t ? new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "–");
 const dayTime = (t) => (t ? new Date(t).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "–");
 const dur = (ms) => { if (!ms || ms < 0) return "–"; const m = Math.round(ms / 60000); return m < 1 ? "<1 min" : m < 90 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
-const KIND = { diagnostic: "diagnostic", full: "test", hw: "homework", paper: "homework", focus: "practice", custom: "practice", wide: "practice" };
-const KIND_DETAIL = { diagnostic: "Diagnostic", full: "Full math section", hw: "Topic set (homework)", paper: "Homework (paper, self-marked)", focus: "Recommended set", custom: "Custom set", wide: "Mixed review" };
+const KIND = { diagnostic: "diagnostic", full: "test", hw: "homework", paper: "homework", focus: "practice", custom: "practice", wide: "practice", more: "practice" };
+const KIND_DETAIL = { diagnostic: "Diagnostic", full: "Full math section", hw: "Topic set (homework)", paper: "Homework (paper, self-marked)", focus: "Recommended set", custom: "Custom set", wide: "Mixed review", more: "More of this (flagged problems)" };
 const kindOf = (k) => KIND[k] || "practice";
 const answered = (a) => a && (a.choice != null || String(a.spr ?? "").trim() !== "");
 
@@ -169,7 +170,7 @@ async function student(sid) {
       <div class="stat"><b>${ce.streak}</b><span>streak<br><em>"Sure" answers right in a row</em></span></div>
     </section>
     <p class="small muted pv-explain">Students mark every answer <i>Sure</i>, <i>Educated guess</i> or <i>Weak guess</i>. A <b>confident error</b> is a wrong answer marked Sure: the habit that costs the most points on test day. Guessing honestly is encouraged. Guess accuracy: Sure ${pct(cal.sure.acc)} (${cal.sure.n}), Educated ${pct(cal.educated.acc)} (${cal.educated.n}), Weak ${pct(cal.weak.acc)} (${cal.weak.n}).</p>
-    ${meta.role === "tutor" ? `<section id="tutorhw" class="pv-assign"></section>` : homeworkBlock(st)}
+    ${meta.role === "tutor" ? `<section id="tutorhw" class="pv-assign"></section><section id="tutormore" class="pv-more"></section>` : homeworkBlock(st)}
     ${bluebookBlock(st)}
     ${diagnosticBlock(st, meta)}
     ${SC.chartHTML(st, "they")}
@@ -178,7 +179,7 @@ async function student(sid) {
     ${meta.role === "tutor" ? `<section id="tutorrules" class="pv-rules"></section>` : ""}
     ${consent}`);
   wireConsent(meta);
-  if (meta.role === "tutor") { mountTutor($("#tutorhw"), meta, st); mountRules($("#tutorrules"), meta, st); }
+  if (meta.role === "tutor") { mountTutor($("#tutorhw"), meta, st); mountRules($("#tutorrules"), meta, st); mountMore($("#tutormore"), meta, st); }
   app().querySelectorAll("[data-ses]").forEach((el) => el.onclick = (e) => { e.preventDefault(); go("parentReview", sid, el.dataset.ses, -1); });
 }
 
@@ -210,7 +211,11 @@ export async function reviewView(goFn, sid, sesId, k = -1, filt = null) {
   } else {
     k = Math.min(k, ses.snapshot.length - 1);
     const only = filt === "wg" ? R.wgList(ses) : null;
-    frame(`${head}${title}${R.detailHTML(ses, k, { marks, only, otherMark: ses.snapshot[k].reviewed ? `${st.name} marked this reviewed` : "" })}`);
+    const it = ses.snapshot[k].item;
+    await loadMore(sid);
+    const mine = () => tutorFlagOn(st, sid, it);
+    frame(`${head}${title}${R.detailHTML(ses, k, { marks, only, otherMark: ses.snapshot[k].reviewed ? `${st.name} marked this reviewed` : "",
+      more: { on: mine(), note: MO.flagsBy(st, it).includes("student") ? `${st.name} flagged this type for more practice.` : "" } })}`);
     window.renderMathInElement?.(app(), { delimiters: [{ left: "$", right: "$", display: false }], ignoredClasses: ["nomath"], throwOnError: false });
     R.showInk(app(), I, ses, k, { student: sid, local: false });
     R.mountTry(app(), createScratch, ses, k, { load: () => I.loadRework(ses.id, k, { student: sid, local: false }),
@@ -222,11 +227,61 @@ export async function reviewView(goFn, sid, sesId, k = -1, filt = null) {
         app().querySelector(`.rjump [data-q="${k}"]`)?.classList.toggle("rv", on);
         const r = await post("/api/tutor/review", { student_id: sid, ses: sesId, q: k, on });
         if (!r.ok) { on ? marks.delete(k) : marks.add(k); const c = $("#rvchk"); if (c) { c.checked = !on; c.closest(".rvbox")?.classList.toggle("on", !on); } app().querySelector(`.rjump [data-q="${k}"]`)?.classList.toggle("rv", !on); alert(r.body.error || "Couldn't save the checkmark. Try again."); }
+      },
+      onMore: async (on) => {
+        const r = await setTutorFlag(sid, it, on);
+        if (!r.ok) { R.setMore(app(), !on); alert(r.body.error || "Couldn't save. Try again."); }
       } });
   }
   wireStu(sid);
 }
 const marksCache = new Map(); // "<student>:<session>" -> Set of question indexes the tutor checked
+
+// ---------- tutor: "More of this later" flags (worker /api/tutor/more; js/moreof.js) ----------
+// The tutor's flags live in D1 more_of (the student's app copies them into st.tutorMore on sync); her own flags and
+// retirements come from her progress copy. moreState() merges both into the shape moreof.js reads.
+const moreCache = new Map(); // student id -> [{tpl, skill, diff, at, by: "tutor"}] (D1 rows)
+async function loadMore(sid, force = false) {
+  if (moreCache.has(sid) && !force) return moreCache.get(sid);
+  const r = await api(`/api/tutor/more?student=${encodeURIComponent(sid)}`);
+  const list = r.ok ? (r.body.more || []).map((f) => ({ tpl: f.tpl || null, skill: f.skill, diff: f.diff, at: Number(f.at), by: "tutor" })) : null;
+  if (list) moreCache.set(sid, list);
+  return list || [];
+}
+const moreState = (st, sid) => ({ moreOf: st?.moreOf || [], moreDone: st?.moreDone || {}, moreRun: st?.moreRun || {}, tutorMore: moreCache.get(sid) || st?.tutorMore || [] });
+const tutorFlagOn = (st, sid, it) => MO.flagsBy(moreState(st, sid), it).includes("tutor");
+async function setTutorFlag(sid, it, on) {
+  const r = await post("/api/tutor/more", { student_id: sid, tpl: it.tpl || null, skill: it.skill, diff: it.diff, on });
+  if (r.ok) {
+    const k = MO.keyOf(it), list = (moreCache.get(sid) || []).filter((f) => MO.keyOf(f) !== k);
+    if (on) list.unshift({ tpl: it.tpl || null, skill: it.skill, diff: it.diff, at: Number(r.body.at) || Date.now(), by: "tutor" });
+    moreCache.set(sid, list);
+  }
+  return r;
+}
+// Supporter view list: every flag serving now (yours with Undo, hers read-only) + your retired ones (Flag again).
+async function mountMore(el, meta, st) {
+  if (!el) return;
+  await loadMore(meta.id, true);
+  const ms = moreState(st, meta.id), name = st?.name || "the student", act = MO.active(ms);
+  const done = (moreCache.get(meta.id) || []).filter((f) => (ms.moreDone[MO.keyOf(f)] || 0) >= f.at);
+  const who = (f) => { const b = MO.flagsBy(ms, f); return b.includes("tutor") ? (b.includes("student") ? `you + ${name}` : "you") : name; };
+  el.innerHTML = `<h3>Flagged for more practice (${act.length})</h3>
+    <p class="small muted">Problem types flagged with "+ More of this later" on a review page. About 3 of 10 questions in ${esc(name)}'s Recommended sets and Mixed reviews come from these, with new numbers; the activity <i>${esc(ACT.more.name)}</i> in Assign homework gives a set of only these. A flag stops after ${MO.RETIRE_AFTER} answers in a row on that type that are right and marked Sure.</p>
+    ${act.length ? `<ul class="morelist">${act.map((f) => `<li><span>${esc(MO.nameOf(f))} <span class="small muted">flagged by ${esc(who(f))} · ${day(f.at)}${ms.moreRun[MO.keyOf(f)] ? ` · ${ms.moreRun[MO.keyOf(f)]} of ${MO.RETIRE_AFTER} Sure-right in a row` : ""}</span></span>
+      ${MO.flagsBy(ms, f).includes("tutor") ? `<button class="btn tiny" data-moreoff="${esc(MO.keyOf(f))}">Undo</button>` : ""}</li>`).join("")}</ul>` : `<p class="small muted">Nothing flagged right now.</p>`}
+    ${done.length ? `<p class="small"><b>Done</b> (${MO.RETIRE_AFTER} Sure-right in a row):</p><ul class="morelist done">${done.map((f) => `<li><span>${esc(MO.nameOf(f))} <span class="small muted">retired ${day(ms.moreDone[MO.keyOf(f)])}</span></span>
+      <button class="btn tiny" data-moreon="${esc(MO.keyOf(f))}">Flag again</button> <button class="btn tiny" data-moreoff="${esc(MO.keyOf(f))}">Remove</button></li>`).join("")}</ul>` : ""}
+    ${act.some((f) => !MO.flagsBy(ms, f).includes("tutor")) ? `<p class="small muted">Only ${esc(name)} can undo the flags ${esc(name)} set.</p>` : ""}`;
+  const find = (k) => (moreCache.get(meta.id) || []).find((f) => MO.keyOf(f) === k);
+  el.querySelectorAll("[data-moreoff],[data-moreon]").forEach((b) => b.onclick = async () => {
+    const f = find(b.dataset.moreoff || b.dataset.moreon); if (!f) return;
+    b.disabled = true;
+    const r = await setTutorFlag(meta.id, f, !!b.dataset.moreon);
+    if (!r.ok) { b.disabled = false; return alert(r.body.error || "Couldn't save. Try again."); }
+    mountMore(el, meta, st);
+  });
+}
 function wireStu(sid) { $("#pvstu")?.addEventListener("click", (e) => { e.preventDefault(); go("parent", sid); }); }
 
 // ---------- tutor: step-skip and guessing rules (worker /api/tutor/settings; the student's app applies them on sync) ----------
@@ -324,6 +379,7 @@ function assignForm(box, meta, st, done) {
   const skills = genSkills(), ms = (k) => (st && M.skillState(st, k).n ? M.mastery(st, k) : null);
   const today = new Date(), iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const lines = [];
+  const moreFlags = () => MO.active(moreState(st, meta.id));
   let seed = String(Date.now()), hwItems = [];
   const topics = () => Object.entries(DOMAINS).map(([d, D]) => `<fieldset class="dom"><legend><label><input type="checkbox" class="domall" data-d="${d}"> <b>${esc(D.name)}</b></label></legend>
       ${skillsIn(d).filter((k) => skills.includes(k)).map((k) => `<label class="sk"><input type="checkbox" name="sk" value="${k}" data-d="${d}"> ${esc(SKILLS[k].name)}
@@ -334,6 +390,7 @@ function assignForm(box, meta, st, done) {
     hw: () => `<h4>Topics</h4>${topics()}<h4>Difficulty</h4>${diffBoxes(false)}<div class="asg-fields">${nBox(10)}</div>
       <h4>Questions <button type="button" class="btn tiny" id="lrepick">Pick other questions</button></h4><div id="lhwprev" class="asg-prev small muted">Pick at least one topic.</div>`,
     custom: () => `<h4>Topics</h4>${topics()}<h4>Difficulty</h4>${diffBoxes(true)}<div class="asg-fields">${nBox(10)}</div>`,
+    more: () => `<div class="asg-fields">${nBox(5)}</div><p class="small muted">${moreFlags().length ? `Flagged now: ${moreFlags().map((f) => esc(MO.nameOf(f))).join("; ")}.` : `<b>Nothing is flagged yet</b>: flag questions with "+ More of this later" on her review pages first, or she'll get a message that there's nothing to practise.`}</p>`,
     skill: () => `<div class="asg-fields"><label>Topic<select name="skill">${Object.entries(DOMAINS).map(([d, D]) => `<optgroup label="${esc(D.name)}">${skillsIn(d).filter((k) => skills.includes(k)).map((k) => `<option value="${k}">${esc(SKILLS[k].name)}${ms(k) != null ? ` (mastery ${ms(k)})` : ""}</option>`).join("")}</optgroup>`).join("")}</select></label>${nBox(10)}</div>`,
   };
   box.innerHTML = `<form id="af" class="asg-form">
@@ -386,6 +443,7 @@ function assignForm(box, meta, st, done) {
     if (t === "custom") { if (!o.skills.length) return "Pick at least one topic."; if (!o.auto && !o.diffs.length) return "Pick a difficulty or Auto.";
       return { type: t, skills: o.skills, diffs: o.auto ? [] : o.diffs, auto: o.auto, n: o.n, count }; }
     if (t === "skill") { if (!o.skill) return "Pick a topic."; return { type: t, skill: o.skill, n: o.n, count }; }
+    if (t === "more") return { type: t, n: o.n, count };
     return { type: t, count };
   };
   const drawLines = () => {

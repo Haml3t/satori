@@ -136,7 +136,20 @@ function wireSolution(root) {
 // One question. extra(r, k) -> extra HTML for the caller (ink canvas, step fix, report button).
 // opts: marks (Set, this viewer's reviewed checks), only (array of indexes when stepping through wrong/guessed only),
 // otherMark (text shown when the other side marked it, e.g. "AJ marked this reviewed").
-export function detailHTML(ses, k, { extra = () => "", marks = new Set(), only = null, otherMark = "" } = {}) {
+// more = {on, note} shows the "More of this later" toggle (js/moreof.js): on = this viewer's flag on the question's
+// problem type; note = who else flagged it. Items served because of a flag carry it.more (tag "more of this").
+const MORE_HINT = "Flags this problem type (same kind of question, new numbers) to come back in later Recommended sets and Mixed reviews. It stops after 3 answers in a row that are right and marked Sure.";
+export const moreLabel = (on) => (on ? "✓ More of this later (tap to undo)" : "+ More of this later");
+function moreHTML(more) {
+  if (!more) return "";
+  return `<p class="rmore"><button class="btn tiny morebtn ${more.on ? "on" : ""}" id="rmore" aria-pressed="${more.on ? "true" : "false"}">${moreLabel(more.on)}</button>
+    <span class="small muted" id="rmorenote">${esc(more.note || "")}</span><br><span class="small muted">${MORE_HINT}</span></p>`;
+}
+export function setMore(root, on) {
+  const b = root.querySelector("#rmore"); if (!b) return;
+  b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); b.textContent = moreLabel(on);
+}
+export function detailHTML(ses, k, { extra = () => "", marks = new Set(), only = null, otherMark = "", more = null } = {}) {
   const rows = ses.snapshot || [], r = rows[k], it = r.item, n = rows.length;
   const seq = only || rows.map((_, i) => i), pos = seq.indexOf(k);
   const prev = pos > 0 ? seq[pos - 1] : only ? -1 : k - 1, next = pos >= 0 && pos < seq.length - 1 ? seq[pos + 1] : only ? -1 : (k < n - 1 ? k + 1 : -1);
@@ -151,9 +164,10 @@ export function detailHTML(ses, k, { extra = () => "", marks = new Set(), only =
       ${otherMark ? `<span class="small muted">${esc(otherMark)}</span>` : ""}
       <button class="btn tiny" id="rcalc" title="Desmos graphing calculator (stays open as you move between questions)">⊞ Desmos calculator</button>
       ${only ? `<button class="btn tiny" id="rwgoff">Show all questions</button>` : wgList(ses).length ? `<button class="btn tiny" id="rwgon">Only wrong and guessed</button>` : ""}</p>
+    ${moreHTML(more)}
     <details class="rjump" open><summary>All questions <span class="small muted">tap one to jump</span></summary>${gridHTML(ses, k, { marks, only })}</details>
     <div class="fb ${r.ok ? "ok" : "no"}"><b>${status}</b> · Your answer: <b>${esc(answerText(r))}</b> · Correct: <b>${esc(keyText(it))}</b>
-      · ${answeredRow(r) ? esc(CONF_LABEL[r.a.conf] || "") : "no confidence mark"}${isConfErr(r) ? ` <span class="cetag">⚠ confident error</span>` : ""}${r.a?.ms ? ` · ${Math.round(r.a.ms / 1000)} s` : ""}
+      · ${answeredRow(r) ? esc(CONF_LABEL[r.a.conf] || "") : "no confidence mark"}${isConfErr(r) ? ` <span class="cetag">⚠ confident error</span>` : ""}${it.more ? ` <span class="tag moretag" title="This question came from a 'More of this later' flag">more of this</span>` : ""}${r.a?.ms ? ` · ${Math.round(r.a.ms / 1000)} s` : ""}
       ${r.mistake ? `<br>Likely mistake: <b>${esc(r.mistake)}</b>` : ""}</div>
     <div class="rskills"><b>Skills this question uses</b>
       <dl><dt>Domain</dt><dd>${esc(dom?.name || "")}</dd>
@@ -221,8 +235,11 @@ export function toggleDesmos(force) {
   h.onpointerup = () => (sx = null);
 }
 
-// onWG(on) = start/stop "wrong and guessed only"; onMark(checked) = Reviewed checkbox.
-export function wire(root, { onOpen, onNav, onAll, onWG, onMark }) {
+// onWG(on) = start/stop "wrong and guessed only"; onMark(checked) = Reviewed checkbox; onMore(on) = "More of this
+// later" toggle (the button flips at once; call setMore(root, !on) to undo it if saving fails).
+export function wire(root, { onOpen, onNav, onAll, onWG, onMark, onMore }) {
+  const mb = root.querySelector("#rmore");
+  if (mb) mb.onclick = () => { const on = !mb.classList.contains("on"); setMore(root, on); onMore?.(on); };
   root.querySelectorAll("[data-q]").forEach((b) => b.onclick = (e) => { e.preventDefault(); onOpen?.(+b.dataset.q); });
   root.querySelectorAll("[data-qnav]").forEach((b) => b.onclick = () => { if (+b.dataset.qnav >= 0) onNav?.(+b.dataset.qnav); });
   root.querySelector("#rall")?.addEventListener("click", () => onAll?.());

@@ -56,7 +56,9 @@ Each parent link has a toggle "May show my child's first name on SATori leaderbo
 | POST | `/api/tutor/assign` | tutor | `{student_id, data: {title, note?, due?, lines: [{type, ...params, count}]}}` → `{id, created}` (old `{items}` body = one topic-set line) |
 | GET | `/api/tutor/assignments?student=` | tutor | assignments this tutor gave that student, newest first |
 | POST | `/api/tutor/withdraw` | tutor | `{id}` |
-| GET | `/api/assignments` | student | own assignments `{id, created, withdrawn, data}`, newest first |
+| GET | `/api/assignments` | student | own assignments `{id, created, withdrawn, data}`, newest first, + `settings` and `more` (the tutor's flags) |
+| GET | `/api/tutor/more?student=` | tutor | the tutor's "More of this later" flags for that student `{more: [{tpl, skill, diff, at}]}` |
+| POST | `/api/tutor/more` | tutor | `{student_id, tpl \| null, skill, diff, on}` → `{at}` (on = add or re-flag, off = delete) |
 
 ## Tutor homework
 
@@ -71,6 +73,7 @@ The one thing a tutor link can do besides read: assign homework. An assignment i
 | `wide` Mixed review | Mixed review | none (15 questions) | instant feedback |
 | `diagnostic` Diagnostic | Take the diagnostic | none (2 adaptive modules, 35 min each) | test-style, score estimate |
 | `full` Full math section | Full math section | none (2 adaptive modules, timed) | test-style, score estimate |
+| `more` More of flagged problems | Practice these (dashboard fold) | `n` (1-44, form default 5): only her flagged problem types, see below | instant feedback |
 
 Paper packets are not a line type: they still go into her profile row (`st.assigned` kind `paper`) and work as before. Bluebook score entry is data entry, not an activity.
 
@@ -81,8 +84,18 @@ Paper packets are not a line type: they still go into her profile row (`st.assig
 - **Resume**: an assigned run is saved in the line's `draft` (items, answers without ink, position, module 1 results, route, time left) when it starts, on every move, on Check answer, at the module break, on Exit and when the tab is hidden or closed (iPad Safari kills background tabs). The button then reads *Continue: …* with the answered count. The timer pauses while she's away.
 - **Withdraw**: an unfinished withdrawn assignment disappears from her dashboard on the next check; runs she finished keep their results. A withdrawn assignment never comes back.
 - **Migration**: the earlier design kept one in-app set in `st.assigned` (kind `hw`) or `st.assignedNext`. On load (`migrateAssigned`) such a set becomes a one-line `st.tutorSets` entry (aid kept; hand-written sets without aid get `local-<at>`; done if it had `doneAt`), and `st.assigned`/`st.assignedNext` are cleared. Paper packets stay in `st.assigned`. Sessions with an aid but no line count as line 0.
-- **Tutor UI** (`js/parent.js` `mountTutor`/`assignForm`, only for a tutor-role link): Title, Due date, Note; *Activities in this assignment* (list with Remove); *Add an activity*: Activity (the 7 types), Times, then that type's settings (the topic-set builder with its per-skill preview and *Pick other questions*; topics + Auto/E/M/H + length; one topic + length; or nothing) and *Add to assignment*; Preview (activities, runs, total questions, how it shows on her dashboard). If nothing was added yet, *Assign* takes the filled-in activity. Below: every assignment with each line's progress (*n of count done*, each run's score, ~scale for diagnostic/full, *in progress* with the answered count), overall status (sent / on her dashboard / done / withdrawn) and Withdraw.
+- **Tutor UI** (`js/parent.js` `mountTutor`/`assignForm`, only for a tutor-role link): Title, Due date, Note; *Activities in this assignment* (list with Remove); *Add an activity*: Activity (the 8 types: the 7 student activities + `more`), Times, then that type's settings (the topic-set builder with its per-skill preview and *Pick other questions*; topics + Auto/E/M/H + length; one topic + length; or nothing) and *Add to assignment*; Preview (activities, runs, total questions, how it shows on her dashboard). If nothing was added yet, *Assign* takes the filled-in activity. Below: every assignment with each line's progress (*n of count done*, each run's score, ~scale for diagnostic/full, *in progress* with the answered count), overall status (sent / on her dashboard / done / withdrawn) and Withdraw.
 - Test: `WDIR=<wrangler dev dir> node tools/e2e_tutor_assign.cjs <url>` (70 checks: every type, counts > 1, two stacked assignments, reload mid-practice and mid-diagnostic incl. the module break, withdraw, migration next to a paper packet, permissions, strict validation).
+
+## Flagged for more practice ("More of this later")
+
+Every one-question review page (the student's Results and the tutor's review of her sessions, both built by `js/review.js`) has a toggle **+ More of this later** (on: **✓ More of this later (tap to undo)**). It flags the question's problem TYPE: template id + difficulty (`tpl`, `diff`); OpenSAT bank items have no template, so for them the type is the skill + difficulty. Logic: `js/moreof.js`.
+
+- **Effect**: Recommended sets and Mixed reviews reserve ~30% of their slots for flagged types (at least 1, at most 2 per flag: 3 of 10 and 4-5 of 15 with two or more flags), newest flags first, round-robin, each a fresh item of that template (`make(t, diff, new seed)`, never a stem already in the set). Those items carry `more: true` and show a small **more of this** tag on their review page. Topic sets, custom sets, skill practice, diagnostics and full sections are unchanged.
+- **Retiring**: a flag stays until undone, except that 3 answers in a row on that type that are right AND marked Sure retire it (any guess, wrong or blank answer on the type resets the count; paper-entry sessions don't count). Retired student flags are removed; retired tutor flags stay in D1 but stop serving (`st.moreDone[key] >= at`) until the tutor taps *Flag again*.
+- **Student side**: her flags are `st.moreOf` in her progress blob (synced like the rest). Dashboard fold **Flagged for more practice (N)**: each type (short name, difficulty, who flagged it, streak), *Undo* on her own flags, and **Practice these** (5-10 questions of only those types). She can't remove her tutor's flags.
+- **Tutor side**: the toggle on the tutor's review page writes D1 table `more_of` (student_id, tpl ('' for bank items), skill, diff, by_id, at; primary key student_id + tpl + skill + diff; at most 50 per student) via `POST /api/tutor/more`; same checks as the other tutor routes (TUTOR_EMAILS + tutor link; parents and students 403, signed out 401; tpl must match `[A-Za-z][A-Za-z0-9._-]{0,79}`, skill one of the 19 ids, diff E/M/H). Her app receives them in `GET /api/assignments` (`more`) and replaces its copy `st.tutorMore` on every assignment sync (the tutor can't write her blob). The supporter view shows **Flagged for more practice (N)** (both people's flags, Undo on the tutor's own, retired ones under *Done* with *Flag again* / *Remove*), and *Assign homework* offers the line type `more` (*More of flagged problems*, n questions, default 5). If nothing is flagged when she opens it, she gets a message and the line stays open.
+- Test: `WDIR=<wrangler dev dir> node tools/e2e_more_of.cjs <url>` (45 checks).
 
 ## Deploying
 

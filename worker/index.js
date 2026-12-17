@@ -23,7 +23,9 @@ import PostalMime from "postal-mime";
 //  POST /api/tutor/assign   {student_id, data:{title, note?, due?, lines:[{type, ...params, count}]}}  tutor (TUTOR_EMAILS + tutor link) assigns activities
 //  GET  /api/tutor/assignments?student=ID   tutor: assignments they gave that student, newest first
 //  POST /api/tutor/withdraw {id}             tutor withdraws one of their assignments
-//  GET  /api/assignments    student: own assignments, newest first (the app stacks every open one in st.tutorSets)
+//  GET  /api/assignments    student: own assignments, newest first (the app stacks every open one in st.tutorSets),
+//                           + tutor settings + `more` (the tutor's "More of this later" flags)
+//  GET  /api/tutor/more?student=ID ; POST /api/tutor/more {student_id, tpl|null, skill, diff, on}  tutor: flagged problem types
 //  GET  /api/mail           -> inbox list (requires header X-Mail-Token = MAIL_TOKEN secret)
 //  GET  /api/mail?id=ID     -> one message (full text/html/headers)
 //  POST /api/mail           {id, action:"seen"|"unseen"} -> mark read
@@ -296,7 +298,7 @@ async function parentApi(req, env, url, s) {
 const ASSIGN_MAX = 16 * 1024, ASSIGN_ITEMS = 44, ASSIGN_LINES = 12, ASSIGN_COUNT = 20;
 const SKILL_IDS = ["H.lin1", "H.linf", "H.lin2", "H.sys", "H.ineq", "P.nlf", "P.nle", "P.eqx", "Q.rat", "Q.pct", "Q.one", "Q.two",
   "Q.prob", "Q.inf", "Q.stat", "S.av", "S.lat", "S.trig", "S.circ"];
-const LINE_KEYS = { hw: ["items"], custom: ["skills", "diffs", "auto", "n"], skill: ["skill", "n"], focus: [], wide: [], diagnostic: [], full: [] };
+const LINE_KEYS = { hw: ["items"], custom: ["skills", "diffs", "auto", "n"], skill: ["skill", "n"], focus: [], wide: [], diagnostic: [], full: [], more: ["n"] };
 const isInt = (x, lo, hi) => Number.isInteger(x) && x >= lo && x <= hi;
 function cleanLine(x) { // -> clean line or an error string
   if (!x || typeof x !== "object" || Array.isArray(x)) return "Bad activity.";
@@ -323,6 +325,9 @@ function cleanLine(x) { // -> clean line or an error string
     if (!SKILL_IDS.includes(x.skill)) return "Bad topic.";
     if (!isInt(x.n, 1, ASSIGN_ITEMS)) return `Questions must be 1-${ASSIGN_ITEMS}.`;
     Object.assign(out, { skill: x.skill, n: x.n });
+  } else if (x.type === "more") { // a set of only the flagged problem types ("More of this later")
+    if (!isInt(x.n, 1, ASSIGN_ITEMS)) return `Questions must be 1-${ASSIGN_ITEMS}.`;
+    out.n = x.n;
   }
   out.count = x.count;
   return out;
@@ -341,13 +346,21 @@ function cleanAssignment(d) { // -> {kind: "set", title, note, due, lines} or an
   for (const x of raw) { const l = cleanLine(x); if (typeof l === "string") return l; lines.push(l); }
   return { kind: "set", title, note, due, lines };
 }
+const MORE_MAX = 50; // tutor "More of this later" flags per student (D1 more_of)
+async function moreList(env, sid) {
+  let results;
+  try { ({ results } = await env.DB.prepare("SELECT tpl, skill, diff, at FROM more_of WHERE student_id = ? ORDER BY at DESC LIMIT 100").bind(sid).all()); }
+  catch { return []; } // table not created yet (schema.sql not applied): assignments must still load
+  return (results || []).map((r) => ({ tpl: r.tpl || null, skill: r.skill, diff: r.diff, at: Number(r.at) }));
+}
 const asgRow = (r) => ({ id: r.id, created: Number(r.created), withdrawn: r.withdrawn ? Number(r.withdrawn) : null, data: JSON.parse(r.data) });
 async function tutorApi(req, env, url, s) {
   const p = url.pathname, m = req.method, now = Date.now();
   if (p === "/api/assignments" && m === "GET") { // student: own assignments
     const { results } = await env.DB.prepare("SELECT id, created, withdrawn, data FROM assignments WHERE student_id = ? ORDER BY created DESC LIMIT 50").bind(s.uid).all();
     const set = await env.DB.prepare("SELECT data, updated FROM tutor_settings WHERE student_id = ?").bind(s.uid).first();
-    return json({ ok: true, assignments: (results || []).map(asgRow), ...(set ? { settings: JSON.parse(set.data), settingsUpdated: Number(set.updated) } : {}) });
+    const more = await moreList(env, s.uid);
+    return json({ ok: true, assignments: (results || []).map(asgRow), more, ...(set ? { settings: JSON.parse(set.data), settingsUpdated: Number(set.updated) } : {}) });
   }
   if (!p.startsWith("/api/tutor/")) return null;
   if (!isTutor(env, s.email)) return err(403, "Only the tutor can assign homework.");
@@ -398,6 +411,26 @@ async function tutorApi(req, env, url, s) {
     if (b.on) await env.DB.prepare("INSERT OR REPLACE INTO tutor_reviews (tutor_id, student_id, ses, q, at) VALUES (?, ?, ?, ?, ?)").bind(s.uid, sid, ses, q, now).run();
     else await env.DB.prepare("DELETE FROM tutor_reviews WHERE tutor_id = ? AND student_id = ? AND ses = ? AND q = ?").bind(s.uid, sid, ses, q).run();
     return json({ ok: true });
+  }
+  // "More of this later" flags: POST {student_id, tpl|null, skill, diff, on}; GET ?student= (newest first)
+  if (p === "/api/tutor/more" && m === "POST") {
+    const b = await readJSON(req, 1024), sid = typeof b?.student_id === "string" ? b.student_id : "";
+    const tpl = b?.tpl == null || b.tpl === "" ? "" : b.tpl;
+    if (typeof tpl !== "string" || (tpl && !/^[A-Za-z][A-Za-z0-9._-]{0,79}$/.test(tpl))) return err(400, "Bad problem type.");
+    if (!SKILL_IDS.includes(b?.skill) || !["E", "M", "H"].includes(b?.diff) || typeof b?.on !== "boolean") return err(400, "Bad problem type.");
+    if (!(await tutorLink(sid))) return notLinked();
+    if (b.on) {
+      const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM more_of WHERE student_id = ?").bind(sid).first();
+      const had = await env.DB.prepare("SELECT 1 FROM more_of WHERE student_id = ? AND tpl = ? AND skill = ? AND diff = ?").bind(sid, tpl, b.skill, b.diff).first();
+      if (!had && (n?.n || 0) >= MORE_MAX) return err(400, `At most ${MORE_MAX} flagged problem types per student: undo some first.`);
+      await env.DB.prepare("INSERT OR REPLACE INTO more_of (student_id, tpl, skill, diff, by_id, at) VALUES (?, ?, ?, ?, ?, ?)").bind(sid, tpl, b.skill, b.diff, s.uid, now).run();
+    } else await env.DB.prepare("DELETE FROM more_of WHERE student_id = ? AND tpl = ? AND skill = ? AND diff = ?").bind(sid, tpl, b.skill, b.diff).run();
+    return json({ ok: true, at: now });
+  }
+  if (p === "/api/tutor/more" && m === "GET") {
+    const sid = url.searchParams.get("student") || "";
+    if (!(await tutorLink(sid))) return notLinked();
+    return json({ ok: true, more: await moreList(env, sid) });
   }
   if (p === "/api/tutor/assignments" && m === "GET") {
     const sid = url.searchParams.get("student") || "";
