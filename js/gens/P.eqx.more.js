@@ -1,5 +1,6 @@
 // P.eqx coverage-gap templates (imported by P.eqx.js): literal equations (solve for one variable, incl. a radical);
-// combine like terms; multi-variable products; factor-out-k SPR; partial fractions; f·g − h coefficient.
+// combine like terms; multi-variable products; factor-out-k SPR; factoring/expanding with a parameter b; partial fractions;
+// negative exponents; f·g − h coefficient.
 import { m, distract, mcq, gcd } from "./lib.js";
 import { poly, fac, pmul, padd, sg } from "./alg.js";
 
@@ -14,6 +15,55 @@ function mono(terms) {
     out.push(out.length ? `${c < 0 ? "-" : "+"} ${body}` : `${c < 0 ? "-" : ""}${body}`);
   }
   return out.join(" ") || "0";
+}
+// Polynomials in x and a parameter b: list of [coef, xPow, bPow] -> merged {"xp,bp": coef}
+function bp(...terms) {
+  const o = {};
+  for (const [c, xp, b] of terms) { const k = `${xp},${b}`; o[k] = (o[k] || 0) + c; if (o[k] === 0) delete o[k]; }
+  return o;
+}
+const bpKey = (p) => Object.keys(p).sort().map((k) => `${k}:${p[k]}`).join("|");
+const bpEval = (p, x, b) => Object.entries(p).reduce((s, [k, c]) => { const [xp, b0] = k.split(",").map(Number); return s + c * x ** xp * b ** b0; }, 0);
+const bpTerms = (p) => Object.entries(p).map(([k, c]) => [c, ...k.split(",").map(Number)]).sort((u, v) => v[1] - u[1] || v[2] - u[2]);
+const vpow = (v, e) => (e === 0 ? "" : e === 1 ? v : `${v}^{${e}}`);
+const signed = (parts) => parts.map(([c, body], i) => {   // [[coef, "bx"], ...] -> "3bx - 2x + 5"
+  const mag = Math.abs(c), t = body ? (mag === 1 ? body : `${mag}${body}`) : `${mag}`;
+  return i ? `${c < 0 ? "-" : "+"} ${t}` : `${c < 0 ? "-" : ""}${t}`;
+}).join(" ");
+// every monomial on its own: x^2 + 3bx + 5x + 15b
+const bpExpanded = (p) => signed(bpTerms(p).map(([c, xp, b]) => [c, vpow("b", b) + vpow("x", xp)])) || "0";
+// x-terms grouped by power of x: x^2 + (3b + 5)x + 15b ; a coefficient in b with all minus signs is pulled out: - (3b + 5)x
+function bpGrouped(p) {
+  const by = {};
+  for (const [c, xp, b] of bpTerms(p)) (by[xp] ??= []).push([c, b]);
+  const out = [];
+  for (const xp of Object.keys(by).map(Number).sort((u, v) => v - u)) {
+    const g = by[xp];
+    if (g.length === 1 || xp === 0) { for (const [c, b] of g) out.push([c, vpow("b", b) + vpow("x", xp)]); continue; }
+    const neg = g.every(([c]) => c < 0), h = neg ? g.map(([c, b]) => [-c, b]) : g;
+    const first = h.findIndex(([c]) => c > 0), ord = [...h.slice(first), ...h.slice(0, first)];
+    out.push([neg ? -1 : 1, `(${signed(ord.map(([c, b]) => [c, vpow("b", b)]))})${vpow("x", xp)}`]);
+  }
+  return signed(out) || "0";
+}
+// rename the parameter b so stems vary: every b inside $...$ (these templates use no TeX command with a b),
+// and in prose (mistake labels) a b that is not part of a word ("3b", "3bx")
+const reB = (t, L) => (typeof t !== "string" ? t : t.split(/(\$[^$]*\$)/).map((p, i) => (i % 2 ? p.replace(/b/g, L) : p.replace(/(^|[^a-zA-Z])b(?=x?(?![a-zA-Z]))/g, `$1${L}`))).join(""));
+function relabelB(it, L) {
+  if (L === "b") return it;
+  const o = { ...it, stem: reB(it.stem, L), expl: reB(it.expl, L), value: reB(it.value, L) };
+  if (it.choices) o.choices = it.choices.map((c) => reB(c, L));
+  if (it.mistakes) o.mistakes = Object.fromEntries(Object.entries(it.mistakes).map(([k, v]) => [k, reB(v, L)]));
+  if (it.steps) o.steps = it.steps.map((v) => reB(v, L));
+  return o;
+}
+const PARAM = ["b", "b", "k", "n", "t"];
+// c/d * x^ex * y^ey written with positive exponents only: \frac{3y^{3}}{x^{5}}
+function ne(cn, cd, ex, ey = 0) {
+  const sgn = cn * cd < 0 ? "-" : "", n = Math.abs(cn), dd = Math.abs(cd);
+  const num = vpow("x", Math.max(ex, 0)) + vpow("y", Math.max(ey, 0)), den = vpow("x", Math.max(-ex, 0)) + vpow("y", Math.max(-ey, 0));
+  const top = (n === 1 ? "" : `${n}`) + num || "1", bot = (dd === 1 ? "" : `${dd}`) + den;
+  return bot ? `${sgn}\\frac{${top}}{${bot}}` : `${sgn}${top}`;
 }
 
 export default [
@@ -101,37 +151,182 @@ export default [
   },
 },
 {
-  id: "P.eqx.factor-which", skill: "P.eqx", fmt: "mcq", diffs: ["H"], tags: ["factor", "parameter", "partial-fractions"],
+  id: "P.eqx.factor-which", skill: "P.eqx", fmt: "mcq", diffs: ["M", "H"], tags: ["factor", "parameter"],
+  gen(r, d) {
+    // Which expression has the factor x + Kb for every positive integer b?  right: (x + Kb)(x + c) = x^2 + (Kb + c)x + Kcb
+    // M: K = 2..5, c > 0.  H: x - Kb and/or a negative c.
+    const K = d === "H" ? r.pick([1, -1]) * r.int(2, 5) : r.int(2, 5), c = d === "H" ? r.pick([1, -1]) * r.int(2, 9) : r.int(2, 9);
+    if (d === "H" && K > 0 && c > 0) return this.gen(r, d);
+    const right = bp([1, 2, 0], [K, 1, 1], [c, 1, 0], [K * c, 0, 1]);
+    const F = `x ${K < 0 ? "-" : "+"} ${Math.abs(K)}b`, Kb = `${K}b`;
+    // a trap that has the factor for SOME positive integer b (x = -Kb makes it 0) is dropped,
+    // or a student who tries b = 1 would find two answers
+    const traps = [
+      [bp([1, 2, 0], [K, 1, 1], [c, 1, 0], [c, 0, 1]), `the constant must be (${Kb})(${c}), not ${c}b`],
+      [bp([1, 2, 0], [K, 1, 1], [-c, 1, 0], [K * c, 0, 1]), "sign error on the x-term of the middle coefficient"],
+      [bp([1, 2, 0], [Math.sign(K), 1, 1], [c, 1, 0], [K * c, 0, 1]), `middle term built from b, not ${Kb}`],
+      [bp([1, 2, 0], [K * c, 1, 1], [K, 0, 1], [c, 0, 0]), "swapped the middle and constant terms (sum and product mixed up)"],
+      [bp([1, 2, 0], [K, 1, 1], [c, 1, 0], [-K * c, 0, 1]), "sign error on the constant term"],
+      [bp([1, 2, 0], [K + c, 1, 1], [K * c, 0, 1]), `added ${K} and ${c} as if both multiplied b`],
+      [bp([1, 2, 0], [K * c, 1, 1], [K * c, 0, 1]), "used the product for the middle coefficient too"],
+      [bp([1, 2, 0], [K, 1, 1], [K * c, 0, 1]), `left ${c} out of the middle coefficient`],
+      [bp([1, 2, 0], [-K, 1, 1], [-c, 1, 0], [K * c, 0, 1]), "middle sign flipped: that pairs the opposite factors"],
+      [bp([1, 2, 0], [-K, 1, 1], [c, 1, 0], [-K * c, 0, 1]), `has the factor x ${K < 0 ? "+" : "-"} ${Math.abs(K)}b instead`],
+    ];
+    const never = (p) => { for (let b = 1; b <= 200; b++) if (bpEval(p, -K * b, b) === 0) return false; return true; };
+    const wrong = distract(right, traps.filter(([p]) => never(p)), bpKey);
+    if (wrong.length < 3) return this.gen(r, d);
+    const form = r.pick([bpGrouped, bpGrouped, bpExpanded]), R = form(right);
+    const stem = r.pick([
+      `Here ${m("b")} stands for a positive integer. Which expression can be divided evenly by ${m(F)}, whatever the value of ${m("b")}?`,
+      `In each expression below, ${m("b")} is a positive integer. Which expression has ${m(F)} as a factor for every such ${m("b")}?`,
+      `Only one expression below is a multiple of ${m(F)} no matter which positive integer ${m("b")} is used. Which is it?`]);
+    return relabelB({ stem, ...mcq(m(R), wrong.map(([p, w]) => [m(form(p)), w])),
+      expl: `If ${m(F)} is a factor, the other factor is ${m("x + q")} for a constant ${m("q")}. By ${m("(x + p)(x + q) = x^{2} + (p + q)x + pq")} with ${m(`p = ${Kb}`)}, the middle coefficient must be the sum ${m(`${Kb} + q`)} and the constant the product ${m(`(${Kb})q`)}. Only one choice fits, with ${m(`q = ${c}`)}: sum ${m(`${bpGrouped(bp([K, 0, 1], [c, 0, 0]))}`)}, product ${m(bpGrouped(bp([K * c, 0, 1])))}. So ${m(`(${F})(x ${c < 0 ? "-" : "+"} ${Math.abs(c)}) = ${bpGrouped(right)}`)}. Check: ${m(`x = ${bpGrouped(bp([-K, 0, 1]))}`)} makes it 0 for every ${m("b")}.`,
+      steps: ["Write the other factor as (x + q)", "Expand: middle = sum, constant = product", "Match against the choices"], value: m(R) }, r.pick(PARAM));
+  },
+},
+{
+  id: "P.eqx.partial-frac", skill: "P.eqx", fmt: "mcq", diffs: ["H"], tags: ["partial-fractions", "rational-expressions"],
   gen(r) {
-    if (r.next() < 0.5) {
-      // which expression has a factor of x + 2b, where b is a positive constant?  right: x^2 + (2b + c)x + 2bc = (x + 2b)(x + c)
-      const c = r.int(2, 9), k = r.int(2, 5);
-      const right = `x^{2} + (2b + ${c})x + ${2 * c}b`;
-      // each trap carries its value as a function of (x, b): a trap that has the factor x + 2b for SOME positive integer b
-      // (x = -2b makes it 0) is dropped, or a student who tries b = 1 or b = c would find two answers
-      const traps = [[`x^{2} + (2b + ${c})x + ${c}b`, "constant should be 2b times c", (x, b) => x * x + (2 * b + c) * x + c * b],
-        [`x^{2} + (2b - ${c})x + ${2 * c}b`, "middle sign doesn't match the product", (x, b) => x * x + (2 * b - c) * x + 2 * c * b],
-        [`x^{2} + (b + ${c})x + ${2 * c}b`, "middle term built from b, not 2b", (x, b) => x * x + (b + c) * x + 2 * c * b],
-        [`x^{2} + ${2 * c}bx + (2b + ${c})`, "swapped the middle and constant terms", (x, b) => x * x + 2 * c * b * x + 2 * b + c],
-        [`x^{2} + (2b + ${c})x - ${2 * c}b`, "constant sign: that has factor (x - 2b) or none", (x, b) => x * x + (2 * b + c) * x - 2 * c * b],
-        [`x^{2} + ${k}bx + ${2 * k}b^{2}`, "a product with b² isn't the right pairing", (x, b) => x * x + k * b * x + 2 * k * b * b],
-        [`x^{2} + (b + ${2 * c})x + ${2 * c}b`, "doubled c instead of b in the middle term", (x, b) => x * x + (b + 2 * c) * x + 2 * c * b],
-        [`x^{2} - (2b + ${c})x + ${2 * c}b`, "middle sign gives (x - 2b)(x - c)", (x, b) => x * x - (2 * b + c) * x + 2 * c * b]];
-      const never = (fn) => { for (let b = 1; b <= 200; b++) if (fn(-2 * b, b) === 0) return false; return true; };
-      const wrong = distract(right, traps.filter(([, , fn]) => never(fn)).map(([t, w]) => [t, w]), key);
-      if (wrong.length < 3) return this.gen(r);
-      return { stem: `Here ${m("b")} stands for a positive integer. Which expression can be divided evenly by ${m("x + 2b")}, whatever the value of ${m("b")}?`,
-        ...mcq(m(right), wrong.map(([v, w]) => [m(v), w])), expl: `${m(`(x + 2b)(x + ${c}) = x^{2} + ${c}x + 2bx + ${2 * c}b = ${right}`)}.`,
-        steps: ["Assume the other factor is (x + c)", "Expand (x + 2b)(x + c)", "Match the middle and constant terms"], value: m(right) };
-    }
-    // partial fractions: p/x + w/(x + a) = (Ux + V)/(x(x + a)) -> find p, w ; ask p + w or p*w
+    // partial fractions: p/x + w/(x + a) = (Ux + V)/(x(x + a)) -> find p, w ; ask pw
     const a = r.int(2, 60), p = r.nonzero(-9, 9), w = r.nonzero(-9, 9), U = p + w, V = p * a;
     const right = U === 0 ? null : p * w;
     const v = right ?? p * w;
     const wrong = distract(v, [[p + w, "gave p + w instead of pw"], [-v, "sign error"], [V * U, "multiplied the numerator coefficients"], [V, "used the constant term"], [(U - V) * 1, "subtracted the numerator coefficients"], [p * w + a, "added a"], [Math.round(V / a) * U, "used the x-coefficient for both"]]);
-    return { stem: `${m(`\\frac{p}{x} + \\frac{w}{x + ${a}} = \\frac{${poly([U, V])}}{x(x + ${a})}`)}<br>The given equation is true for all ${m("x > 0")}, where ${m("p")} and ${m("w")} are constants. What is the value of ${m("pw")}?`,
+    return { stem: `${m(`\\frac{p}{x} + \\frac{w}{x + ${a}} = \\frac{${poly([U, V])}}{x(x + ${a})}`)}<br>Constants ${m("p")} and ${m("w")} make the given equation true for all ${m("x > 0")}. What is the value of ${m("pw")}?`,
       ...mcq(m(v), wrong.map(([u, ww]) => [m(u), ww])), expl: `Combine: ${m(`\\frac{p(x + ${a}) + wx}{x(x + ${a})} = \\frac{(p + w)x + ${a}p}{x(x + ${a})}`)}. Match: ${m(`${a}p = ${V}`)}, so ${m(`p = ${p}`)}; ${m(`p + w = ${U}`)}, so ${m(`w = ${w}`)}. ${m(`pw = ${v}`)}.`,
       steps: ["Combine over the common denominator", "Match the constant term to find p", "Match the x-coefficient to find w", "Multiply"], value: v };
+  },
+},
+{
+  id: "P.eqx.factor-param-expand", skill: "P.eqx", fmt: "mcq", diffs: ["E", "M"], tags: ["expand", "parameter"],
+  gen(r, d) {
+    // which expression is equivalent to (x + Kb)(x + c)?  E: both positive; M: one minus sign
+    let K = r.int(2, 5), c = r.int(2, 9);
+    if (d === "M") { if (r.next() < 0.5) K = -K; else c = -c; }
+    const F1 = `x ${K < 0 ? "-" : "+"} ${Math.abs(K)}b`, F2 = `x ${c < 0 ? "-" : "+"} ${Math.abs(c)}`;
+    const [A, B] = r.next() < 0.75 ? [F1, F2] : [F2, F1];
+    const right = bp([1, 2, 0], [K, 1, 1], [c, 1, 0], [K * c, 0, 1]);
+    const wrong = distract(right, [
+      [bp([1, 2, 0], [K * c, 0, 1]), "multiplied firsts and lasts only (no middle term)"],
+      [bp([1, 2, 0], [K, 1, 1], [K * c, 0, 1]), `dropped the ${c}x term`],
+      [bp([1, 2, 0], [c, 1, 0], [K * c, 0, 1]), `dropped the ${K}bx term`],
+      [bp([1, 2, 0], [K, 1, 1], [-c, 1, 0], [K * c, 0, 1]), "sign error on one middle product"],
+      [bp([1, 2, 0], [K, 1, 1], [c, 1, 0], [-K * c, 0, 1]), "sign error on the last product"],
+      [bp([1, 2, 0], [K, 1, 1], [c, 1, 0], [K * c, 0, 0]), "dropped b from the last product"],
+      [bp([1, 2, 0], [K, 1, 1], [c, 1, 0], [K * c, 0, 2]), "squared b in the last product"],
+      [bp([1, 2, 0], [K + c, 1, 1], [K * c, 0, 1]), `combined ${K}bx and ${c}x as if they were like terms`],
+      [bp([1, 2, 0], [K * c, 1, 1], [K * c, 0, 1]), "multiplied the two middle products instead of adding"],
+      [bp([1, 2, 0], [K * c, 1, 1], [K, 0, 1], [c, 0, 0]), "swapped the sum and the product"],
+    ], bpKey);
+    const form = r.pick([bpGrouped, bpExpanded]), R = form(right);
+    const stem = r.pick([`Which expression is equivalent to ${m(`(${A})(${B})`)}?`,
+      `For any constant ${m("b")}, which of the following is equivalent to ${m(`(${A})(${B})`)}?`,
+      `The product ${m(`(${A})(${B})`)} is equivalent to which expression?`]);
+    return relabelB({ stem, ...mcq(m(R), wrong.map(([p, w]) => [m(form(p)), w])),
+      expl: `Distribute (FOIL): ${m(`x \\cdot x = x^{2}`)}, outer and inner ${m(bpExpanded(bp([K, 1, 1], [c, 1, 0])))}, last ${m(bpExpanded(bp([K * c, 0, 1])))}. Total: ${m(bpExpanded(right))}${form === bpGrouped ? `, or grouped, ${m(R)}` : ""}.`,
+      steps: ["Multiply every term of one factor by every term of the other", "Collect the x-terms", "Check signs"], value: m(R) }, r.pick(PARAM));
+  },
+},
+{
+  id: "P.eqx.factor-param-c-spr", skill: "P.eqx", fmt: "spr", diffs: ["M", "H"], tags: ["factor", "parameter", "coefficient"],
+  gen(r, d) {
+    // x^2 + (Kb + c)x + Kdb has the factor x + Kb  ->  c = d ;  or  x^2 + (Kb + d)x + cb  ->  c = Kd
+    const K = d === "H" ? r.pick([1, -1]) * r.int(2, 5) : r.int(2, 5), dd = d === "H" ? r.pick([1, -1]) * r.int(2, 9) : r.int(2, 9);
+    if (d === "H" && K > 0 && dd > 0) return this.gen(r, d);
+    const F = `x ${K < 0 ? "-" : "+"} ${Math.abs(K)}b`, ask = r.pick(["mid", "mid", "const"]);
+    const mid = (s) => (K > 0 ? `(${K}b + ${s})x` : `(${s} - ${-K}b)x`);   // c sits as the plain term of the middle coefficient
+    const constT = (t) => (t < 0 ? `- ${-t}b` : `+ ${t}b`);
+    let expr, v, how;
+    if (ask === "mid") {
+      expr = `x^{2} + ${mid("c")} ${constT(K * dd)}`; v = dd;
+      how = `Its other factor is ${m("(x + q)")}. The constant term gives ${m(`(${K}b)q = ${K * dd}b`)}, so ${m(`q = ${dd}`)}. The middle coefficient is the sum: ${m(`${K}b + q = ${bpGrouped(bp([K, 0, 1], [dd, 0, 0]))}`)}, so ${m(`c = ${dd}`)}.`;
+    } else {
+      const midT = K > 0 ? `(${K}b ${dd < 0 ? "-" : "+"} ${Math.abs(dd)})x` : dd > 0 ? `(${dd} - ${-K}b)x` : `(${K}b - ${-dd})x`;
+      expr = `x^{2} + ${midT} + cb`; v = K * dd;
+      how = `Its other factor is ${m("(x + q)")}. The middle coefficient is the sum ${m(`${K}b + q`)}, so ${m(`q = ${dd}`)}. The constant is the product ${m(`(${K}b)(${dd}) = ${K * dd}b`)}, so ${m(`c = ${v}`)}.`;
+    }
+    const stem = r.pick([
+      `The expression ${m(expr)}, where ${m("c")} is a constant, has a factor of ${m(F)} for every positive value of ${m("b")}. What is the value of ${m("c")}?`,
+      `In the expression ${m(expr)}, ${m("b")} and ${m("c")} are constants. If ${m(F)} is a factor of the expression for every positive value of ${m("b")}, what is the value of ${m("c")}?`]);
+    return relabelB({ stem, accepted: [String(v)], value: v,
+      expl: `${how} Check: substituting ${m(`x = ${-K}b`)} gives 0 for every ${m("b")}. (Model: ${m("(x + p)(x + q) = x^{2} + (p + q)x + pq")}.)`,
+      steps: ["Write the other factor as (x + q)", "Use the term you know to find q", "Match the other coefficient to find c"] }, r.pick(PARAM));
+  },
+},
+{
+  id: "P.eqx.neg-exp", skill: "P.eqx", fmt: "mcq", diffs: ["E", "M", "H"], tags: ["exponents", "negative-exponents"],
+  gen(r, d) {
+    // every choice is written with positive exponents; values are checked numerically so no two choices are equivalent
+    const X = 1.37, Y = 1.81;
+    const T = (cn, cd, ex, ey = 0) => ({ tex: ne(cn, cd, ex, ey), val: (cn / cd) * X ** ex * Y ** ey });
+    const Q = (tex, val) => ({ tex, val });
+    const pack = (right, cands) => {
+      const wrong = distract(right, cands, (v) => v.val.toPrecision(9));
+      if (wrong.length < 3) return null;
+      return { ...mcq(m(right.tex), wrong.map(([v, why]) => [m(v.tex), why])), value: m(right.tex) };
+    };
+    let out;
+    if (d === "E") {
+      const n = r.int(2, 9), a = r.int(2, 9), v = r.pick(["inv", "recip", "coef"]);
+      if (v === "inv") {   // x^{-n}
+        out = pack(T(1, 1, -n), [[T(-1, 1, n), "treated the negative exponent as a negative number"], [Q(`-\\frac{1}{x^{${n}}}`, -1 / X ** n), "moved x and also made it negative"], [Q(`\\sqrt[${n}]{x}`, X ** (1 / n)), "read the negative exponent as a root"], [Q(`\\frac{1}{${n}x}`, 1 / (n * X)), "multiplied x by the exponent"], [T(1, 1, n), "dropped the minus sign"], [Q(`-${n}x`, -n * X), "multiplied x by the exponent and kept the minus"]]);
+        if (!out) return this.gen(r, d);
+        out.stem = `Which expression is equivalent to ${m(`x^{-${n}}`)}, where ${m("x > 0")}?`; out.expl = `A negative exponent means the reciprocal: ${m(`x^{-${n}} = \\frac{1}{x^{${n}}}`)}.`;
+      } else if (v === "recip") {   // 1 / x^{-n}
+        out = pack(T(1, 1, n), [[T(1, 1, -n), "dropped the minus sign but kept x in the denominator"], [T(-1, 1, n), "turned the minus into a negative coefficient"], [Q(`-\\frac{1}{x^{${n}}}`, -1 / X ** n), "made the value negative instead of moving x"], [Q(`\\sqrt[${n}]{x}`, X ** (1 / n)), "read the negative exponent as a root"], [Q(`${n}x`, n * X), "multiplied x by the exponent"]]);
+        if (!out) return this.gen(r, d);
+        out.stem = `For ${m("x > 0")}, which expression is equivalent to ${m(`\\frac{1}{x^{-${n}}}`)}?`; out.expl = `${m(`x^{-${n}} = \\frac{1}{x^{${n}}}`)}, and dividing by ${m(`\\frac{1}{x^{${n}}}`)} is multiplying by ${m(`x^{${n}}`)}: ${m(`\\frac{1}{x^{-${n}}} = x^{${n}}`)}.`;
+      } else {   // a x^{-n}
+        out = pack(T(a, 1, -n), [[T(1, a, -n), "moved the coefficient to the denominator too"], [T(-a, 1, n), "treated the negative exponent as a negative number"], [T(a, 1, n), "dropped the minus sign"], ...(a ** n <= 99 ? [[T(1, a ** n, -n), `raised ${a} to the power and moved it`]] : []), [T(1, a, n), "moved the coefficient instead of x"], [Q(`-${a * n}x`, -a * n * X), "multiplied by the exponent"]]);
+        if (!out) return this.gen(r, d);
+        out.stem = `Which expression is equivalent to ${m(`${a}x^{-${n}}`)}, where ${m("x > 0")}?`; out.expl = `Only ${m("x")} carries the exponent ${m(`-${n}`)}, so only ${m(`x^{${n}}`)} moves to the denominator: ${m(`${a}x^{-${n}} = \\frac{${a}}{x^{${n}}}`)}.`;
+      }
+      if (!out) return this.gen(r, d);
+      out.steps = ["Rewrite each negative exponent as a reciprocal"];
+      return out;
+    }
+    if (d === "M") {
+      if (r.next() < 0.6) {   // (a x^{-p})^{-q} = x^{pq} / a^q
+        const a = r.int(2, 3), p = r.int(2, 4), q = r.int(2, 3), A = a ** q;
+        out = pack(T(1, A, p * q), [[T(A, 1, -p * q), "flipped the whole expression (sign error on both exponents)"], [T(1, a, p * q), `forgot to raise ${a} to the power`], [T(A, 1, p * q), `left ${A} in the numerator (a negative power of ${a} is a reciprocal)`], [T(1, A, p + q), "added the exponents instead of multiplying"], [T(1, A, -p * q), "sign error on the exponent of x"], [T(1, a * q, p * q), `multiplied ${a} by ${q} instead of raising it to the power`], [T(1, A, p * q + 1), "arithmetic slip"]]);
+        if (!out) return this.gen(r, d);
+        out.stem = r.pick([`Which expression is equivalent to ${m(`(${a}x^{-${p}})^{-${q}}`)}, where ${m("x > 0")}?`, `For ${m("x > 0")}, the expression ${m(`(${a}x^{-${p}})^{-${q}}`)} is equivalent to which of the following?`]);
+        out.expl = `Raise each factor to the ${m(`-${q}`)} power: ${m(`${a}^{-${q}} \\cdot x^{(-${p})(-${q})} = \\frac{1}{${A}} \\cdot x^{${p * q}} = \\frac{x^{${p * q}}}{${A}}`)}.`;
+        out.steps = ["Apply the outer exponent to the coefficient and to x", "Multiply exponents for a power of a power", "Rewrite the negative power of the coefficient as a reciprocal"];
+        return out;
+      }
+      // x^{-p} * x^{q} / x^{-s} : exponent -p + q + s
+      const p = r.int(2, 7), q = r.int(1, 6), s = r.int(1, 6), e = -p + q + s;
+      if (e === 0) return this.gen(r, d);
+      out = pack(T(1, 1, e), [[T(1, 1, -p + q - s), "subtracted a negative exponent as if it were positive"], [T(1, 1, p + q + s), "ignored the negative signs"], [T(1, 1, -e), "put x on the wrong side of the fraction"], [T(1, 1, (-p * q) + s), "multiplied the exponents of the product"], [T(1, 1, -p * q * -s), "multiplied all the exponents"], [T(1, 1, p + q - s), "dropped the minus on the first exponent"]]);
+      if (!out) return this.gen(r, d);
+      out.stem = `For ${m("x > 0")}, which expression is equivalent to ${m(`\\frac{x^{-${p}} \\cdot ${q === 1 ? "x" : `x^{${q}}`}}{x^{-${s}}}`)}?`;
+      out.expl = `Add exponents for the product, subtract for the quotient: ${m(`-${p} + ${q} - (-${s}) = ${e}`)}, so the expression is ${m(ne(1, 1, e))}.`;
+      out.steps = ["Add exponents in the numerator", "Subtract the denominator's exponent (minus a negative = plus)", "Write with a positive exponent"];
+      return out;
+    }
+    // H
+    if (r.next() < 0.6) {   // (g a x^{-p} y^{s}) / (a x^{q} y^{-t})  ->  g y^{s+t} / x^{p+q}
+      const a = r.int(2, 5), g = r.int(2, 6), p = r.int(1, 4), q = r.int(1, 4), s = r.int(1, 4), t = r.int(1, 3);
+      const P = (v, e) => (e === 1 ? v : `${v}^{${e}}`);
+      out = pack(T(g, 1, -(p + q), s + t), [[T(g, 1, q - p, s + t), "added exponents of x when dividing"], [T(g, 1, -(p + q), s - t), "subtracted y's exponents ignoring the minus"], [T(g, 1, p + q, -(s + t)), "put every power on the wrong side"], [T(g * a * a, 1, -(p + q), s + t), "multiplied the coefficients instead of dividing"], [T(1, g, -(p + q), s + t), "inverted the coefficient"], [T(g, 1, -p * q, s * t), "multiplied the exponents"], [T(g, 1, -(p + q), 0), "lost the y-factor"], [T(g, 1, p + q, s + t), "sign error on x's exponent"]]);
+      if (!out) return this.gen(r, d);
+      out.stem = r.pick([`Which expression is equivalent to ${m(`\\frac{${g * a}x^{-${p}}${P("y", s)}}{${a}${P("x", q)}y^{-${t}}}`)}, where ${m("x > 0")} and ${m("y > 0")}?`, `For positive ${m("x")} and ${m("y")}, which of the following is equivalent to ${m(`\\frac{${g * a}x^{-${p}}${P("y", s)}}{${a}${P("x", q)}y^{-${t}}}`)}?`]);
+      out.expl = `Coefficient: ${m(`${g * a} \\div ${a} = ${g}`)}. Subtract exponents: ${m(`x^{-${p} - ${q}} = x^{-${p + q}}`)} and ${m(`y^{${s} - (-${t})} = y^{${s + t}}`)}. With positive exponents: ${m(ne(g, 1, -(p + q), s + t))}.`;
+      out.steps = ["Divide the coefficients", "Subtract exponents for each base", "Move negative powers to the denominator"];
+      return out;
+    }
+    // (a x^{-p} y^{s})^{-2}  ->  x^{2p} / (a^2 y^{2s})
+    const a = r.int(2, 5), p = r.int(1, 4), s = r.int(1, 4), q = 2, A = a * a;
+    out = pack(T(1, A, p * q, -s * q), [[T(A, 1, -p * q, s * q), "flipped every factor (sign error on the outer exponent)"], [T(1, a, p * q, -s * q), `forgot to square the ${a}`], [T(1, 2 * a, p * q, -s * q), `multiplied ${a} by 2 instead of squaring`], [T(A, 1, p * q, -s * q), `left ${A} in the numerator`], [T(1, A, p + q, -(s + q)), "added the outer exponent instead of multiplying"], [T(1, A, -p * q, -s * q), "sign error on x's exponent"], [T(1, A, p * q, s * q), "sign error on y's exponent"]]);
+    if (!out) return this.gen(r, d);
+    const yS = s === 1 ? "y" : `y^{${s}}`;
+    out.stem = `Which expression is equivalent to ${m(`(${a}x^{-${p}}${yS})^{-2}`)}, where ${m("x > 0")} and ${m("y > 0")}?`;
+    out.expl = `Apply ${m("-2")} to every factor: ${m(`${a}^{-2}x^{${2 * p}}y^{-${2 * s}}`)}. Negative powers go to the denominator: ${m(ne(1, A, p * q, -s * q))}.`;
+    out.steps = ["Apply the outer exponent to each factor", "Multiply exponents", "Move negative powers to the denominator"];
+    return out;
   },
 },
 {

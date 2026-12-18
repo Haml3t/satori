@@ -148,7 +148,11 @@ export const W = {
     "P.eqx.rational": 0.0875,
     "P.eqx.rad-exp": 0.0778,
     "P.eqx.multivar": 0.0622,
-    "P.eqx.factor-which": 0.0621,
+    "P.eqx.factor-which": 0.0311,
+    "P.eqx.partial-frac": 0.0310,   // split out of factor-which (it served both); hand-set, not from the table
+    "P.eqx.neg-exp": 0.0400,        // hand-set until mapping.py/T2T maps the new ids
+    "P.eqx.factor-param-expand": 0.0300,
+    "P.eqx.factor-param-c-spr": 0.0300,
     "P.eqx.coef-spr": 0.0600,
     "P.eqx.structure-spr": 0.0600,
     "P.eqx.rad-exp-mcq": 0.0096,
